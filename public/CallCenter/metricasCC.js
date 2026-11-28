@@ -214,11 +214,7 @@ async function cargar() {
     const sedeP = _sedeParam();
 
     if (_seccionActiva === 'sec-kpis') {
-        setEsqueleto();
-        const { data, error } = await supabase.rpc('metricas_cc_resumen',
-            { p_fecha_ini: ini, p_fecha_fin: fin, p_sede: sedeP });
-        if (error) { console.error(error); return; }
-        renderKpis(data);
+        await cargarResumen(ini, fin, sedeP);
 
     } else if (_seccionActiva === 'sec-graficas') {
         await cargarGraficas(ini, fin, sedeP);
@@ -354,6 +350,13 @@ let _chartCrec     = null;
 let _chartDiasMode = 'ventas'; // 'ventas' | 'pedidos'
 let _dailyEvol     = [];       // datos del período actual para el toggle
 
+let _resChartDias   = null;
+let _resChartEvol   = null;
+let _resChartVentas = null;
+let _resChartCrec   = null;
+let _resDailyEvol   = [];
+let _resDiasMode    = 'ventas';
+
 function getAgrupacion(p) {
     if (_granularidad !== 'auto') return _granularidad;
     return { 'hoy': 'dia', 'sem': 'dia', 'mes': 'dia', 'max': 'mes' }[p] || 'mes';
@@ -377,6 +380,13 @@ function destroyCharts() {
     _chartEvol?.destroy();     _chartEvol     = null;
     _chartVentas?.destroy();   _chartVentas   = null;
     _chartCiudades?.destroy(); _chartCiudades = null;
+}
+
+function destroyResCharts() {
+    _resChartDias?.destroy();   _resChartDias   = null;
+    _resChartEvol?.destroy();   _resChartEvol   = null;
+    _resChartVentas?.destroy(); _resChartVentas = null;
+    _resChartCrec?.destroy();   _resChartCrec   = null;
 }
 
 // Desplaza un rango ISO exactamente 1 año hacia atrás
@@ -881,6 +891,224 @@ function renderCrecimiento(dataAct, dataPrev, ini) {
     });
 }
 
+// ── Resumen general (dashboard completo) ──────────────────────
+async function cargarResumen(ini, fin, sedeP) {
+    setEsqueleto();
+
+    const agrupacion = getAgrupacion(_periodo);
+    const anioAct    = _anioDeIso(ini);
+    const anioPrev   = anioAct - 1;
+    const prevRng    = _rangoPrevAnio(ini, fin);
+
+    const promesas = [
+        supabase.rpc('metricas_cc_resumen',   { p_fecha_ini: ini,         p_fecha_fin: fin,         p_sede: sedeP }),
+        supabase.rpc('metricas_cc_evolucion', { p_fecha_ini: ini,         p_fecha_fin: fin,         p_sede: sedeP, p_agrupacion: agrupacion }),
+        supabase.rpc('metricas_cc_por_sede',  { p_fecha_ini: ini,         p_fecha_fin: fin }),
+        supabase.rpc('metricas_cc_por_sede',  { p_fecha_ini: prevRng.ini, p_fecha_fin: prevRng.fin }),
+        supabase.rpc('metricas_cc_heatmap',   { p_fecha_ini: ini,         p_fecha_fin: fin,         p_sede: sedeP }),
+    ];
+    if (_vsAnio) {
+        promesas.push(supabase.rpc('metricas_cc_evolucion', {
+            p_fecha_ini: prevRng.ini, p_fecha_fin: prevRng.fin, p_sede: sedeP, p_agrupacion: agrupacion,
+        }));
+    }
+
+    const results = await Promise.all(promesas);
+    const [kpiRes, evolRes, geoRes, geoPrevRes, hmRes] = results;
+    const evolPvRes = _vsAnio ? results[5] : null;
+
+    if (kpiRes.error) { console.error(kpiRes.error); }
+    else              { renderKpis(kpiRes.data); }
+
+    destroyResCharts();
+
+    const dataEvol   = evolRes.data;
+    const dataEvolPv = _vsAnio ? (evolPvRes?.data ?? []) : [];
+    if (!dataEvol?.length) return;
+
+    const labels = dataEvol.map(r => fmtLabel(r.periodo, agrupacion));
+
+    // ── Evolución de ventas ────────────────────────────────
+    const fmtCompact = v => '$' + Intl.NumberFormat('es-CO', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+    const datasetsVentas = [
+        { label: String(anioAct), data: dataEvol.map(r => r.ventas), borderColor: '#3a6b35', backgroundColor: 'rgba(58,107,53,0.08)', borderWidth: 2.5, pointRadius: 3, pointBackgroundColor: '#3a6b35', tension: 0.4, fill: true },
+    ];
+    if (_vsAnio && dataEvolPv.length) {
+        datasetsVentas.push({ label: String(anioPrev), data: dataEvolPv.map(r => r.ventas), borderColor: '#a8c8a0', backgroundColor: 'transparent', borderWidth: 1.5, borderDash: [5, 3], pointRadius: 2, pointBackgroundColor: '#a8c8a0', tension: 0.4, fill: false });
+    }
+    document.getElementById('res-sub-ventas').textContent =
+        _vsAnio ? `${anioAct} vs. ${anioPrev} — Millones COP` : String(anioAct);
+    _resChartVentas = new Chart(document.getElementById('chart-res-ventas'), {
+        type: 'line',
+        data: { labels, datasets: datasetsVentas },
+        options: {
+            ...CHART_DEFAULTS,
+            plugins: { legend: { ...LEGEND_OPTS, display: _vsAnio } },
+            scales: {
+                ...CHART_DEFAULTS.scales,
+                y: { ...CHART_DEFAULTS.scales.y, ticks: { font: { size: 11 }, color: '#aaa', callback: fmtCompact } },
+                x: { ...CHART_DEFAULTS.scales.x, ticks: { font: { size: 10 }, color: '#888', maxRotation: 45 } },
+            },
+        },
+    });
+
+    // ── Evolución de pedidos ───────────────────────────────
+    const datasetsPedidos = [
+        { label: String(anioAct), data: dataEvol.map(r => r.pedidos), backgroundColor: '#3a6b35', borderRadius: 4, borderSkipped: false },
+    ];
+    if (_vsAnio && dataEvolPv.length) {
+        datasetsPedidos.push({ label: String(anioPrev), data: dataEvolPv.map(r => r.pedidos), backgroundColor: '#c5dfc5', borderRadius: 4, borderSkipped: false });
+    }
+    document.getElementById('res-sub-evolucion').textContent =
+        _vsAnio ? `Comparativo anual ${anioAct} vs. ${anioPrev}` : String(anioAct);
+    _resChartEvol = new Chart(document.getElementById('chart-res-evolucion'), {
+        type: 'bar',
+        data: { labels, datasets: datasetsPedidos },
+        options: {
+            ...CHART_DEFAULTS,
+            plugins: { legend: { ...LEGEND_OPTS, display: _vsAnio } },
+            scales: {
+                ...CHART_DEFAULTS.scales,
+                x: { ...CHART_DEFAULTS.scales.x, ticks: { font: { size: 10 }, color: '#888', maxRotation: 45 } },
+            },
+        },
+    });
+
+    // ── Comportamiento diario ──────────────────────────────
+    _resDailyEvol = dataEvol;
+    const labelsD = dataEvol.map(r => fmtLabel(r.periodo, agrupacion));
+    const campoD  = _resDiasMode === 'ventas' ? 'ventas' : 'pedidos';
+    document.getElementById('res-sub-diario').textContent =
+        agrupacion === 'dia' ? `Día a día — ${anioAct}` : `Mensual — ${anioAct}`;
+    _resChartDias = new Chart(document.getElementById('chart-res-dias'), {
+        type: 'line',
+        data: {
+            labels: labelsD,
+            datasets: [{
+                label: _resDiasMode === 'ventas' ? 'Ventas ($)' : 'Pedidos',
+                data: dataEvol.map(r => r[campoD]),
+                borderColor: '#3a6b35',
+                backgroundColor: 'rgba(58,107,53,0.07)',
+                borderWidth: 2.5,
+                pointRadius: agrupacion === 'dia' ? 0 : 3,
+                pointHoverRadius: 4,
+                pointBackgroundColor: '#3a6b35',
+                tension: 0.45,
+                fill: true,
+            }],
+        },
+        options: {
+            ...CHART_DEFAULTS,
+            scales: {
+                ...CHART_DEFAULTS.scales,
+                y: {
+                    ...CHART_DEFAULTS.scales.y,
+                    ticks: {
+                        font: { size: 11 }, color: '#aaa',
+                        callback: _resDiasMode === 'ventas'
+                            ? v => '$' + Intl.NumberFormat('es-CO', { notation: 'compact', maximumFractionDigits: 0 }).format(v)
+                            : v => v,
+                    },
+                },
+                x: { ...CHART_DEFAULTS.scales.x, ticks: { font: { size: 10 }, color: '#888', maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } },
+            },
+        },
+    });
+
+    // ── Crecimiento y heatmap ──────────────────────────────
+    const filtrada     = !_ciudad ? geoRes.data     : (geoRes.data     ?? []).filter(r => getCiudadDeSede(r.sede) === _ciudad);
+    const filtradaPrev = !_ciudad ? geoPrevRes.data : (geoPrevRes.data ?? []).filter(r => getCiudadDeSede(r.sede) === _ciudad);
+    _renderResCrec(filtrada ?? [], filtradaPrev ?? [], ini);
+    _renderResHeatmap(hmRes.data || [], ini);
+}
+
+function _renderResCrec(dataAct, dataPrev, ini) {
+    const prevMap = Object.fromEntries((dataPrev || []).map(r => [r.sede.toLowerCase(), Number(r.ventas)]));
+    const rows = dataAct
+        .map(r => {
+            const prevVentas = prevMap[r.sede.toLowerCase()];
+            if (!prevVentas) return null;
+            const pct = (Number(r.ventas) - prevVentas) / prevVentas * 100;
+            return { sede: r.sede, pct: parseFloat(pct.toFixed(1)) };
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.pct - a.pct);
+
+    document.getElementById('res-sub-crec').textContent =
+        `Ventas ${_anioDeIso(ini)} vs. ${_anioDeIso(ini) - 1}`;
+
+    _resChartCrec?.destroy();
+    _resChartCrec = null;
+    if (!rows.length) return;
+
+    _resChartCrec = new Chart(document.getElementById('chart-res-crec'), {
+        type: 'bar',
+        data: {
+            labels: rows.map(r => r.sede),
+            datasets: [{
+                data: rows.map(r => r.pct),
+                backgroundColor: rows.map(r => r.pct >= 0 ? '#3a6b35' : '#e74c3c'),
+                borderRadius: 4,
+                borderSkipped: false,
+                barThickness: 18,
+            }],
+        },
+        options: {
+            indexAxis: 'y',
+            plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.x > 0 ? '+' : ''}${ctx.parsed.x.toFixed(1)}%` } },
+            },
+            scales: {
+                x: { grid: { color: '#f5f5f5' }, ticks: { font: { size: 11 }, color: '#aaa', callback: v => `${v > 0 ? '+' : ''}${v}%` } },
+                y: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#444' } },
+            },
+            animation: { duration: 400 },
+        },
+        plugins: [{
+            id: 'pctLabelRes',
+            afterDatasetsDraw(chart) {
+                const { ctx, data } = chart;
+                ctx.save();
+                chart.getDatasetMeta(0).data.forEach((bar, i) => {
+                    const val = data.datasets[0].data[i];
+                    const lbl = `${val > 0 ? '+' : ''}${val.toFixed(1)}%`;
+                    const x   = val >= 0 ? bar.x + 4 : bar.x - 4;
+                    ctx.font = '600 11px Inter, sans-serif';
+                    ctx.fillStyle = val >= 0 ? '#3a6b35' : '#e74c3c';
+                    ctx.textAlign = val >= 0 ? 'left' : 'right';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(lbl, x, bar.y);
+                });
+                ctx.restore();
+            },
+        }],
+    });
+}
+
+function _renderResHeatmap(data, ini) {
+    const matrix = Array.from({ length: 7 }, () => new Array(24).fill(0));
+    data.forEach(r => { matrix[r.dow][r.hora] = Number(r.pedidos); });
+    const maxVal = Math.max(1, ...data.map(r => Number(r.pedidos)));
+
+    document.getElementById('res-sub-hm').textContent = `Hora Colombia · ${_anioDeIso(ini)}`;
+
+    let html = '<div class="mc-hm-corner"></div>';
+    for (let h = 0; h < 24; h++) {
+        html += `<div class="mc-hm-hour-lbl">${String(h).padStart(2, '0')}</div>`;
+    }
+    matrix.forEach((row, dow) => {
+        html += `<div class="mc-hm-day-lbl">${DIAS_HM[dow]}</div>`;
+        row.forEach((val, hora) => {
+            const alpha = val === 0 ? 0.04 : 0.1 + (val / maxVal) * 0.82;
+            const bg    = `rgba(58,107,53,${alpha.toFixed(2)})`;
+            const hStr  = String(hora).padStart(2, '0');
+            html += `<div class="mc-hm-cell" style="background:${bg}" title="${DIAS_HM[dow]} ${hStr}:00 — ${fmtNum(val)} pedidos"></div>`;
+        });
+    });
+    document.getElementById('mc-res-heatmap').innerHTML = html;
+}
+
 // ── Toggle comportamiento diario ──────────────────────────────
 document.getElementById('toggle-diario').addEventListener('click', e => {
     const btn = e.target.closest('.mc-toggle-btn');
@@ -898,6 +1126,25 @@ document.getElementById('toggle-diario').addEventListener('click', e => {
     _chartDias.data.datasets[0].label = _chartDiasMode === 'ventas' ? 'Ventas ($)' : 'Pedidos';
     _chartDias.options.scales.y.ticks.callback = fmtTick;
     _chartDias.update();
+});
+
+// ── Toggle comportamiento diario (Resumen) ────────────────────
+document.getElementById('res-toggle-diario').addEventListener('click', e => {
+    const btn = e.target.closest('.mc-toggle-btn');
+    if (!btn || !_resChartDias) return;
+    document.querySelectorAll('#res-toggle-diario .mc-toggle-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    _resDiasMode = btn.dataset.mode;
+
+    const campo   = _resDiasMode === 'ventas' ? 'ventas' : 'pedidos';
+    const fmtTick = _resDiasMode === 'ventas'
+        ? v => '$' + Intl.NumberFormat('es-CO', { notation: 'compact', maximumFractionDigits: 0 }).format(v)
+        : v => v;
+
+    _resChartDias.data.datasets[0].data  = _resDailyEvol.map(r => r[campo]);
+    _resChartDias.data.datasets[0].label = _resDiasMode === 'ventas' ? 'Ventas ($)' : 'Pedidos';
+    _resChartDias.options.scales.y.ticks.callback = fmtTick;
+    _resChartDias.update();
 });
 
 // ── Nav por tabs (inicializado tras CargarSidebar) ────────────

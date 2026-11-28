@@ -57,6 +57,57 @@
             <div class="mc-card mc-skel"></div>
             <div class="mc-card mc-skel"></div>
         </div>
+
+        <div class="mc-charts-row mc-res-charts-row">
+            <div class="mc-chart-card">
+                <div class="mc-chart-title">Evolución mensual de ventas</div>
+                <div class="mc-chart-sub" id="res-sub-ventas"></div>
+                <canvas id="chart-res-ventas"></canvas>
+            </div>
+            <div class="mc-chart-card">
+                <div class="mc-chart-title">Evolución mensual de pedidos</div>
+                <div class="mc-chart-sub" id="res-sub-evolucion"></div>
+                <canvas id="chart-res-evolucion"></canvas>
+            </div>
+        </div>
+
+        <div class="mc-chart-card mc-chart-full mc-res-full">
+            <div class="mc-chart-header">
+                <div>
+                    <div class="mc-chart-title">Comportamiento diario</div>
+                    <div class="mc-chart-sub" id="res-sub-diario"></div>
+                </div>
+                <div class="mc-toggle" id="res-toggle-diario">
+                    <button class="mc-toggle-btn active" data-mode="ventas">Ventas ($)</button>
+                    <button class="mc-toggle-btn" data-mode="pedidos">Pedidos</button>
+                </div>
+            </div>
+            <canvas id="chart-res-dias"></canvas>
+        </div>
+
+        <div class="mc-charts-row">
+            <div class="mc-chart-card">
+                <div class="mc-chart-title">Crecimiento por sede</div>
+                <div class="mc-chart-sub" id="res-sub-crec"></div>
+                <canvas id="chart-res-crec"></canvas>
+            </div>
+            <div class="mc-chart-card">
+                <div class="mc-chart-header">
+                    <div>
+                        <div class="mc-chart-title">Mapa de calor de pedidos</div>
+                        <div class="mc-chart-sub" id="res-sub-hm"></div>
+                    </div>
+                    <div class="mc-hm-legend">
+                        <span class="mc-hm-leg-label">Menos</span>
+                        <div class="mc-hm-leg-bar"></div>
+                        <span class="mc-hm-leg-label">Más</span>
+                    </div>
+                </div>
+                <div class="mc-hm-scroll">
+                    <div id="mc-res-heatmap" class="mc-hm-grid"></div>
+                </div>
+            </div>
+        </div>
     </section>
 
     <section id="sec-graficas">
