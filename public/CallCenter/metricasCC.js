@@ -180,9 +180,8 @@ function fmtCambio(actual, anterior, invertir = false) {
     const sube = pct > 0;
     const bueno = invertir ? !sube : sube;
     const cls   = pct === 0 ? 'neutral' : bueno ? 'positive' : 'negative';
-    const arrow = sube ? '↑' : pct < 0 ? '↓' : '→';
     const signo = sube ? '+' : '';
-    return `<span class="mc-change ${cls}">${arrow} ${signo}${pct.toFixed(1)}% vs período anterior</span>`;
+    return `<span class="mc-change ${cls}">${signo}${pct.toFixed(1)}% vs. anterior</span>`;
 }
 
 // ── Filtro sede efectivo ───────────────────────────────────────
@@ -268,6 +267,13 @@ function renderKpis(data) {
 
     const cards = [
         {
+            svg: SVG.ventas, color: '#27ae60', bg: '#e8f8ef',
+            label:  'Ventas totales',
+            value:  fmtPeso(a.ventas_total),
+            sub:    'suma de pedidos completados',
+            cambio: fmtCambio(a.ventas_total, p.ventas_total),
+        },
+        {
             svg: SVG.pedidos, color: '#2980b9', bg: '#e3f1fb',
             label:  'Pedidos',
             value:  fmtNum(a.pedidos_total),
@@ -280,13 +286,6 @@ function renderKpis(data) {
             value:  fmtNum(a.domicilios),
             sub:    `${fmtNum(recoger)} para recoger en sede`,
             cambio: fmtCambio(a.domicilios, p.domicilios),
-        },
-        {
-            svg: SVG.ventas, color: '#27ae60', bg: '#e8f8ef',
-            label:  'Ventas totales',
-            value:  fmtPeso(a.ventas_total),
-            sub:    'suma de pedidos completados',
-            cambio: fmtCambio(a.ventas_total, p.ventas_total),
         },
         {
             svg: SVG.ticket, color: '#8e44ad', bg: '#f3e8fa',

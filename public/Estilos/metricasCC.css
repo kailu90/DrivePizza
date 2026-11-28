@@ -120,33 +120,34 @@ section[id]          { display: none; }
 /* ── Grid KPIs ───────────────────────────────────────── */
 .mc-kpis {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    overflow-x: auto;
 }
 
 /* ── Tarjeta ─────────────────────────────────────────── */
 .mc-card {
     background: white;
-    border-radius: 16px;
-    padding: 18px 20px;
-    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    border-radius: 14px;
+    padding: 14px 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    min-height: 130px;
+    gap: 3px;
+    min-width: 150px;
 }
 
 .mc-card-head {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 4px;
+    gap: 8px;
+    margin-bottom: 6px;
 }
 
 .mc-card-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -154,16 +155,17 @@ section[id]          { display: none; }
 }
 
 .mc-card-icon svg {
-    width: 18px;
-    height: 18px;
+    width: 15px;
+    height: 15px;
 }
 
 .mc-card-label {
-    font-size: 1rem;
+    font-size: 0.95rem;
     font-weight: 700;
-    color: #888;
+    color: #999;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
+    line-height: 1.2;
 }
 
 .mc-card-value {
@@ -181,9 +183,6 @@ section[id]          { display: none; }
 .mc-change {
     font-size: 1rem;
     font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
 }
 
 .mc-change.positive { color: #27ae60; }
@@ -191,9 +190,9 @@ section[id]          { display: none; }
 .mc-change.neutral  { color: #bbb; font-weight: 400; }
 
 .mc-card-sub {
-    font-size: 0.95rem;
-    color: #bbb;
-    margin-top: 3px;
+    font-size: 0.9rem;
+    color: #ccc;
+    margin-top: 1px;
 }
 
 /* ── Skeleton ────────────────────────────────────────── */
@@ -344,6 +343,12 @@ section[id]          { display: none; }
 .mc-ciudad-val   { font-weight: 800; color: #1a1a1a; }
 
 /* ── Responsive ──────────────────────────────────────── */
+@media (max-width: 1100px) {
+    .mc-kpis {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
 @media (max-width: 900px) {
     .mc-geo-row {
         grid-template-columns: 1fr;
@@ -351,6 +356,10 @@ section[id]          { display: none; }
 }
 
 @media (max-width: 680px) {
+    .mc-kpis {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
     .mc-card-value {
         font-size: 1.6rem;
     }
