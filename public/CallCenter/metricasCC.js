@@ -183,6 +183,10 @@ syncDateInputs(...Object.values(getRango(_periodo)));
 const fmtNum  = n => new Intl.NumberFormat('es-CO').format(n);
 const fmtPeso = n => '$\u00a0' + new Intl.NumberFormat('es-CO').format(Math.round(n));
 const fmtPct  = (a, b) => b > 0 ? (a / b * 100).toFixed(1) + '%' : '0%';
+// Formato compacto para labels de gráficas: 272k, 1.5M, 850
+const fmtLbl  = v => v >= 1_000_000 ? (v/1_000_000).toFixed(1).replace('.0','')+'M'
+                   : v >= 1_000     ? Math.round(v/1_000)+'k'
+                   : String(Math.round(v));
 
 // ── Indicador de cambio vs período anterior ────────────────────
 // invertir=true: subir es malo (cancelados)
@@ -640,11 +644,13 @@ function renderHeatmap(data, ini) {
     matrix.forEach((row, dow) => {
         html += `<div class="mc-hm-day-lbl">${DIAS_HM[dow]}</div>`;
         row.forEach((val, hora) => {
-            const alpha = val === 0 ? 0.04 : 0.1 + (val / maxVal) * 0.82;
-            const bg    = `rgba(58,107,53,${alpha.toFixed(2)})`;
-            const hStr  = String(hora).padStart(2, '0');
-            const title = `${DIAS_HM[dow]} ${hStr}:00 — ${fmtNum(val)} pedidos`;
-            html += `<div class="mc-hm-cell" style="background:${bg}" title="${title}"></div>`;
+            const alpha   = val === 0 ? 0.04 : 0.1 + (val / maxVal) * 0.82;
+            const bg      = `rgba(58,107,53,${alpha.toFixed(2)})`;
+            const hStr    = String(hora).padStart(2, '0');
+            const title   = `${DIAS_HM[dow]} ${hStr}:00 — ${fmtNum(val)} pedidos`;
+            const lbl     = val === 0 ? '' : fmtLbl(val);
+            const txtColor = alpha > 0.45 ? '#fff' : '#2d5a28';
+            html += `<div class="mc-hm-cell" style="background:${bg}" title="${title}">${lbl ? `<span class="mc-hm-val" style="color:${txtColor}">${lbl}</span>` : ''}</div>`;
         });
     });
 
@@ -957,9 +963,7 @@ async function cargarResumen(ini, fin, sedeP) {
                     offset: 2,
                     font: { size: 10, weight: '700' },
                     color: ctx => ctx.datasetIndex === 0 ? '#3a6b35' : '#a8c8a0',
-                    formatter: (v, ctx) => ctx.datasetIndex === 0
-                        ? '$' + Intl.NumberFormat('es-CO', { notation: 'compact', maximumFractionDigits: 0 }).format(v)
-                        : null,
+                    formatter: (v, ctx) => ctx.datasetIndex === 0 ? '$' + fmtLbl(v) : null,
                 },
             },
             scales: {
@@ -1039,9 +1043,7 @@ async function cargarResumen(ini, fin, sedeP) {
                     offset: 2,
                     font: { size: 10, weight: '700' },
                     color: '#3a6b35',
-                    formatter: v => _resDiasMode === 'ventas'
-                        ? '$' + Intl.NumberFormat('es-CO', { notation: 'compact', maximumFractionDigits: 0 }).format(v)
-                        : fmtNum(v),
+                    formatter: v => _resDiasMode === 'ventas' ? '$' + fmtLbl(v) : fmtLbl(v),
                 },
             },
             scales: {
@@ -1145,10 +1147,12 @@ function _renderResHeatmap(data, ini) {
     matrix.forEach((row, dow) => {
         html += `<div class="mc-hm-day-lbl">${DIAS_HM[dow]}</div>`;
         row.forEach((val, hora) => {
-            const alpha = val === 0 ? 0.04 : 0.1 + (val / maxVal) * 0.82;
-            const bg    = `rgba(58,107,53,${alpha.toFixed(2)})`;
-            const hStr  = String(hora).padStart(2, '0');
-            html += `<div class="mc-hm-cell" style="background:${bg}" title="${DIAS_HM[dow]} ${hStr}:00 — ${fmtNum(val)} pedidos"></div>`;
+            const alpha    = val === 0 ? 0.04 : 0.1 + (val / maxVal) * 0.82;
+            const bg       = `rgba(58,107,53,${alpha.toFixed(2)})`;
+            const hStr     = String(hora).padStart(2, '0');
+            const lbl      = val === 0 ? '' : fmtLbl(val);
+            const txtColor = alpha > 0.45 ? '#fff' : '#2d5a28';
+            html += `<div class="mc-hm-cell" style="background:${bg}" title="${DIAS_HM[dow]} ${hStr}:00 — ${fmtNum(val)} pedidos">${lbl ? `<span class="mc-hm-val" style="color:${txtColor}">${lbl}</span>` : ''}</div>`;
         });
     });
     document.getElementById('mc-res-heatmap').innerHTML = html;
