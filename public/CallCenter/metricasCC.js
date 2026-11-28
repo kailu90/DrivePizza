@@ -34,7 +34,7 @@ initVersionBanner();
 CargarSidebar(() => _initNavSwitch());
 
 // ── Estado ────────────────────────────────────────────────────
-let _periodo       = 'mes';
+let _periodo       = 'anio';
 let _sede          = '';
 let _seccionActiva = 'sec-kpis';
 let _granularidad  = 'mes';   // 'auto' | 'dia' | 'mes'
@@ -120,10 +120,11 @@ function getRango(p) {
     const cd  = col.getUTCDate();
 
     const ini = {
-        'hoy': colIni(cy, cm, cd),
-        'sem': colIni(cy, cm, cd - 6),
-        'mes': colIni(cy, cm, 1),
-        'max': colIni(2024, 0, 1),
+        'hoy':  colIni(cy, cm, cd),
+        'sem':  colIni(cy, cm, cd - 6),
+        'mes':  colIni(cy, cm, 1),
+        'anio': colIni(cy, 0, 1),
+        'max':  colIni(2024, 0, 1),
     }[p];
 
     return { ini, fin };
@@ -164,8 +165,8 @@ document.querySelectorAll('.mc-chip').forEach(btn =>
         document.querySelector('.mc-chip.active')?.classList.remove('active');
         btn.classList.add('active');
         _periodo = btn.dataset.p;
-        // Máx → sugerimos granularidad mensual automáticamente
-        if (_periodo === 'max' && _granularidad === 'dia') {
+        // Año / Máx → granularidad mensual automáticamente
+        if ((_periodo === 'anio' || _periodo === 'max') && _granularidad === 'dia') {
             $granularidad.value = 'mes';
             _granularidad = 'mes';
         }
@@ -359,7 +360,7 @@ let _resDiasMode    = 'ventas';
 
 function getAgrupacion(p) {
     if (_granularidad !== 'auto') return _granularidad;
-    return { 'hoy': 'dia', 'sem': 'dia', 'mes': 'dia', 'max': 'mes' }[p] || 'mes';
+    return { 'hoy': 'dia', 'sem': 'dia', 'mes': 'dia', 'anio': 'mes', 'max': 'mes' }[p] || 'mes';
 }
 
 function fmtLabel(str, agrupacion) {
