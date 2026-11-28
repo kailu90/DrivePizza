@@ -61,19 +61,21 @@
 
     <section id="sec-graficas">
         <p class="mc-section-title">Comportamiento de pedidos</p>
-        <div class="mc-charts" id="mc-charts">
+        <div class="mc-charts-row" id="mc-charts">
             <div class="mc-chart-card">
-                <div class="mc-chart-title">Domicilios por día de la semana</div>
-                <canvas id="chart-dias"></canvas>
-            </div>
-            <div class="mc-chart-card">
-                <div class="mc-chart-title">Domicilios y pedidos por período</div>
-                <canvas id="chart-evolucion"></canvas>
-            </div>
-            <div class="mc-chart-card">
-                <div class="mc-chart-title">Evolución de ventas</div>
+                <div class="mc-chart-title">Evolución mensual de ventas</div>
+                <div class="mc-chart-sub" id="sub-ventas"></div>
                 <canvas id="chart-ventas"></canvas>
             </div>
+            <div class="mc-chart-card">
+                <div class="mc-chart-title">Evolución mensual de pedidos</div>
+                <div class="mc-chart-sub" id="sub-evolucion"></div>
+                <canvas id="chart-evolucion"></canvas>
+            </div>
+        </div>
+        <div class="mc-chart-card mc-chart-full">
+            <div class="mc-chart-title">Domicilios por día de la semana</div>
+            <canvas id="chart-dias"></canvas>
         </div>
     </section>
 

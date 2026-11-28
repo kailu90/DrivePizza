@@ -366,7 +366,6 @@ function fmtLabel(str, agrupacion) {
         const [, w] = str.split('-');
         return `S${parseInt(w)}`;
     }
-    // dia: "2026-10-07" → "07/10"
     const [, m, d] = str.split('-');
     return `${d}/${m}`;
 }
@@ -377,6 +376,23 @@ function destroyCharts() {
     _chartVentas?.destroy();   _chartVentas   = null;
     _chartCiudades?.destroy(); _chartCiudades = null;
 }
+
+// Desplaza un rango ISO exactamente 1 año hacia atrás
+function _rangoPrevAnio(ini, fin) {
+    const a = new Date(ini); a.setUTCFullYear(a.getUTCFullYear() - 1);
+    const b = new Date(fin); b.setUTCFullYear(b.getUTCFullYear() - 1);
+    return { ini: a.toISOString(), fin: b.toISOString() };
+}
+
+function _anioDeIso(iso) {
+    return new Date(iso).getUTCFullYear();
+}
+
+const LEGEND_OPTS = {
+    display: true,
+    position: 'top',
+    labels: { font: { size: 11 }, boxWidth: 12, color: '#666', padding: 12 },
+};
 
 const CHART_DEFAULTS = {
     plugins: { legend: { display: false } },
@@ -389,11 +405,26 @@ const CHART_DEFAULTS = {
 
 async function cargarGraficas(ini, fin, sedeP) {
     const agrupacion = getAgrupacion(_periodo);
+    const anioAct    = _anioDeIso(ini);
+    const anioPrev   = anioAct - 1;
 
-    const [{ data: dataDias }, { data: dataEvol }] = await Promise.all([
+    // Siempre pedimos evolución actual; si _vsAnio, también la del año anterior
+    const promesas = [
         supabase.rpc('metricas_cc_dias_semana', { p_fecha_ini: ini, p_fecha_fin: fin, p_sede: sedeP }),
         supabase.rpc('metricas_cc_evolucion',   { p_fecha_ini: ini, p_fecha_fin: fin, p_sede: sedeP, p_agrupacion: agrupacion }),
-    ]);
+    ];
+
+    if (_vsAnio) {
+        const prev = _rangoPrevAnio(ini, fin);
+        promesas.push(supabase.rpc('metricas_cc_evolucion', {
+            p_fecha_ini: prev.ini, p_fecha_fin: prev.fin, p_sede: sedeP, p_agrupacion: agrupacion,
+        }));
+    }
+
+    const results    = await Promise.all(promesas);
+    const dataDias   = results[0].data;
+    const dataEvol   = results[1].data;
+    const dataEvolPv = _vsAnio ? (results[2]?.data ?? []) : [];
 
     destroyCharts();
 
@@ -407,7 +438,7 @@ async function cargarGraficas(ini, fin, sedeP) {
                 datasets: [{
                     data: dataDias.map(r => r.domicilios),
                     backgroundColor: dataDias.map(r =>
-                        r.domicilios === maxDom ? '#e67e22' : '#fbd5a8'
+                        r.domicilios === maxDom ? '#3a6b35' : '#a8c8a0'
                     ),
                     borderRadius: 6,
                     borderSkipped: false,
@@ -417,93 +448,96 @@ async function cargarGraficas(ini, fin, sedeP) {
         });
     }
 
-    // ── Chart 2: Domicilios + pedidos por período ──────────
-    if (dataEvol?.length) {
-        const labels     = dataEvol.map(r => fmtLabel(r.periodo, agrupacion));
-        const domicilios = dataEvol.map(r => r.domicilios);
-        const pedidos    = dataEvol.map(r => r.pedidos);
+    if (!dataEvol?.length) return;
 
-        _chartEvol = new Chart(document.getElementById('chart-evolucion'), {
-            type: 'bar',
-            data: {
-                labels,
-                datasets: [
-                    {
-                        label: 'Domicilios',
-                        data: domicilios,
-                        backgroundColor: '#fbd5a8',
-                        borderColor: '#e67e22',
-                        borderWidth: 1.5,
-                        borderRadius: 4,
-                        borderSkipped: false,
-                    },
-                    {
-                        label: 'Pedidos',
-                        data: pedidos,
-                        type: 'line',
-                        borderColor: '#2980b9',
-                        backgroundColor: 'transparent',
-                        borderWidth: 2,
-                        pointRadius: 3,
-                        pointBackgroundColor: '#2980b9',
-                        tension: 0.35,
-                        yAxisID: 'y',
-                    },
-                ],
-            },
-            options: {
-                ...CHART_DEFAULTS,
-                plugins: {
-                    legend: {
-                        display: true,
-                        position: 'top',
-                        labels: { font: { size: 11 }, boxWidth: 12, color: '#666' },
-                    },
-                },
-                scales: {
-                    ...CHART_DEFAULTS.scales,
-                    x: { ...CHART_DEFAULTS.scales.x, ticks: { font: { size: 10 }, color: '#888', maxRotation: 45 } },
-                },
-            },
+    const labels = dataEvol.map(r => fmtLabel(r.periodo, agrupacion));
+
+    // ── Chart 2: Evolución mensual de pedidos ─────────────
+    const datasetsPedidos = [
+        {
+            label: String(anioAct),
+            data: dataEvol.map(r => r.pedidos),
+            backgroundColor: '#3a6b35',
+            borderRadius: 4,
+            borderSkipped: false,
+        },
+    ];
+    if (_vsAnio && dataEvolPv.length) {
+        datasetsPedidos.push({
+            label: String(anioPrev),
+            data: dataEvolPv.map(r => r.pedidos),
+            backgroundColor: '#c5dfc5',
+            borderRadius: 4,
+            borderSkipped: false,
         });
     }
 
-    // ── Chart 3: Evolución de ventas ───────────────────────
-    if (dataEvol?.length) {
-        const labels = dataEvol.map(r => fmtLabel(r.periodo, agrupacion));
-        const ventas = dataEvol.map(r => r.ventas);
+    document.getElementById('sub-evolucion').textContent =
+        _vsAnio ? `Comparativo anual ${anioAct} vs. ${anioPrev}` : String(anioAct);
 
-        _chartVentas = new Chart(document.getElementById('chart-ventas'), {
-            type: 'line',
-            data: {
-                labels,
-                datasets: [{
-                    data: ventas,
-                    borderColor: '#27ae60',
-                    backgroundColor: 'rgba(39,174,96,0.08)',
-                    borderWidth: 2.5,
-                    pointRadius: 3,
-                    pointBackgroundColor: '#27ae60',
-                    tension: 0.4,
-                    fill: true,
-                }],
+    _chartEvol = new Chart(document.getElementById('chart-evolucion'), {
+        type: 'bar',
+        data: { labels, datasets: datasetsPedidos },
+        options: {
+            ...CHART_DEFAULTS,
+            plugins: { legend: { ...LEGEND_OPTS, display: _vsAnio } },
+            scales: {
+                ...CHART_DEFAULTS.scales,
+                x: { ...CHART_DEFAULTS.scales.x, ticks: { font: { size: 10 }, color: '#888', maxRotation: 45 } },
             },
-            options: {
-                ...CHART_DEFAULTS,
-                scales: {
-                    ...CHART_DEFAULTS.scales,
-                    y: {
-                        ...CHART_DEFAULTS.scales.y,
-                        ticks: {
-                            font: { size: 11 }, color: '#aaa',
-                            callback: v => '$' + Intl.NumberFormat('es-CO', { notation: 'compact', maximumFractionDigits: 0 }).format(v),
-                        },
-                    },
-                    x: { ...CHART_DEFAULTS.scales.x, ticks: { font: { size: 10 }, color: '#888', maxRotation: 45 } },
-                },
-            },
+        },
+    });
+
+    // ── Chart 3: Evolución mensual de ventas ───────────────
+    const fmtCompact = v => '$' + Intl.NumberFormat('es-CO', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+
+    const datasetsVentas = [
+        {
+            label: String(anioAct),
+            data: dataEvol.map(r => r.ventas),
+            borderColor: '#3a6b35',
+            backgroundColor: 'rgba(58,107,53,0.08)',
+            borderWidth: 2.5,
+            pointRadius: 3,
+            pointBackgroundColor: '#3a6b35',
+            tension: 0.4,
+            fill: true,
+        },
+    ];
+    if (_vsAnio && dataEvolPv.length) {
+        datasetsVentas.push({
+            label: String(anioPrev),
+            data: dataEvolPv.map(r => r.ventas),
+            borderColor: '#a8c8a0',
+            backgroundColor: 'transparent',
+            borderWidth: 1.5,
+            borderDash: [5, 3],
+            pointRadius: 2,
+            pointBackgroundColor: '#a8c8a0',
+            tension: 0.4,
+            fill: false,
         });
     }
+
+    document.getElementById('sub-ventas').textContent =
+        _vsAnio ? `${anioAct} vs. ${anioPrev} — Millones COP` : String(anioAct);
+
+    _chartVentas = new Chart(document.getElementById('chart-ventas'), {
+        type: 'line',
+        data: { labels, datasets: datasetsVentas },
+        options: {
+            ...CHART_DEFAULTS,
+            plugins: { legend: { ...LEGEND_OPTS, display: _vsAnio } },
+            scales: {
+                ...CHART_DEFAULTS.scales,
+                y: {
+                    ...CHART_DEFAULTS.scales.y,
+                    ticks: { font: { size: 11 }, color: '#aaa', callback: fmtCompact },
+                },
+                x: { ...CHART_DEFAULTS.scales.x, ticks: { font: { size: 10 }, color: '#888', maxRotation: 45 } },
+            },
+        },
+    });
 }
 
 // ── Tablas ────────────────────────────────────────────────────
