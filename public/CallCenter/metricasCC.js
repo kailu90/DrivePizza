@@ -610,7 +610,8 @@ async function cargarGeo(ini, fin, sedeP) {
 }
 
 // ── Heat map hora × día ───────────────────────────────────────
-const DIAS_HM = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+const DIAS_HM  = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+const HORAS_HM = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0];
 
 async function cargarHeatmap(ini, fin, sedeP) {
     document.getElementById('sub-heatmap').textContent = 'Cargando…';
@@ -634,21 +635,22 @@ function renderHeatmap(data, ini) {
 
     let html = '';
 
-    // Fila de encabezado: esquina vacía + 24 etiquetas de hora
+    // Fila de encabezado: esquina vacía + horas operativas
     html += '<div class="mc-hm-corner"></div>';
-    for (let h = 0; h < 24; h++) {
+    HORAS_HM.forEach(h => {
         html += `<div class="mc-hm-hour-lbl">${String(h).padStart(2, '0')}</div>`;
-    }
+    });
 
     // 7 filas de días
     matrix.forEach((row, dow) => {
         html += `<div class="mc-hm-day-lbl">${DIAS_HM[dow]}</div>`;
-        row.forEach((val, hora) => {
-            const alpha   = val === 0 ? 0.04 : 0.1 + (val / maxVal) * 0.82;
-            const bg      = `rgba(58,107,53,${alpha.toFixed(2)})`;
-            const hStr    = String(hora).padStart(2, '0');
-            const title   = `${DIAS_HM[dow]} ${hStr}:00 — ${fmtNum(val)} pedidos`;
-            const lbl     = val === 0 ? '' : fmtLbl(val);
+        HORAS_HM.forEach(h => {
+            const val      = row[h];
+            const alpha    = val === 0 ? 0.04 : 0.1 + (val / maxVal) * 0.82;
+            const bg       = `rgba(58,107,53,${alpha.toFixed(2)})`;
+            const hStr     = String(h).padStart(2, '0');
+            const title    = `${DIAS_HM[dow]} ${hStr}:00 — ${fmtNum(val)} pedidos`;
+            const lbl      = val === 0 ? '' : fmtLbl(val);
             const txtColor = alpha > 0.45 ? '#fff' : '#2d5a28';
             html += `<div class="mc-hm-cell" style="background:${bg}" title="${title}">${lbl ? `<span class="mc-hm-val" style="color:${txtColor}">${lbl}</span>` : ''}</div>`;
         });
@@ -1141,15 +1143,16 @@ function _renderResHeatmap(data, ini) {
     document.getElementById('res-sub-hm').textContent = `Hora Colombia · ${_anioDeIso(ini)}`;
 
     let html = '<div class="mc-hm-corner"></div>';
-    for (let h = 0; h < 24; h++) {
+    HORAS_HM.forEach(h => {
         html += `<div class="mc-hm-hour-lbl">${String(h).padStart(2, '0')}</div>`;
-    }
+    });
     matrix.forEach((row, dow) => {
         html += `<div class="mc-hm-day-lbl">${DIAS_HM[dow]}</div>`;
-        row.forEach((val, hora) => {
+        HORAS_HM.forEach(h => {
+            const val      = row[h];
             const alpha    = val === 0 ? 0.04 : 0.1 + (val / maxVal) * 0.82;
             const bg       = `rgba(58,107,53,${alpha.toFixed(2)})`;
-            const hStr     = String(hora).padStart(2, '0');
+            const hStr     = String(h).padStart(2, '0');
             const lbl      = val === 0 ? '' : fmtLbl(val);
             const txtColor = alpha > 0.45 ? '#fff' : '#2d5a28';
             html += `<div class="mc-hm-cell" style="background:${bg}" title="${DIAS_HM[dow]} ${hStr}:00 — ${fmtNum(val)} pedidos">${lbl ? `<span class="mc-hm-val" style="color:${txtColor}">${lbl}</span>` : ''}</div>`;

@@ -419,10 +419,10 @@ section[id]          { display: none; }
 
 .mc-hm-grid {
     display: grid;
-    grid-template-columns: 46px repeat(24, 1fr);
-    grid-template-rows: auto repeat(7, 30px);
-    gap: 2px;
-    min-width: 560px;
+    grid-template-columns: 46px repeat(16, 1fr);
+    grid-template-rows: auto repeat(7, 38px);
+    gap: 3px;
+    min-width: 420px;
 }
 
 .mc-hm-corner {
@@ -460,7 +460,7 @@ section[id]          { display: none; }
 }
 
 .mc-hm-val {
-    font-size: 7.5px;
+    font-size: 9px;
     font-weight: 700;
     line-height: 1;
     pointer-events: none;
