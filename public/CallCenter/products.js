@@ -121,11 +121,12 @@ const preciosEntradas = {
     salsaNapolitana:{ "Unidad": 4000 }
 };
 const preciosAdicionesCartago = {
-    basicas:          { ...preciosAdiciones.basicas,    "Pizzeta": 4000 },
-    intermedia:       { ...preciosAdiciones.intermedia, "Pizzeta": 5000 },
-    superior:         { ...preciosAdiciones.superior,   "Pizzeta": 6000, "Plato": 8000 },
-    superiorTocineta: { ...preciosAdiciones.superior,   "Pizzeta": 6000, "Plato": 9000 },
-    gourmet:          { ...preciosAdiciones.gourmet,    "Pizzeta": 7000 },
+    basicas:        { ...preciosAdiciones.basicas,    "Pizzeta": 4000, "Plato": 5000 },
+    intermediaBaja: { ...preciosAdiciones.intermedia, "Pizzeta": 5000, "Plato": 6000 },  // Jamón, Maíz, Champiñón
+    intermediaAlta: { ...preciosAdiciones.intermedia, "Pizzeta": 5000, "Plato": 8000 },  // Ranchera, Piña, Salami
+    superior:       { ...preciosAdiciones.superior,   "Pizzeta": 6000, "Plato": 8000 },  // Tocineta, Queso, Pollo, Carne, Chorizo
+    superiorPlato5: { ...preciosAdiciones.superior,   "Pizzeta": 6000, "Plato": 5000 },  // Aguacate, Pepperoni
+    gourmet:        { ...preciosAdiciones.gourmet,    "Pizzeta": 7000, "Plato": 12000 },
 };
 const preciosBordes= {
     "Pequeña": 14000, 
@@ -248,19 +249,19 @@ const menuData = {
         { nombre: "Adición Maduro", opciones: preciosAdiciones.basicas, opcionesCiudad: { cartago: preciosAdicionesCartago.basicas } },
         { nombre: "Adición Jalapeños", opciones: preciosAdiciones.basicas, opcionesCiudad: { cartago: preciosAdicionesCartago.basicas } },
         { nombre: "Adición Pimienta Roja / Pepperonchino", opciones: preciosAdiciones.basicas, opcionesCiudad: { cartago: preciosAdicionesCartago.basicas } },
-        { nombre: "Adición Jamón", opciones: preciosAdiciones.intermedia, opcionesCiudad: { cartago: preciosAdicionesCartago.intermedia } },
-        { nombre: "Adición Ranchera", opciones: preciosAdiciones.intermedia, opcionesCiudad: { cartago: preciosAdicionesCartago.intermedia } },
-        { nombre: "Adición Maiz", opciones: preciosAdiciones.intermedia, opcionesCiudad: { cartago: preciosAdicionesCartago.intermedia } },
-        { nombre: "Adición Piña", opciones: preciosAdiciones.intermedia, opcionesCiudad: { cartago: preciosAdicionesCartago.intermedia } },
-        { nombre: "Adición Champiñon", opciones: preciosAdiciones.intermedia, opcionesCiudad: { cartago: preciosAdicionesCartago.intermedia } },
-        { nombre: "Adición Salami", opciones: preciosAdiciones.intermedia, opcionesCiudad: { cartago: preciosAdicionesCartago.intermedia } },
-        { nombre: "Adición Tocineta", opciones: preciosAdiciones.superior, opcionesCiudad: { cartago: preciosAdicionesCartago.superiorTocineta } },
+        { nombre: "Adición Jamón", opciones: preciosAdiciones.intermedia, opcionesCiudad: { cartago: preciosAdicionesCartago.intermediaBaja } },
+        { nombre: "Adición Ranchera", opciones: preciosAdiciones.intermedia, opcionesCiudad: { cartago: preciosAdicionesCartago.intermediaAlta } },
+        { nombre: "Adición Maiz", opciones: preciosAdiciones.intermedia, opcionesCiudad: { cartago: preciosAdicionesCartago.intermediaBaja } },
+        { nombre: "Adición Piña", opciones: preciosAdiciones.intermedia, opcionesCiudad: { cartago: preciosAdicionesCartago.intermediaAlta } },
+        { nombre: "Adición Champiñon", opciones: preciosAdiciones.intermedia, opcionesCiudad: { cartago: preciosAdicionesCartago.intermediaBaja } },
+        { nombre: "Adición Salami", opciones: preciosAdiciones.intermedia, opcionesCiudad: { cartago: preciosAdicionesCartago.intermediaAlta } },
+        { nombre: "Adición Tocineta", opciones: preciosAdiciones.superior, opcionesCiudad: { cartago: preciosAdicionesCartago.superior } },
         { nombre: "Adición Queso", opciones: preciosAdiciones.superior, opcionesCiudad: { cartago: preciosAdicionesCartago.superior } },
         { nombre: "Adición Pollo", opciones: preciosAdiciones.superior, opcionesCiudad: { cartago: preciosAdicionesCartago.superior } },
-        { nombre: "Adición Pepperoni", opciones: preciosAdiciones.superior, opcionesCiudad: { cartago: preciosAdicionesCartago.superior } },
+        { nombre: "Adición Pepperoni", opciones: preciosAdiciones.superior, opcionesCiudad: { cartago: preciosAdicionesCartago.superiorPlato5 } },
         { nombre: "Adición Carne", opciones: preciosAdiciones.superior, opcionesCiudad: { cartago: preciosAdicionesCartago.superior } },
         { nombre: "Adición Chorizo", opciones: preciosAdiciones.superior, opcionesCiudad: { cartago: preciosAdicionesCartago.superior } },
-        { nombre: "Adición Aguacate", opciones: preciosAdiciones.superior, opcionesCiudad: { cartago: preciosAdicionesCartago.superior } },
+        { nombre: "Adición Aguacate", opciones: preciosAdiciones.superior, opcionesCiudad: { cartago: preciosAdicionesCartago.superiorPlato5 } },
         { nombre: "Adición Camarón", opciones: preciosAdiciones.gourmet, opcionesCiudad: { cartago: preciosAdicionesCartago.gourmet } },
         { nombre: "Adición Salsas (1 cup)", opciones: preciosAdiciones.salsas},
         { nombre: "Adición Filete de Pollo", opciones: preciosAdiciones.hamburguesa},
