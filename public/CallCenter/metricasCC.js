@@ -344,13 +344,14 @@ function setEsqueleto() {
 }
 
 // ── Gráficas ──────────────────────────────────────────────────
-const DIAS_LABEL   = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const MESES_ABREV  = ['', 'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
 let _chartDias     = null;
 let _chartEvol     = null;
 let _chartVentas   = null;
 let _chartCiudades = null;
+let _chartDiasMode = 'ventas'; // 'ventas' | 'pedidos'
+let _dailyEvol     = [];       // datos del período actual para el toggle
 
 function getAgrupacion(p) {
     if (_granularidad !== 'auto') return _granularidad;
@@ -408,10 +409,9 @@ async function cargarGraficas(ini, fin, sedeP) {
     const anioAct    = _anioDeIso(ini);
     const anioPrev   = anioAct - 1;
 
-    // Siempre pedimos evolución actual; si _vsAnio, también la del año anterior
+    // Pedimos evolución actual; si _vsAnio, también la del año anterior
     const promesas = [
-        supabase.rpc('metricas_cc_dias_semana', { p_fecha_ini: ini, p_fecha_fin: fin, p_sede: sedeP }),
-        supabase.rpc('metricas_cc_evolucion',   { p_fecha_ini: ini, p_fecha_fin: fin, p_sede: sedeP, p_agrupacion: agrupacion }),
+        supabase.rpc('metricas_cc_evolucion', { p_fecha_ini: ini, p_fecha_fin: fin, p_sede: sedeP, p_agrupacion: agrupacion }),
     ];
 
     if (_vsAnio) {
@@ -422,33 +422,55 @@ async function cargarGraficas(ini, fin, sedeP) {
     }
 
     const results    = await Promise.all(promesas);
-    const dataDias   = results[0].data;
-    const dataEvol   = results[1].data;
-    const dataEvolPv = _vsAnio ? (results[2]?.data ?? []) : [];
+    const dataEvol   = results[0].data;
+    const dataEvolPv = _vsAnio ? (results[1]?.data ?? []) : [];
 
     destroyCharts();
 
-    // ── Chart 1: Domicilios por día de la semana ───────────
-    if (dataDias?.length) {
-        const maxDom = Math.max(...dataDias.map(r => r.domicilios));
-        _chartDias = new Chart(document.getElementById('chart-dias'), {
-            type: 'bar',
-            data: {
-                labels: dataDias.map(r => DIAS_LABEL[r.dia]),
-                datasets: [{
-                    data: dataDias.map(r => r.domicilios),
-                    backgroundColor: dataDias.map(r =>
-                        r.domicilios === maxDom ? '#3a6b35' : '#a8c8a0'
-                    ),
-                    borderRadius: 6,
-                    borderSkipped: false,
-                }],
-            },
-            options: { ...CHART_DEFAULTS },
-        });
-    }
-
     if (!dataEvol?.length) return;
+
+    // ── Chart 1: Comportamiento diario (toggle Ventas/Pedidos) ─
+    _dailyEvol = dataEvol;
+    const labelsD = dataEvol.map(r => fmtLabel(r.periodo, agrupacion));
+    const campoD  = _chartDiasMode === 'ventas' ? 'ventas' : 'pedidos';
+
+    document.getElementById('sub-diario').textContent =
+        agrupacion === 'dia' ? `Día a día — ${anioAct}` : `Mensual — ${anioAct}`;
+
+    _chartDias = new Chart(document.getElementById('chart-dias'), {
+        type: 'line',
+        data: {
+            labels: labelsD,
+            datasets: [{
+                label: _chartDiasMode === 'ventas' ? 'Ventas ($)' : 'Pedidos',
+                data: dataEvol.map(r => r[campoD]),
+                borderColor: '#3a6b35',
+                backgroundColor: 'rgba(58,107,53,0.07)',
+                borderWidth: 2.5,
+                pointRadius: agrupacion === 'dia' ? 0 : 3,
+                pointHoverRadius: 4,
+                pointBackgroundColor: '#3a6b35',
+                tension: 0.45,
+                fill: true,
+            }],
+        },
+        options: {
+            ...CHART_DEFAULTS,
+            scales: {
+                ...CHART_DEFAULTS.scales,
+                y: {
+                    ...CHART_DEFAULTS.scales.y,
+                    ticks: {
+                        font: { size: 11 }, color: '#aaa',
+                        callback: _chartDiasMode === 'ventas'
+                            ? v => '$' + Intl.NumberFormat('es-CO', { notation: 'compact', maximumFractionDigits: 0 }).format(v)
+                            : v => v,
+                    },
+                },
+                x: { ...CHART_DEFAULTS.scales.x, ticks: { font: { size: 10 }, color: '#888', maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } },
+            },
+        },
+    });
 
     const labels = dataEvol.map(r => fmtLabel(r.periodo, agrupacion));
 
@@ -725,6 +747,25 @@ function renderCiudades(dataSede) {
             </div>`;
     }).join('');
 }
+
+// ── Toggle comportamiento diario ──────────────────────────────
+document.getElementById('toggle-diario').addEventListener('click', e => {
+    const btn = e.target.closest('.mc-toggle-btn');
+    if (!btn || !_chartDias) return;
+    document.querySelectorAll('#toggle-diario .mc-toggle-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    _chartDiasMode = btn.dataset.mode;
+
+    const campo   = _chartDiasMode === 'ventas' ? 'ventas' : 'pedidos';
+    const fmtTick = _chartDiasMode === 'ventas'
+        ? v => '$' + Intl.NumberFormat('es-CO', { notation: 'compact', maximumFractionDigits: 0 }).format(v)
+        : v => v;
+
+    _chartDias.data.datasets[0].data  = _dailyEvol.map(r => r[campo]);
+    _chartDias.data.datasets[0].label = _chartDiasMode === 'ventas' ? 'Ventas ($)' : 'Pedidos';
+    _chartDias.options.scales.y.ticks.callback = fmtTick;
+    _chartDias.update();
+});
 
 // ── Nav por tabs (inicializado tras CargarSidebar) ────────────
 function _initNavSwitch() {

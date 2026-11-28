@@ -74,7 +74,16 @@
             </div>
         </div>
         <div class="mc-chart-card mc-chart-full">
-            <div class="mc-chart-title">Domicilios por día de la semana</div>
+            <div class="mc-chart-header">
+                <div>
+                    <div class="mc-chart-title">Comportamiento diario</div>
+                    <div class="mc-chart-sub" id="sub-diario"></div>
+                </div>
+                <div class="mc-toggle" id="toggle-diario">
+                    <button class="mc-toggle-btn active" data-mode="ventas">Ventas ($)</button>
+                    <button class="mc-toggle-btn" data-mode="pedidos">Pedidos</button>
+                </div>
+            </div>
             <canvas id="chart-dias"></canvas>
         </div>
     </section>

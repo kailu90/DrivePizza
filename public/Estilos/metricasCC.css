@@ -237,6 +237,14 @@ section[id]          { display: none; }
     overflow: hidden;
 }
 
+.mc-chart-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
 .mc-chart-title {
     font-size: 1.1rem;
     font-weight: 700;
@@ -251,9 +259,44 @@ section[id]          { display: none; }
     min-height: 1.4em;
 }
 
+/* Cuando el título usa mc-chart-header, el sub ya no necesita margin bottom extra */
+.mc-chart-header .mc-chart-sub { margin-bottom: 0; }
+
+.mc-toggle {
+    display: flex;
+    background: #f0f0f0;
+    border-radius: 8px;
+    padding: 3px;
+    gap: 2px;
+    flex-shrink: 0;
+    align-self: flex-start;
+}
+
+.mc-toggle-btn {
+    padding: 5px 14px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: #888;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    white-space: nowrap;
+}
+
+.mc-toggle-btn.active {
+    background: #3a6b35;
+    color: white;
+}
+
 .mc-chart-card canvas {
     max-height: 220px;
     max-width: 100%;
+}
+
+.mc-chart-full canvas {
+    max-height: 200px;
 }
 
 /* ── Sección tablas ──────────────────────────────────── */
