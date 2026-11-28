@@ -37,6 +37,8 @@ CargarSidebar(() => _initNavSwitch());
 let _periodo       = 'mes';
 let _sede          = '';
 let _seccionActiva = 'sec-kpis';
+let _granularidad  = 'mes';   // 'auto' | 'dia' | 'mes'
+let _vsAnio        = true;    // comparar vs año anterior
 
 // ── Sedes / Ciudad ────────────────────────────────────────────
 const sedes = await getSedes();
@@ -79,6 +81,12 @@ $ciudad.addEventListener('change', () => {
 });
 
 $sede.addEventListener('change', () => { _sede = $sede.value; cargar(); });
+
+const $granularidad = document.getElementById('mc-granularidad');
+const $vsAnio       = document.getElementById('mc-vs-anio');
+
+$granularidad.addEventListener('change', () => { _granularidad = $granularidad.value; cargar(); });
+$vsAnio.addEventListener('change',       () => { _vsAnio = $vsAnio.value === '1';     cargar(); });
 
 // ── Rango Colombia UTC-5 ──────────────────────────────────────
 function colIni(y, m, d) {
@@ -156,6 +164,11 @@ document.querySelectorAll('.mc-chip').forEach(btn =>
         document.querySelector('.mc-chip.active')?.classList.remove('active');
         btn.classList.add('active');
         _periodo = btn.dataset.p;
+        // Máx → sugerimos granularidad mensual automáticamente
+        if (_periodo === 'max' && _granularidad === 'dia') {
+            $granularidad.value = 'mes';
+            _granularidad = 'mes';
+        }
         const { ini, fin } = getRango(_periodo);
         syncDateInputs(ini, fin);
         cargar();
@@ -340,6 +353,7 @@ let _chartVentas   = null;
 let _chartCiudades = null;
 
 function getAgrupacion(p) {
+    if (_granularidad !== 'auto') return _granularidad;
     return { 'hoy': 'dia', 'sem': 'dia', 'mes': 'dia', 'max': 'mes' }[p] || 'mes';
 }
 

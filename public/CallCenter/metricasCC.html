@@ -27,9 +27,18 @@
             </select>
             <div class="mc-date-range">
                 <input type="date" id="mc-fecha-ini" class="mc-date-input">
-                <span class="mc-date-sep">→</span>
+                <span class="mc-date-sep">—</span>
                 <input type="date" id="mc-fecha-fin" class="mc-date-input">
             </div>
+            <select id="mc-granularidad" class="mc-sede-sel">
+                <option value="auto">Auto</option>
+                <option value="dia">Diario</option>
+                <option value="mes" selected>Mensual</option>
+            </select>
+            <select id="mc-vs-anio" class="mc-sede-sel">
+                <option value="1">vs. año anterior</option>
+                <option value="0">Sin comparar</option>
+            </select>
             <div class="mc-chips">
                 <button class="mc-chip" data-p="hoy">Hoy</button>
                 <button class="mc-chip" data-p="sem">Semana</button>
