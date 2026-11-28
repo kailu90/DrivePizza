@@ -369,6 +369,17 @@ section[id]          { display: none; }
     align-items: start;
 }
 
+.mc-geo-bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 14px;
+}
+
+#chart-crec {
+    max-height: 300px;
+}
+
 .mc-geo-donut canvas {
     max-height: 180px;
 }
@@ -405,7 +416,8 @@ section[id]          { display: none; }
 }
 
 @media (max-width: 900px) {
-    .mc-geo-row {
+    .mc-geo-row,
+    .mc-geo-bottom {
         grid-template-columns: 1fr;
     }
 }

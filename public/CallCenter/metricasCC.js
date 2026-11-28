@@ -350,6 +350,7 @@ let _chartDias     = null;
 let _chartEvol     = null;
 let _chartVentas   = null;
 let _chartCiudades = null;
+let _chartCrec     = null;
 let _chartDiasMode = 'ventas'; // 'ventas' | 'pedidos'
 let _dailyEvol     = [];       // datos del período actual para el toggle
 
@@ -573,15 +574,20 @@ async function cargarProductos(ini, fin, sedeP) {
 }
 
 async function cargarGeo(ini, fin) {
-    const { data, error } = await supabase.rpc('metricas_cc_por_sede',
-        { p_fecha_ini: ini, p_fecha_fin: fin });
+    const prevRng = _rangoPrevAnio(ini, fin);
+
+    const [{ data, error }, { data: dataPrev }] = await Promise.all([
+        supabase.rpc('metricas_cc_por_sede', { p_fecha_ini: ini,          p_fecha_fin: fin }),
+        supabase.rpc('metricas_cc_por_sede', { p_fecha_ini: prevRng.ini,  p_fecha_fin: prevRng.fin }),
+    ]);
     if (error) { console.error(error); return; }
-    if (data) {
-        const filtrada = !_ciudad ? data
-            : data.filter(r => getCiudadDeSede(r.sede) === _ciudad);
-        renderTablaSede(filtrada);
-        renderCiudades(filtrada);
-    }
+
+    const filtrada     = !_ciudad ? data      : data.filter(r => getCiudadDeSede(r.sede) === _ciudad);
+    const filtradaPrev = !_ciudad ? dataPrev  : (dataPrev ?? []).filter(r => getCiudadDeSede(r.sede) === _ciudad);
+
+    renderTablaSede(filtrada);
+    renderCiudades(filtrada);
+    renderCrecimiento(filtrada, filtradaPrev ?? [], ini);
 }
 
 function renderTablaProductos(data) {
@@ -746,6 +752,86 @@ function renderCiudades(dataSede) {
                 <span class="mc-dim">${pct}%</span>
             </div>`;
     }).join('');
+}
+
+// ── Crecimiento por sede ──────────────────────────────────────
+function renderCrecimiento(dataAct, dataPrev, ini) {
+    const prevMap = Object.fromEntries((dataPrev || []).map(r => [r.sede.toLowerCase(), Number(r.ventas)]));
+
+    const rows = dataAct
+        .map(r => {
+            const prevVentas = prevMap[r.sede.toLowerCase()];
+            if (!prevVentas) return null;
+            const pct = (Number(r.ventas) - prevVentas) / prevVentas * 100;
+            return { sede: r.sede, pct: parseFloat(pct.toFixed(1)) };
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.pct - a.pct);
+
+    const anioAct = _anioDeIso(ini);
+    document.getElementById('sub-crec').textContent = `Ventas ${anioAct} vs. ${anioAct - 1}`;
+
+    _chartCrec?.destroy();
+    _chartCrec = null;
+    if (!rows.length) return;
+
+    _chartCrec = new Chart(document.getElementById('chart-crec'), {
+        type: 'bar',
+        data: {
+            labels: rows.map(r => r.sede),
+            datasets: [{
+                data: rows.map(r => r.pct),
+                backgroundColor: rows.map(r => r.pct >= 0 ? '#3a6b35' : '#e74c3c'),
+                borderRadius: 4,
+                borderSkipped: false,
+                barThickness: 18,
+            }],
+        },
+        options: {
+            indexAxis: 'y',
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => ` ${ctx.parsed.x > 0 ? '+' : ''}${ctx.parsed.x.toFixed(1)}%`,
+                    },
+                },
+            },
+            scales: {
+                x: {
+                    grid: { color: '#f5f5f5' },
+                    ticks: {
+                        font: { size: 11 }, color: '#aaa',
+                        callback: v => `${v > 0 ? '+' : ''}${v}%`,
+                    },
+                },
+                y: {
+                    grid: { display: false },
+                    ticks: { font: { size: 11 }, color: '#444' },
+                },
+            },
+            animation: { duration: 400 },
+        },
+        plugins: [{
+            id: 'pctLabel',
+            afterDatasetsDraw(chart) {
+                const { ctx, data } = chart;
+                ctx.save();
+                chart.getDatasetMeta(0).data.forEach((bar, i) => {
+                    const val = data.datasets[0].data[i];
+                    const lbl = `${val > 0 ? '+' : ''}${val.toFixed(1)}%`;
+                    const x   = val >= 0 ? bar.x + 4 : bar.x - 4;
+                    const align = val >= 0 ? 'left' : 'right';
+                    ctx.font = '600 11px Inter, sans-serif';
+                    ctx.fillStyle = val >= 0 ? '#3a6b35' : '#e74c3c';
+                    ctx.textAlign = align;
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(lbl, x, bar.y);
+                });
+                ctx.restore();
+            },
+        }],
+    });
 }
 
 // ── Toggle comportamiento diario ──────────────────────────────
