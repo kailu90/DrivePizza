@@ -224,7 +224,7 @@ async function cargar() {
         await cargarGraficas(ini, fin, sedeP);
 
     } else if (_seccionActiva === 'sec-geo') {
-        await cargarGeo(ini, fin);
+        await cargarGeo(ini, fin, sedeP);
 
     } else if (_seccionActiva === 'sec-productos') {
         await cargarProductos(ini, fin, sedeP);
@@ -573,7 +573,7 @@ async function cargarProductos(ini, fin, sedeP) {
     if (data) renderTablaProductos(data);
 }
 
-async function cargarGeo(ini, fin) {
+async function cargarGeo(ini, fin, sedeP) {
     const prevRng = _rangoPrevAnio(ini, fin);
 
     const [{ data, error }, { data: dataPrev }] = await Promise.all([
@@ -588,6 +588,53 @@ async function cargarGeo(ini, fin) {
     renderTablaSede(filtrada);
     renderCiudades(filtrada);
     renderCrecimiento(filtrada, filtradaPrev ?? [], ini);
+    await cargarHeatmap(ini, fin, sedeP);
+}
+
+// ── Heat map hora × día ───────────────────────────────────────
+const DIAS_HM = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+async function cargarHeatmap(ini, fin, sedeP) {
+    document.getElementById('sub-heatmap').textContent = 'Cargando…';
+    const { data, error } = await supabase.rpc('metricas_cc_heatmap', {
+        p_fecha_ini: ini, p_fecha_fin: fin, p_sede: sedeP,
+    });
+    if (error) { console.error(error); return; }
+    renderHeatmap(data || [], ini);
+}
+
+function renderHeatmap(data, ini) {
+    // Construir matriz 7×24
+    const matrix = Array.from({ length: 7 }, () => new Array(24).fill(0));
+    data.forEach(r => { matrix[r.dow][r.hora] = Number(r.pedidos); });
+
+    const maxVal = Math.max(1, ...data.map(r => Number(r.pedidos)));
+
+    const anio = _anioDeIso(ini);
+    document.getElementById('sub-heatmap').textContent =
+        `Todos los pedidos · hora Colombia · ${anio}`;
+
+    let html = '';
+
+    // Fila de encabezado: esquina vacía + 24 etiquetas de hora
+    html += '<div class="mc-hm-corner"></div>';
+    for (let h = 0; h < 24; h++) {
+        html += `<div class="mc-hm-hour-lbl">${String(h).padStart(2, '0')}</div>`;
+    }
+
+    // 7 filas de días
+    matrix.forEach((row, dow) => {
+        html += `<div class="mc-hm-day-lbl">${DIAS_HM[dow]}</div>`;
+        row.forEach((val, hora) => {
+            const alpha = val === 0 ? 0.04 : 0.1 + (val / maxVal) * 0.82;
+            const bg    = `rgba(58,107,53,${alpha.toFixed(2)})`;
+            const hStr  = String(hora).padStart(2, '0');
+            const title = `${DIAS_HM[dow]} ${hStr}:00 — ${fmtNum(val)} pedidos`;
+            html += `<div class="mc-hm-cell" style="background:${bg}" title="${title}"></div>`;
+        });
+    });
+
+    document.getElementById('mc-heatmap').innerHTML = html;
 }
 
 function renderTablaProductos(data) {
