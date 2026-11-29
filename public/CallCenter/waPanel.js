@@ -44,6 +44,7 @@ const _state = {
     bandejas:          {},         // { [phone]: 'cliente'|'proveedor'|'mensajero'|'sede' } — clave por contacto, no por sesión
     conteos:           { en_espera: 0, asignado: 0, resuelto: 0 }, // desde Supabase, compartido
     conteosBandejas:   { cliente: 0, proveedor: 0, mensajero: 0, sede: 0 },
+    _igConvsLoaded:    false, // true solo después de que _loadIgConversaciones() valida contra el servidor
     respuestasRapidas: [], // [{ id, titulo, texto }]
     resueltas: { items: [], offset: 0, loading: false, done: false, busqueda: '' }, // paginación infinita
     hist:      { phone: null, num: null, items: [], beforeId: null, loading: false, done: false, rango: '30d', desde: '', hasta: '', busqueda: '' },
@@ -4578,9 +4579,9 @@ async function _loadConversaciones(suppressRender = false) {
 async function _loadIgConversaciones() {
     try {
         const r = await fetch(`${HETZNER_URL}/ig/conversaciones`);
-        if (!r.ok) return;
+        if (!r.ok) { _state._igConvsLoaded = true; return; }
         const data = await r.json();
-        if (!Array.isArray(data)) return;
+        if (!Array.isArray(data)) { _state._igConvsLoaded = true; return; }
 
         // Construir set de igsids activos por scope para poder limpiar las stale
         const activeByScope = {};
@@ -4626,7 +4627,8 @@ async function _loadIgConversaciones() {
         }
 
         if (changed || data.length > 0) _saveConv();
-    } catch { /* sin conexión — no interrumpe init */ }
+        _state._igConvsLoaded = true; // convs IG ya validadas contra el servidor
+    } catch { _state._igConvsLoaded = true; /* sin conexión — no interrumpe init */ }
 }
 
 // ── Load contacts ──────────────────────────────────────────────────────────
@@ -6396,11 +6398,15 @@ function _renderList() {
     }
 
     // ── IG: agregar conversaciones de Instagram (ig:* scope keys — no pertenecen a sesionesActivas)
-    for (const [scopeKey, convs] of Object.entries(_state.conv)) {
-        if (!scopeKey.startsWith('ig:')) continue;
-        if (_state.filtroSesiones.size > 0 && !_state.filtroSesiones.has(scopeKey)) continue;
-        for (const [igsid, data] of Object.entries(convs)) {
-            allConvs.push({ num: scopeKey, phone: igsid, data });
+    // Guard: esperar a que _loadIgConversaciones() valide contra el servidor antes de mostrar.
+    // Evita que convs IG stale del localStorage aparezcan en la bandeja antes de que llegue la respuesta.
+    if (_state._igConvsLoaded) {
+        for (const [scopeKey, convs] of Object.entries(_state.conv)) {
+            if (!scopeKey.startsWith('ig:')) continue;
+            if (_state.filtroSesiones.size > 0 && !_state.filtroSesiones.has(scopeKey)) continue;
+            for (const [igsid, data] of Object.entries(convs)) {
+                allConvs.push({ num: scopeKey, phone: igsid, data });
+            }
         }
     }
 
