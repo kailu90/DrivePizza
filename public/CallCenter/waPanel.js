@@ -4856,14 +4856,17 @@ function _onMensaje({ numero, remitente, fromMe, pushName, texto, timestamp, ase
     const esEntranteOCelular = !fromMe || desdeTelefono;
     if (esEntranteOCelular && (isNewConv || _getEstado(numero, phone) === 'resuelto')) _scheduleConteos();
     if (isActive) _renderMsgs();
-    if (!isActive) _flashIcon();
+    // Proveedor y mensajero: sin flash ni sonido — segunda instancia, no interrumpen al asesor
+    const _bandejaWa = _getBandeja(numero, phone);
+    const _esPrioridadWa = _bandejaWa !== 'proveedor' && _bandejaWa !== 'mensajero';
+    if (!isActive && _esPrioridadWa) _flashIcon();
     if (!out) {
         const _estadoNotif = _getEstado(numero, phone);
         // Dos fuentes independientes: window._sipState (postToFrame) + DOM del panel SIP
         // hidePanel() resetea panel a 'none' explícitamente — nunca queda pegado
         const _sipActivo = window._sipState === 'incall' || window._sipState === 'ringing'
             || document.getElementById('sip-panel')?.style.display === 'block';
-        const _debeNotificar = !_sipActivo && (
+        const _debeNotificar = _esPrioridadWa && !_sipActivo && (
             _estadoNotif === 'en_espera'
             || _estadoNotif === 'resuelto'
             || (_estadoNotif === 'asignado' && _esMio(numero, phone) && !isActive)
@@ -5234,7 +5237,10 @@ function _onIgMensaje({ accountId, igsid, texto, timestamp, igMsgId, fromMe, ase
         _updateOfflineBar();
         _setPuedeResolver(false);
     }
-    if (!isActive && !out) _flashIcon();
+    // Proveedor y mensajero: sin flash ni sonido — segunda instancia, no interrumpen al asesor
+    const _bandejaIg = _getBandeja(num, phone);
+    const _esPrioridadIg = _bandejaIg !== 'proveedor' && _bandejaIg !== 'mensajero';
+    if (!isActive && !out && _esPrioridadIg) _flashIcon();
     // TODO: unificar con bloque de notif WA cuando se centralice en helper _notificarInbound()
     if (!out) {
         const _sipActivo = window._sipState === 'incall' || window._sipState === 'ringing'
@@ -5245,7 +5251,7 @@ function _onIgMensaje({ accountId, igsid, texto, timestamp, igMsgId, fromMe, ase
         //              NOTA: si _state.asignaciones está desactualizado, _esMio puede devolver false
         //              para el asesor dueño (falso negativo aceptable — mejor silencio que ruido ajeno)
         // Cualquier otro valor (incl. 'resolved') → no sonar
-        const _debeNotificar = !_sipActivo && !isActive && (
+        const _debeNotificar = _esPrioridadIg && !_sipActivo && !isActive && (
             convStatus === 'waiting'
             || (convStatus === 'assigned' && _esMio(num, phone))
         );
