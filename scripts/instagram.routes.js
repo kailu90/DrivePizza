@@ -739,6 +739,149 @@ export async function instagramRoutes(fastify, options) {
     return reply.send({ ok: true, igMsgId })
   })
 
+  // ── POST /ig/mensajes/media/upload — subir archivo y enviar por IG API ──
+  // multipart: accountId, igsid, asesor (optional) + file
+  fastify.post('/ig/mensajes/media/upload', async (request, reply) => {
+    if (!supabase) return reply.code(503).send({ ok: false, error: 'BD no disponible' })
+
+    // Parsear multipart
+    const parts = request.parts()
+    const fields = {}
+    let fileBuffer = null, mimetype = null, fileName = null
+
+    for await (const part of parts) {
+      if (part.file) {
+        const chunks = []
+        for await (const chunk of part.file) chunks.push(chunk)
+        fileBuffer = Buffer.concat(chunks)
+        mimetype   = part.mimetype || 'application/octet-stream'
+        fileName   = part.filename || 'archivo'
+      } else {
+        fields[part.fieldname] = part.value
+      }
+    }
+
+    const { accountId, igsid, asesor } = fields
+    if (!accountId || !igsid || !fileBuffer)
+      return reply.code(400).send({ ok: false, error: 'accountId, igsid y archivo requeridos' })
+
+    // Derivar tipo IG a partir del MIME
+    const base = (mimetype || '').split(';')[0].trim()
+    const extMap = {
+      'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif',
+      'video/mp4':'mp4','video/3gpp':'3gp',
+      'audio/ogg':'ogg','audio/mpeg':'mp3','audio/mp4':'m4a','audio/webm':'webm','audio/aac':'aac',
+      'application/pdf':'pdf',
+    }
+    const ext      = extMap[base] || fileName.split('.').pop() || 'bin'
+    const igType   = base.startsWith('image/') ? 'image'
+                   : base.startsWith('video/') ? 'video'
+                   : base.startsWith('audio/') ? 'audio'
+                   : 'file'
+    const tipoIG   = igType === 'image' ? 'imagen' : igType === 'audio' ? 'audio'
+                   : igType === 'video' ? 'video' : 'documento'
+
+    // Subir a Supabase Storage (bucket wa-media, ruta ig-media/)
+    const storagePath = `ig-media/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+    const { error: upErr } = await supabase.storage.from('wa-media')
+      .upload(storagePath, fileBuffer, { contentType: base, upsert: false })
+    if (upErr) {
+      fastify.log.error({ upErr }, 'ig/media/upload: error subiendo a Storage')
+      return reply.code(500).send({ ok: false, error: 'Error subiendo archivo' })
+    }
+    const { data: urlData } = supabase.storage.from('wa-media').getPublicUrl(storagePath)
+    const rawUrl    = urlData?.publicUrl || null
+    const mediaUrl  = rawUrl ? rawUrl.replace('http://localhost:8000', 'https://supabase.everest-central.com') : null
+    if (!mediaUrl)
+      return reply.code(500).send({ ok: false, error: 'No se pudo obtener URL pública' })
+
+    // Buscar cuenta IG activa
+    const { data: account, error: accErr } = await supabase
+      .from('channel_accounts')
+      .select('id, external_account_id, access_token_enc')
+      .eq('id', accountId)
+      .eq('channel', 'instagram')
+      .eq('status', 'active')
+      .maybeSingle()
+
+    if (accErr || !account) {
+      await supabase.storage.from('wa-media').remove([storagePath])
+      return reply.code(404).send({ ok: false, error: 'Cuenta no encontrada o inactiva' })
+    }
+
+    let accessToken
+    try { accessToken = decryptToken(account.access_token_enc) }
+    catch (ex) {
+      fastify.log.error({ ex: ex.message }, 'ig/media/upload: error descifrando token')
+      return reply.code(500).send({ ok: false, error: 'Error interno de autenticación' })
+    }
+
+    // Enviar a IG API
+    let sendData
+    try {
+      const sendRes = await fetch(
+        `${IG_GRAPH_URL}/${account.external_account_id}/messages?access_token=${accessToken}`,
+        {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({
+            recipient: { id: igsid },
+            message: { attachment: { type: igType, payload: { url: mediaUrl, is_reusable: true } } },
+          }),
+        }
+      )
+      sendData = await sendRes.json()
+    } catch (ex) {
+      fastify.log.error({ ex: ex.message }, 'ig/media/upload: error de red')
+      return reply.code(502).send({ ok: false, error: 'Error de conexión con la API de Instagram' })
+    }
+
+    if (sendData.error || !sendData.message_id) {
+      fastify.log.error({ sendData }, 'ig/media/upload: error enviando a IG API')
+      return reply.code(502).send({ ok: false, error: 'Error enviando media a Instagram', detail: sendData.error })
+    }
+
+    const igMsgId = sendData.message_id
+    const ts      = Math.floor(Date.now() / 1000)
+
+    const { contact, conv, err: ucErr } = await _upsertContactAndConv(accountId, igsid)
+    if (ucErr) fastify.log.error({ ucErr }, 'ig/media/upload: error upsert contacto/conv')
+
+    if (conv) {
+      const { error: mErr } = await supabase.from('ig_messages').insert({
+        ig_conversation_id: conv.id,
+        ig_message_id:      igMsgId,
+        direction:          'outbound',
+        tipo:               tipoIG,
+        texto:              null,
+        media_url:          mediaUrl,
+        timestamp:          ts,
+        asesor:             asesor || null,
+      })
+      if (mErr) fastify.log.error({ mErr }, 'ig/media/upload: error guardando mensaje')
+
+      await supabase.from('ig_conversations')
+        .update({ ultimo_mensaje: `[${tipoIG}]`, last_message_at: new Date().toISOString() })
+        .eq('id', conv.id)
+    }
+
+    _broadcast(wsClients, {
+      tipo:        'ig:mensaje',
+      accountId:   Number(accountId),
+      igsid,
+      texto:       null,
+      timestamp:   ts,
+      igMsgId,
+      fromMe:      true,
+      asesor:      asesor || null,
+      tipoMensaje: tipoIG,
+      mediaUrl,
+    })
+
+    fastify.log.info({ accountId, igsid, igMsgId, tipoIG }, 'ig/media/upload: media enviado')
+    return reply.send({ ok: true, igMsgId, mediaUrl })
+  })
+
   // ── POST /ig/mensajes/media — enviar imagen/video por URL ────────────────
   // body: { accountId, igsid, mediaUrl, mediaType ('image'|'video'), asesor? }
   fastify.post('/ig/mensajes/media', async (request, reply) => {

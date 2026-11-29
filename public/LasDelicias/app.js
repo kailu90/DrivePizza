@@ -69,7 +69,7 @@ export function esDesayuno(nombre) {
 }
 
 // ── Selector Migao — opciones ─────────────────────────────────────────────────
-export const MIGAO_QUESOS   = ['Buñuelo', 'Arepa', 'Pandequeso', 'Almojábana', 'Pandebono']
+export const MIGAO_QUESOS   = ['Buñuelo', 'Arepa de queso', 'Pandequeso', 'Almojábana', 'Pandebono']
 export const MIGAO_GALLETAS = ['Ducales', 'Saltinas']
 export const MIGAO_BEBIDAS  = ['Café en agua', 'Café en leche', 'Chocolate en agua', 'Chocolate en leche']
 
@@ -77,31 +77,3 @@ export function esMigao(nombre) {
     const norm = nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     return norm.includes('migao')
 }
-
-// Helpers internos para formatear nombres en las tarjetas individuales (resto)
-const _nb      = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-const _tc      = s => s.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ')
-const _tamanio = n => { const m = n.match(/(\d+[.,]?\d*)\s*(ML|LTS?|LT)\b/i); return m ? `${m[1]} ${m[2].toUpperCase()}` : '' }
-const _esGas   = n => /^(COLOMBIANA|MANZANA|NARANJA|PEPSI|TAMARINDO|UVA|SEVEN UP)/.test(_nb(n))
-const _saborG  = n => { const m = n.match(/^(PEPSI CERO|COLOMBIANA|MANZANA|NARANJA|PEPSI|TAMARINDO|UVA|SEVEN UP|BRETA[NÑ]A)/); return _tc(m?.[1] ?? n.split(' ')[0]) }
-const _saborH  = n => {
-    if (n.includes('LULO'))     return 'Lulo'
-    if (n.includes('MORA'))     return 'Mora'
-    if (n.includes('MANGO'))    return 'Mango'
-    if (n.includes('NARANJA'))  return 'Naranja Piña'
-    if (n.includes('TROPICAL')) return 'Frutas Tropicales'
-    return n.replace(/^HIT\s+[\d.]+\s*(ML|LTS?)\s*/i, '').trim() || n
-}
-
-// Formatea nombres para productos individuales que no entran en ningún grupo
-// "COLOMBIANA 350 ML POSTOBON" → "Gaseosa 350 ML - Colombiana"
-export function formatNombreBebida(nombre) {
-    if (_esGas(nombre)) {
-        const t = _tamanio(nombre); return t ? `Gaseosa ${t} - ${_saborG(nombre)}` : nombre
-    }
-    if (/^HIT\b/.test(nombre)) {
-        const t = _tamanio(nombre); return t ? `HIT ${t} - ${_saborH(nombre)}` : nombre
-    }
-    return nombre
-}
-

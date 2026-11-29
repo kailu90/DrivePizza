@@ -2,7 +2,7 @@ import { supabase } from './supabaseConfig.js'
 import { mostrarOverlay, ocultarOverlay } from './overlay.js'
 import { upsertClienteLd } from './clientesLd.js'
 import { badgeEstado } from '../Shared/badges.js'
-import { catIcon, TODOS_SVG, esDesayuno, DESAYUNO_HUEVOS, DESAYUNO_BEBIDAS, esMigao, MIGAO_QUESOS, MIGAO_GALLETAS, MIGAO_BEBIDAS, formatNombreBebida } from './app.js'
+import { catIcon, TODOS_SVG, esDesayuno, DESAYUNO_HUEVOS, DESAYUNO_BEBIDAS, esMigao, MIGAO_QUESOS, MIGAO_GALLETAS, MIGAO_BEBIDAS } from './app.js'
 
 // Modo drawer: cargado desde panaderias-shell como panel lateral
 const IS_DRAWER   = new URLSearchParams(location.search).has('drawer')
@@ -273,8 +273,8 @@ function renderProductos(busqueda = '') {
 
     resto.forEach(prod => {
         const agotado     = prod.stock !== null && prod.stock === 0
-        const displayName = formatNombreBebida(prod.name)
-        const cartName    = displayName !== prod.name ? displayName : prod.name
+        const displayName = prod.name
+        const cartName    = prod.name
         const card = document.createElement('div')
         card.className = 'ld-prod-card' + (agotado ? ' ld-prod-card--agotado' : '')
         card.innerHTML = `
