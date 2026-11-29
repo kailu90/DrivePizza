@@ -1377,6 +1377,16 @@ function _injectStyles() {
 .wap-bandeja-tag     { display: inline-block; font-size: 1rem; font-weight: 700;
                        padding: 1px 8px; border-radius: 10px;
                        background: rgba(0,0,0,.07); color: #374151; margin-left: 3px; }
+.wap-etiqueta-btn {
+    position: absolute; top: 6px; right: 7px;
+    width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+    border: none; background: transparent; cursor: pointer; padding: 0;
+    border-radius: 4px; color: rgba(0,0,0,.35);
+    opacity: 0; transition: opacity .15s, background .12s;
+    z-index: 1;
+}
+.wap-conv-item:hover .wap-etiqueta-btn { opacity: 1; }
+.wap-etiqueta-btn:hover { background: rgba(0,0,0,.08); color: rgba(0,0,0,.65); }
 .wap-sin-num-badge   { display: inline-block; font-size: 1rem; font-weight: 700;
                        padding: 1px 6px; border-radius: 10px; margin-left: 4px;
                        background: #fee2e2; color: #b91c1c; }
@@ -6456,7 +6466,12 @@ function _renderList() {
             ? `<button class="wap-tomar-btn" data-num="${num}" data-phone="${phone}">TOMAR</button>`
             : '';
 
+        const etiquetaBtn = !esLibre
+            ? `<button class="wap-etiqueta-btn" data-num="${num}" data-phone="${phone}" title="Mover a bandeja"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></button>`
+            : '';
+
         return `<div class="wap-conv-item${esLibre ? ' wap-conv-item--libre' : ''}" data-phone="${phone}" data-num="${num}" style="position:relative; padding-right:${esLibre ? '78px' : '12px'};">
+            ${etiquetaBtn}
             <div class="wap-conv-stripe" style="background:${color};" data-tooltip="${_esc(sedeLabel)}"></div>
             <div class="wap-avatar" style="background:${color};color:${_textColorForBg(color)};">${_initials(display)}</div>
             <div class="wap-conv-info">
@@ -6475,6 +6490,14 @@ function _renderList() {
         </div>`;
     }).join('');
 
+    // Botones "Etiqueta" (mover bandeja)
+    el.querySelectorAll('.wap-etiqueta-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+            e.stopPropagation();
+            _showCtxMenu(e, btn.dataset.num, btn.dataset.phone);
+        });
+    });
+
     // Botones "Tomar"
     el.querySelectorAll('.wap-tomar-btn').forEach(btn => {
         btn.addEventListener('click', e => {
@@ -6485,6 +6508,7 @@ function _renderList() {
 
     el.querySelectorAll('.wap-conv-item').forEach(item => {
         item.addEventListener('click', () => {
+            if (_ctxJustOpened) { _ctxJustOpened = false; return; }
             _state.activeNum = item.dataset.num;
             _openChat(item.dataset.phone);
         });
@@ -6493,7 +6517,7 @@ function _renderList() {
         let _lpTimer = null;
         item.addEventListener('pointerdown', e => {
             if (e.button !== 0) return;
-            _lpTimer = setTimeout(() => { e.preventDefault(); _showCtxMenu(e, item.dataset.num, item.dataset.phone); }, 600);
+            _lpTimer = setTimeout(() => { e.preventDefault(); _ctxJustOpened = true; _showCtxMenu(e, item.dataset.num, item.dataset.phone); }, 600);
         });
         item.addEventListener('pointerup',    () => clearTimeout(_lpTimer));
         item.addEventListener('pointermove',  () => clearTimeout(_lpTimer));
@@ -6508,7 +6532,8 @@ function _renderList() {
 }
 
 // ── Menu contextual: mover bandeja ─────────────────────────────────────────
-let _ctxTarget = { num: null, phone: null };
+let _ctxTarget     = { num: null, phone: null };
+let _ctxJustOpened = false;
 
 function _showCtxMenu(e, num, phone) {
     const menu = document.getElementById('wap-ctx-menu');
