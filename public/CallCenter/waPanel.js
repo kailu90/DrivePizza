@@ -2233,14 +2233,15 @@ function _injectStyles() {
     align-items: center;
 }
 .wap-chat-etiqueta {
-    font-size: 0.85rem;
+    font-size: 1.1rem;
     font-weight: 700;
     color: var(--color-primario);
-    background: rgba(40,76,34,.1);
-    padding: 2px 10px 2px 12px;
-    border-bottom-right-radius: 8px;
-    align-self: flex-start;
+    background: rgba(40,76,34,.08);
+    padding: 4px 14px;
+    border-top: 1px solid rgba(40,76,34,.12);
+    text-align: center;
     white-space: nowrap;
+    letter-spacing: .02em;
 }
 .wap-chat-via-dot {
     width: 7px;
@@ -3637,7 +3638,6 @@ function _renderShell(body) {
                     </div>
                     <div class="wap-chat" id="wap-chat">
                         <div class="wap-chat-header">
-                            <span class="wap-chat-etiqueta" id="wap-chat-etiqueta" style="display:none;"></span>
                             <div class="wap-chat-header-row">
                                 <button class="wap-back" id="wap-back">&#8592;</button>
                                 <div class="wap-chat-avatar" id="wap-chat-avatar" title="Ver datos del cliente"></div>
@@ -3668,6 +3668,7 @@ function _renderShell(body) {
                                 <button class="wap-abrir-btn" id="wap-abrir-btn" style="display:none;">Abrir conversaci&#xF3;n</button>
                                 <button class="wap-bandeja-toggle-btn" id="wap-bandeja-toggle-btn" title="Bandeja"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></button>
                             </div>
+                            <span class="wap-chat-etiqueta" id="wap-chat-etiqueta" style="display:none;"></span>
                         </div>
                         <div class="wap-chat-bandeja-row" id="wap-chat-bandeja-row" style="display:none;"></div>
                         <div class="wap-msgs" id="wap-msgs"></div>
