@@ -4296,12 +4296,18 @@ async function _loadIgAsignaciones() {
             ...Object.keys(dbAsig),
         ]);
         for (const key of allIgKeys) {
-            if ((_igAsigLocalTs[key] || 0) > fetchStarted) continue; // dato local más reciente — skip
+            if ((_igAsigLocalTs[key] || 0) > fetchStarted) {
+                console.log('[igAsig poll] SKIP (localTs>fetchStarted)', key, _state.asignaciones[key]?.asesor, 'db:', dbAsig[key]?.asesor);
+                continue; // dato local más reciente — skip
+            }
+            const prev = _state.asignaciones[key]?.asesor;
             if (dbAsig[key]) {
                 _state.asignaciones[key] = dbAsig[key];
             } else {
                 delete _state.asignaciones[key];
             }
+            const next = _state.asignaciones[key]?.asesor;
+            if (prev !== next) console.log('[igAsig poll] CAMBIO', key, prev, '→', next ?? '(borrado)');
         }
         _saveAsig();
         _reconciliarIgResueltas();
@@ -4498,6 +4504,7 @@ async function _transferirIgChat(num, phone, asesorNuevo, nota = null) {
               body: JSON.stringify({ asesor: asesorNuevo, asesor_actual: _asesorActual, nota }) }
         );
         if (!r.ok) { _showToast('Error al transferir', 3000); return; }
+        console.log('[igAsig transferirIgChat] PATCH ok →', asesorNuevo, `${num}:${phone}`);
         _state.asignaciones[`${num}:${phone}`] = { asesor: asesorNuevo, estado: 'asignado' };
         _igAsigLocalTs[`${num}:${phone}`] = Date.now();
         _saveAsig();
@@ -5205,7 +5212,10 @@ function _onIgMensaje({ accountId, igsid, texto, timestamp, igMsgId, fromMe, ase
     // Si el backend reabrió la conv (convStatus='waiting'), limpiar asignación obsoleta en memoria
     if (convStatus === 'waiting') {
         const key = `${num}:${phone}`;
-        if (_state.asignaciones[key]) { delete _state.asignaciones[key]; _saveAsig(); }
+        if (_state.asignaciones[key]) {
+            console.log('[igAsig onMensaje] BORRADO por convStatus=waiting', key, _state.asignaciones[key]?.asesor, { igMsgId, fromMe });
+            delete _state.asignaciones[key]; _saveAsig();
+        }
         // Si el usuario está en la vista "resueltos", refrescar esa lista para que la
         // conversación reabierta desaparezca de ahí (mismo patrón que todos los handlers WA)
         if (_state.filtroEstado === 'resuelto') _resetResueltas();
@@ -5289,8 +5299,10 @@ function _onIgMensaje({ accountId, igsid, texto, timestamp, igMsgId, fromMe, ase
 function _onIgAsignacion({ accountId, igsid, asesor }) {
     const num = 'ig:' + Number(accountId);
     const key = `${num}:${igsid}`;
+    const prev = _state.asignaciones[key]?.asesor;
     _state.asignaciones[key] = { asesor, estado: 'asignado' };
     _igAsigLocalTs[key] = Date.now();
+    console.log('[igAsig onAsignacion]', key, prev, '→', asesor);
     _saveAsig();
     _renderList();
     _scheduleConteos();
@@ -5332,8 +5344,10 @@ function _onIgEstado({ accountId, igsid, estado }) {
 function _onIgTransferencia({ accountId, igsid, asesor_nuevo }) {
     const num = 'ig:' + Number(accountId);
     const key = `${num}:${igsid}`;
+    const prev = _state.asignaciones[key]?.asesor;
     _state.asignaciones[key] = { asesor: asesor_nuevo, estado: 'asignado' };
     _igAsigLocalTs[key] = Date.now();
+    console.log('[igAsig onTransferencia]', key, prev, '→', asesor_nuevo);
     _saveAsig();
     _renderList();
     _scheduleConteos();
