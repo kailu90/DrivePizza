@@ -6620,6 +6620,7 @@ function _updateBandejaHeader(phone) {
             _setBandeja(_state.activeNum, btn.dataset.phone, btn.dataset.bandeja);
             row.style.display = 'none';
             _updateBandejaHeader(btn.dataset.phone);
+            _updateChatHeader(btn.dataset.phone);
         });
     });
 }
