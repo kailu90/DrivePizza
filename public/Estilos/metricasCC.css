@@ -420,9 +420,36 @@ section[id]          { display: none; }
 .mc-hm-grid {
     display: grid;
     grid-template-columns: 46px repeat(16, 1fr);
-    grid-template-rows: auto repeat(7, 38px);
+    grid-template-rows: auto auto repeat(7, 38px);
     gap: 3px;
     min-width: 420px;
+}
+
+.mc-hm-dia-hdr {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #bbb;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: flex-end;
+    padding-bottom: 3px;
+}
+
+.mc-hm-hora-hdr {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #bbb;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: flex-end;
+    padding-bottom: 3px;
+    border-bottom: 1.5px solid #f0f0f0;
 }
 
 .mc-hm-corner {

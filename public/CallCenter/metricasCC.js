@@ -648,6 +648,14 @@ function _hmRango(ini, fin) {
     return _hmSemOffset === null ? { ini, fin } : _getSemanaRango(_hmSemOffset);
 }
 
+// Convierte hora 0-23 a formato 12h AM/PM
+const hora12 = h => {
+    if (h === 0)  return '12:00 AM';
+    if (h < 12)   return `${h}:00 AM`;
+    if (h === 12) return '12:00 PM';
+    return `${h - 12}:00 PM`;
+};
+
 // Formato para valores del heatmap: enteros sin decimales, promedios con 1
 const fmtHm = v => {
     if (v === 0) return '';
@@ -720,7 +728,10 @@ function renderHeatmap(data, ini, fin) {
         : _hmModo === 'promedio' ? 'Promedio por semana' : 'Total acumulado';
     document.getElementById('sub-heatmap').textContent = `Hora Colombia · ${modoLbl}`;
 
-    let html = '<div class="mc-hm-corner"></div>';
+    let html = '';
+    html += '<div class="mc-hm-dia-hdr">DÍA</div>';
+    html += '<div class="mc-hm-hora-hdr">HORA</div>';
+    html += '<div class="mc-hm-corner"></div>';
     HORAS_HM.forEach(h => {
         html += `<div class="mc-hm-hour-lbl">${String(h).padStart(2, '0')}</div>`;
     });
@@ -731,8 +742,7 @@ function renderHeatmap(data, ini, fin) {
             const val      = getVal(dow, h);
             const alpha    = val === 0 ? 0.04 : 0.1 + (val / maxVal) * 0.82;
             const bg       = `rgba(58,107,53,${alpha.toFixed(2)})`;
-            const hStr     = String(h).padStart(2, '0');
-            const title    = `${DIAS_HM[dow]} ${hStr}:00 — ${usarProm ? val.toFixed(1)+' prom.' : fmtNum(val)+' total'}`;
+            const title    = `${DIAS_HM[dow]} ${hora12(h)} — ${usarProm ? val.toFixed(1)+' prom.' : fmtNum(val)+' total'}`;
             const lbl      = fmtHm(val);
             const txtColor = alpha > 0.45 ? '#fff' : '#2d5a28';
             html += `<div class="mc-hm-cell" style="background:${bg}" title="${title}">${lbl ? `<span class="mc-hm-val" style="color:${txtColor}">${lbl}</span>` : ''}</div>`;
@@ -1238,7 +1248,10 @@ function _renderResHeatmap(data, ini, fin) {
         : _hmModo === 'promedio' ? 'Promedio por semana' : 'Total acumulado';
     document.getElementById('res-sub-hm').textContent = `Hora Colombia · ${modoLbl}`;
 
-    let html = '<div class="mc-hm-corner"></div>';
+    let html = '';
+    html += '<div class="mc-hm-dia-hdr">DÍA</div>';
+    html += '<div class="mc-hm-hora-hdr">HORA</div>';
+    html += '<div class="mc-hm-corner"></div>';
     HORAS_HM.forEach(h => {
         html += `<div class="mc-hm-hour-lbl">${String(h).padStart(2, '0')}</div>`;
     });
@@ -1248,8 +1261,7 @@ function _renderResHeatmap(data, ini, fin) {
             const val      = getVal(dow, h);
             const alpha    = val === 0 ? 0.04 : 0.1 + (val / maxVal) * 0.82;
             const bg       = `rgba(58,107,53,${alpha.toFixed(2)})`;
-            const hStr     = String(h).padStart(2, '0');
-            const title    = `${DIAS_HM[dow]} ${hStr}:00 — ${usarProm ? val.toFixed(1)+' prom.' : fmtNum(val)+' total'}`;
+            const title    = `${DIAS_HM[dow]} ${hora12(h)} — ${usarProm ? val.toFixed(1)+' prom.' : fmtNum(val)+' total'}`;
             const lbl      = fmtHm(val);
             const txtColor = alpha > 0.45 ? '#fff' : '#2d5a28';
             html += `<div class="mc-hm-cell" style="background:${bg}" title="${title}">${lbl ? `<span class="mc-hm-val" style="color:${txtColor}">${lbl}</span>` : ''}</div>`;
