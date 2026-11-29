@@ -20,6 +20,11 @@ jobs:
           chmod 600 ~/.ssh/id_rsa
           ssh-keyscan -H 65.109.225.149 >> ~/.ssh/known_hosts
 
+      - name: Inyectar hash de commit para cache-busting
+        run: |
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-8)
+          sed -i "s/__DEPLOY_HASH__/${SHORT_SHA}/g" public/CallCenter/callcenter-shell.html
+
       - name: Deploy public/ a Hetzner
         run: |
           rsync -avz --delete -e "ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no" public/ root@65.109.225.149:/var/www/frontend/

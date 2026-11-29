@@ -544,7 +544,7 @@
             if (['admin', 'callcenter-admin'].includes(data.rol))
                 document.getElementById('btn-wa-monitor').style.display = 'flex';
             // Inicializar WA panel en el drawer persistente
-            const { initWaPanel, resetWaView, destroyWaPanel, updateAuthToken } = await import('./waPanel.js');
+            const { initWaPanel, resetWaView, destroyWaPanel, updateAuthToken } = await import('./waPanel.js?v=__DEPLOY_HASH__');
             _resetWaView    = resetWaView;
             _destroyWaPanel = destroyWaPanel;
             _updateWaToken  = updateAuthToken;
