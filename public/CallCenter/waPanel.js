@@ -6140,6 +6140,7 @@ function _renderBandejas() {
         btn.addEventListener('click', () => {
             _state.filtroBandeja = btn.dataset.bandeja;
             if (_state.filtroEstado === 'resuelto') _resetResueltas();
+            _computeConteos(); // recalcular inmediatamente con la nueva bandeja activa
             _renderBandejas();
             _renderFiltros();
             _renderList();
