@@ -479,6 +479,19 @@ async function cargarGraficas(ini, fin, sedeP) {
         },
         options: {
             ...CHART_DEFAULTS,
+            layout: { padding: { top: 24 } },
+            plugins: {
+                legend: { display: false },
+                datalabels: {
+                    display: agrupacion === 'mes',
+                    anchor: 'end',
+                    align: 'top',
+                    offset: 2,
+                    font: { size: 10, weight: '700' },
+                    color: '#3a6b35',
+                    formatter: v => _chartDiasMode === 'ventas' ? '$' + fmtLbl(v) : fmtLbl(v),
+                },
+            },
             scales: {
                 ...CHART_DEFAULTS.scales,
                 y: {
@@ -525,7 +538,19 @@ async function cargarGraficas(ini, fin, sedeP) {
         data: { labels, datasets: datasetsPedidos },
         options: {
             ...CHART_DEFAULTS,
-            plugins: { legend: { ...LEGEND_OPTS, display: _vsAnio } },
+            layout: { padding: { top: 24 } },
+            plugins: {
+                legend: { ...LEGEND_OPTS, display: _vsAnio },
+                datalabels: {
+                    display: true,
+                    anchor: 'end',
+                    align: 'top',
+                    offset: 2,
+                    font: { size: 10, weight: '700' },
+                    color: ctx => ctx.datasetIndex === 0 ? '#3a6b35' : '#95b895',
+                    formatter: (v, ctx) => ctx.datasetIndex === 0 ? fmtNum(v) : null,
+                },
+            },
             scales: {
                 ...CHART_DEFAULTS.scales,
                 x: { ...CHART_DEFAULTS.scales.x, ticks: { font: { size: 10 }, color: '#888', maxRotation: 45 } },
@@ -572,7 +597,19 @@ async function cargarGraficas(ini, fin, sedeP) {
         data: { labels, datasets: datasetsVentas },
         options: {
             ...CHART_DEFAULTS,
-            plugins: { legend: { ...LEGEND_OPTS, display: _vsAnio } },
+            layout: { padding: { top: 24 } },
+            plugins: {
+                legend: { ...LEGEND_OPTS, display: _vsAnio },
+                datalabels: {
+                    display: agrupacion === 'mes',
+                    anchor: 'end',
+                    align: 'top',
+                    offset: 2,
+                    font: { size: 10, weight: '700' },
+                    color: ctx => ctx.datasetIndex === 0 ? '#3a6b35' : '#a8c8a0',
+                    formatter: (v, ctx) => ctx.datasetIndex === 0 ? '$' + fmtLbl(v) : null,
+                },
+            },
             scales: {
                 ...CHART_DEFAULTS.scales,
                 y: {
@@ -1287,6 +1324,7 @@ document.getElementById('toggle-diario').addEventListener('click', e => {
     _chartDias.data.datasets[0].data  = _dailyEvol.map(r => r[campo]);
     _chartDias.data.datasets[0].label = _chartDiasMode === 'ventas' ? 'Ventas ($)' : 'Pedidos';
     _chartDias.options.scales.y.ticks.callback = fmtTick;
+    _chartDias.options.plugins.datalabels.formatter = v => _chartDiasMode === 'ventas' ? '$' + fmtLbl(v) : fmtLbl(v);
     _chartDias.update();
 });
 
