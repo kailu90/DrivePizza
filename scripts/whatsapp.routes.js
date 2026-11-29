@@ -736,6 +736,31 @@ export async function whatsappRoutes(fastify, options) {
     }
   })
 
+  // GET /wa/etiquetas — devuelve todas las etiquetas de contactos
+  fastify.get('/wa/etiquetas', async (req, reply) => {
+    if (!supabase) return []
+    const { data, error } = await supabase
+      .from('wa_etiquetas')
+      .select('phone, etiqueta')
+    if (error) return reply.code(500).send({ error: error.message })
+    return data || []
+  })
+
+  // PUT /wa/etiquetas/:phone — upsert etiqueta para un contacto
+  fastify.put('/wa/etiquetas/:phone', async (req, reply) => {
+    if (!supabase) return reply.code(503).send({ error: 'Supabase no disponible' })
+    const { phone }    = req.params
+    const { etiqueta } = req.body ?? {}
+    const VALID = ['cliente', 'proveedor', 'mensajero', 'sede']
+    if (!VALID.includes(etiqueta)) return reply.code(400).send({ error: 'etiqueta inválida' })
+    const { error } = await supabase
+      .from('wa_etiquetas')
+      .upsert({ phone, etiqueta, updated_at: new Date().toISOString() }, { onConflict: 'phone' })
+    if (error) return reply.code(500).send({ error: error.message })
+    broadcast({ tipo: 'wa:etiqueta', phone, etiqueta })
+    return { ok: true }
+  })
+
   // GET /wa/conversaciones — lista de conversaciones activas desde Supabase
   fastify.get('/wa/conversaciones', async (req, reply) => {
     if (!supabase) return []

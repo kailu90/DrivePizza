@@ -40,7 +40,10 @@ const _state = {
     filtroAsesor:    new Set(), // Set vacío = todos | Set<key> multiselección
     filtroCiudad:    new Set(), // Set vacío = todas | Set<key> multiselección
     filtroSesiones:    new Set(), // Set<numero> vacío = todas las sesiones
+    filtroBandeja:     'cliente',  // bandeja activa: 'cliente' | 'proveedor' | 'mensajero' | 'sede'
+    bandejas:          {},         // { [phone]: 'cliente'|'proveedor'|'mensajero'|'sede' } — clave por contacto, no por sesión
     conteos:           { en_espera: 0, asignado: 0, resuelto: 0 }, // desde Supabase, compartido
+    conteosBandejas:   { cliente: 0, proveedor: 0, mensajero: 0, sede: 0 },
     respuestasRapidas: [], // [{ id, titulo, texto }]
     resueltas: { items: [], offset: 0, loading: false, done: false, busqueda: '' }, // paginación infinita
     hist:      { phone: null, num: null, items: [], beforeId: null, loading: false, done: false, rango: '30d', desde: '', hasta: '', busqueda: '' },
@@ -50,6 +53,44 @@ const _state = {
 function _getAsig(num, phone)   { return _state.asignaciones[`${num}:${phone}`]; }
 function _getEstado(num, phone) { const a = _getAsig(num, phone); return a ? (a.estado || 'asignado') : 'en_espera'; }
 function _esMio(num, phone)     { return _getAsig(num, phone)?.asesor === _asesorActual; }
+
+// ── Helpers de bandeja ───────────────────────────────────────────────────────
+function _saveBandejas() {
+    try { localStorage.setItem(LS_KEY_BANDEJAS, JSON.stringify(_state.bandejas)); } catch { /* ignorar */ }
+}
+function _getBandeja(num, phone) {
+    return _state.bandejas[phone] || 'cliente';
+}
+async function _setBandeja(num, phone, tipo) {
+    _state.bandejas[phone] = tipo;
+    _saveBandejas();
+    _scheduleConteos();
+    _renderList();
+    try {
+        const r = await fetch(`${HETZNER_URL}/wa/etiquetas/${encodeURIComponent(phone)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ etiqueta: tipo }),
+        });
+        if (!r.ok) _showToast('Error al guardar etiqueta', 3000);
+    } catch { _showToast('Error de conexión', 3000); }
+}
+
+async function _loadEtiquetas() {
+    try {
+        const r = await fetch(`${HETZNER_URL}/wa/etiquetas`);
+        if (!r.ok) return;
+        const data = await r.json();
+        if (!Array.isArray(data)) return;
+        for (const { phone, etiqueta } of data) {
+            _state.bandejas[phone] = etiqueta;
+        }
+        _saveBandejas(); // actualizar caché local
+        _renderBandejas();
+        _scheduleConteos();
+        _renderList();
+    } catch { /* sin conexión — se usa caché localStorage */ }
+}
 
 // ── Helpers de clave omnicanal ───────────────────────────────────────────────
 // Scope key: primera dimensión de _state.conv
@@ -88,6 +129,10 @@ function _loadMeta() {
         if (!raw) return;
         const { customNames } = JSON.parse(raw);
         if (customNames) Object.assign(_state.customNames, customNames);
+    } catch { /* ignorar */ }
+    try {
+        const raw = localStorage.getItem(LS_KEY_BANDEJAS);
+        if (raw) Object.assign(_state.bandejas, JSON.parse(raw));
     } catch { /* ignorar */ }
 }
 
@@ -169,7 +214,8 @@ function _cleanPendingStatuses() {
 
 const LS_KEY      = 'wap_conv_v2';
 const LS_KEY_SES  = 'wap_ses_v1';    // caché de sesiones para render instantáneo
-const LS_KEY_ASIG = 'wap_asig_v1';   // caché de asignaciones para render instantáneo
+const LS_KEY_ASIG     = 'wap_asig_v1';     // caché de asignaciones para render instantáneo
+const LS_KEY_BANDEJAS = 'wap_bandejas_v1'; // etiquetas de bandeja por contacto
 const ESPERA_TTL  = 72 * 3600;       // segundos — chats 'en espera' sin actividad reciente se ocultan
 const MAX_MSGS    = 200;   // maximos mensajes guardados por conversacion
 
@@ -232,6 +278,9 @@ export function initWaPanel(bodyId, { rol = '', asesor = '', authToken = '' } = 
     // vacías y muestre chats 'en atención' como 'En espera' (race condition).
     Promise.all([_loadAsignaciones(true), _loadConversaciones(true), _loadIgAsignaciones(), _loadIgConversaciones(), _loadIgCuentas()])
         .then(() => { _limpiarConvsAntiguas(); _renderList(); _scheduleConteos(); _renderAsesorPills(); _renderCiudadPills(); });
+    _renderBandejas();
+    _setupCtxMenu();
+    _loadEtiquetas();
     _loadRespuestasRapidas();
     _loadAsesores();
     _connectWs();
@@ -1204,6 +1253,116 @@ function _injectStyles() {
 }
 .wap-filtro--active .wap-filtro-count { opacity: 1; }
 
+/* ── Bandejas ────────────────────────────────────── */
+.wap-bandejas-section {
+    flex-shrink: 0;
+    padding: 8px 10px;
+    background: var(--color-secundario);
+    border-bottom: 1px solid rgba(0,0,0,.08);
+}
+.wap-bandejas-header {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 1.0rem;
+    font-weight: 700;
+    color: rgba(0,0,0,.4);
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    margin-bottom: 6px;
+}
+.wap-bandejas {
+    display: flex;
+    gap: 6px;
+}
+.wap-bandeja-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 8px 6px 7px;
+    border-radius: 20px;
+    border: 1px solid rgba(0,0,0,.1);
+    background: transparent;
+    cursor: pointer;
+    flex: 1;
+    color: #374151;
+    font-weight: 600;
+    transition: background .15s, color .15s, border-color .15s;
+}
+.wap-bandeja-btn:hover {
+    background: rgba(0,0,0,.04);
+    border-color: rgba(0,0,0,.18);
+}
+.wap-bandeja-btn--active {
+    border: 2px solid var(--color-quinto);
+    color: var(--color-quinto);
+    font-weight: 700;
+}
+.wap-bandeja-btn--active:hover { background: rgba(0,0,0,.04); }
+.wap-bandeja-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+.wap-bandeja-label { font-size: 1.0rem; white-space: nowrap; }
+.wap-bandeja-count {
+    position: absolute;
+    top: 4px;
+    right: 10px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    opacity: .8;
+}
+.wap-bandeja-btn--active .wap-bandeja-count { opacity: 1; }
+.wap-bandejas-hint {
+    font-size: 0.9rem;
+    color: rgba(0,0,0,.35);
+    margin: 5px 0 6px;
+    line-height: 1.4;
+}
+
+/* ── Menu contextual (mover bandeja) ─────────────── */
+.wap-ctx-menu {
+    position: fixed;
+    z-index: 9999;
+    background: var(--color-secundario);
+    border: 1px solid rgba(0,0,0,.1);
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.14);
+    padding: 6px 0;
+    min-width: 165px;
+}
+.wap-ctx-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: rgba(0,0,0,.4);
+    padding: 4px 14px 6px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    border-bottom: 1px solid rgba(0,0,0,.07);
+    margin-bottom: 4px;
+}
+.wap-ctx-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 14px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.1rem;
+    color: rgba(0,0,0,.7);
+    text-align: left;
+    transition: background .1s;
+}
+.wap-ctx-item:hover { background: rgba(0,0,0,.05); }
+.wap-ctx-item--active { font-weight: 700; color: var(--color-primario); }
+
 /* ── Tags de estado en conversación ─────────────── */
 .wap-estado-tag {
     display: inline-block;
@@ -1215,6 +1374,9 @@ function _injectStyles() {
 .wap-estado--espera  { background: #fef9c3; color: #b45309; }
 .wap-estado--mio     { background: #dbeafe; color: #1d4ed8; }
 .wap-estado--resuelto{ background: #dcfce7; color: #16a34a; }
+.wap-bandeja-tag     { display: inline-block; font-size: 1rem; font-weight: 700;
+                       padding: 1px 8px; border-radius: 10px;
+                       background: rgba(0,0,0,.07); color: #374151; margin-left: 3px; }
 .wap-sin-num-badge   { display: inline-block; font-size: 1rem; font-weight: 700;
                        padding: 1px 6px; border-radius: 10px; margin-left: 4px;
                        background: #fee2e2; color: #b91c1c; }
@@ -3422,6 +3584,9 @@ function _renderShell(body) {
                     <div class="wap-search" id="wap-search-wrap">
                         <input type="text" id="wap-search" placeholder="Buscar conversacion...">
                     </div>
+                    <div class="wap-bandejas-section" id="wap-bandejas-section">
+                        <div class="wap-bandejas" id="wap-bandejas"></div>
+                    </div>
                     <div class="wap-filtros-wrap">
                         <div class="wap-filtros" id="wap-filtros"></div>
                     </div>
@@ -3675,6 +3840,15 @@ function _renderShell(body) {
 
             </div>
         </div>
+        <!-- Menu contextual: mover bandeja -->
+        <div class="wap-ctx-menu" id="wap-ctx-menu" style="display:none;">
+            <div class="wap-ctx-title">Mover a bandeja</div>
+            <button class="wap-ctx-item" data-bandeja="cliente">${_SVG.clientes} Clientes</button>
+            <button class="wap-ctx-item" data-bandeja="proveedor">${_SVG.proveedores} Proveedores</button>
+            <button class="wap-ctx-item" data-bandeja="mensajero">${_SVG.mensajero} Mensajer&iacute;a</button>
+            <button class="wap-ctx-item" data-bandeja="sede">${_SVG.sede} Sedes</button>
+        </div>
+
         <div class="wap-qr-modal" id="wap-qr-modal">
             <div class="wap-qr-box">
                 <h3>Escanea con WhatsApp</h3>
@@ -4511,6 +4685,7 @@ function _connectWs() {
             if (msg.tipo === 'wa:outbox_sent')   _onOutboxSent(msg);
             if (msg.tipo === 'wa:msg_failed')     _onMsgFailed(msg);
             if (msg.tipo === 'wa:msg_uncertain')  _onMsgUncertain(msg);
+            if (msg.tipo === 'wa:etiqueta')       _onEtiqueta(msg);
             if (msg.tipo === 'ig:mensaje')        _onIgMensaje(msg);
             if (msg.tipo === 'ig:asignacion')     _onIgAsignacion(msg);
             if (msg.tipo === 'ig:liberacion')     _onIgLiberacion(msg);
@@ -4791,6 +4966,14 @@ function _onContacto({ numero, phone, name, display_name, display_phone, custome
     _renderList();
     // Actualizar header si es la conversacion abierta
     if (_state.activeContact === phoneKey && _state.activeNum === numero) _updateChatHeader(phoneKey);
+}
+
+function _onEtiqueta({ phone, etiqueta }) {
+    if (!phone || !etiqueta) return;
+    _state.bandejas[phone] = etiqueta;
+    _saveBandejas();
+    _scheduleConteos();
+    _renderList();
 }
 
 function _onIgContacto({ accountId, igsid, nombre, username }) {
@@ -5758,17 +5941,24 @@ function _computeConteos() {
     const asesorTarget = fa.has('mio')  ? _asesorActual
                        : fa.size === 1  ? [...fa][0]
                        : null; // null = sin restricción (todos o multi)
+    const bandeja     = _state.filtroBandeja;
     const sesionesActivas = new Set(_state.sesiones.map(s => s.numero));
     const base    = _state.filtroSesiones.size > 0 ? _state.filtroSesiones : sesionesActivas;
     const numeros = new Set([...base].filter(n => sesionesActivas.has(n)));
 
     let en_espera = 0, asignado = 0, resuelto = 0;
+    const cb = { cliente: 0, proveedor: 0, mensajero: 0, sede: 0 };
 
     for (const num of numeros) {
         const convs = _state.conv[num] || {};
         for (const phone of Object.keys(convs)) {
             if (phone === num) continue; // auto-mensajes
-            const asig = _state.asignaciones[`${num}:${phone}`];
+            const asig  = _state.asignaciones[`${num}:${phone}`];
+            const bKey  = _getBandeja(num, phone);
+            // Conteo por bandeja (excluye resueltos)
+            if (!asig || asig.estado !== 'resuelto') cb[bKey] = (cb[bKey] || 0) + 1;
+            // Conteo por estado solo para la bandeja activa
+            if (bKey !== bandeja) continue;
             if (!asig) {
                 en_espera++;
             } else if (asig.estado === 'asignado') {
@@ -5785,6 +5975,9 @@ function _computeConteos() {
         if (_state.filtroSesiones.size > 0 && !_state.filtroSesiones.has(scopeKey)) continue;
         for (const igsid of Object.keys(convs)) {
             const asig = _state.asignaciones[`${scopeKey}:${igsid}`];
+            const bKey = _getBandeja(scopeKey, igsid);
+            if (!asig || asig.estado !== 'resuelto') cb[bKey] = (cb[bKey] || 0) + 1;
+            if (bKey !== bandeja) continue;
             if (!asig) {
                 en_espera++;
             } else if (asig.estado === 'asignado') {
@@ -5795,6 +5988,7 @@ function _computeConteos() {
         }
     }
 
+    _state.conteosBandejas = cb;
     _state.conteos = { en_espera, asignado, resuelto };
     document.dispatchEvent(new CustomEvent('wa:conteos', { detail: { ..._state.conteos } }));
 }
@@ -5802,7 +5996,7 @@ function _computeConteos() {
 let _conteoTimer = null;
 function _scheduleConteos() {
     clearTimeout(_conteoTimer);
-    _conteoTimer = setTimeout(() => { _computeConteos(); _renderFiltros(); _renderAsesorPills(); _renderCiudadPills(); }, 100);
+    _conteoTimer = setTimeout(() => { _computeConteos(); _renderBandejas(); _renderFiltros(); _renderAsesorPills(); _renderCiudadPills(); }, 100);
 }
 
 // ── Render filtros de estado ───────────────────────────────────────────────
@@ -5840,6 +6034,51 @@ function _renderFiltros() {
             } else {
                 if (_resueltasObserver) { _resueltasObserver.disconnect(); _resueltasObserver = null; }
             }
+            _renderFiltros();
+            _renderList();
+        });
+    });
+}
+
+// ── Bandejas ───────────────────────────────────────────────────────────────
+const _SVG = {
+    clientes:    `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+    proveedores: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`,
+    mensajero:   `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="1"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>`,
+    sede:        `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
+};
+
+const BANDEJAS_CONFIG = [
+    { key: 'cliente',   label: 'Clientes',    icono: _SVG.clientes    },
+    { key: 'proveedor', label: 'Proveedores', icono: _SVG.proveedores },
+    { key: 'mensajero', label: 'Mensajer\u00eda',  icono: _SVG.mensajero   },
+    { key: 'sede',      label: 'Sedes',       icono: _SVG.sede        },
+];
+
+// Labels cortos para el badge dentro del item de conversación
+const BANDEJA_LABELS = {
+    proveedor: 'Proveedor',
+    mensajero: 'Mensajer\u00eda',
+    sede:      'Sede',
+};
+
+function _renderBandejas() {
+    const el = document.getElementById('wap-bandejas');
+    if (!el) return;
+    el.innerHTML = BANDEJAS_CONFIG.map(({ key, label, icono }) => {
+        const activo = key === _state.filtroBandeja ? ' wap-bandeja-btn--active' : '';
+        const count  = _state.conteosBandejas[key] || 0;
+        return `<button class="wap-bandeja-btn${activo}" data-bandeja="${key}">
+            <span class="wap-bandeja-icono">${icono}</span>
+            <span class="wap-bandeja-label">${label}</span>
+            <span class="wap-bandeja-count">${count}</span>
+        </button>`;
+    }).join('');
+    el.querySelectorAll('.wap-bandeja-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            _state.filtroBandeja = btn.dataset.bandeja;
+            if (_state.filtroEstado === 'resuelto') _resetResueltas();
+            _renderBandejas();
             _renderFiltros();
             _renderList();
         });
@@ -6034,6 +6273,11 @@ function _renderResueltas() {
             ? `<span class="wap-sin-num-badge" title="Sin número vinculado">⚠ Sin nro.</span>`
             : '';
 
+        const _bandejaR   = _getBandeja(c.numero, c.contacto);
+        const bandejaTagR = _bandejaR !== 'cliente'
+            ? `<span class="wap-bandeja-tag">${BANDEJA_LABELS[_bandejaR] || _bandejaR}</span>`
+            : '';
+
         return `${sep}<div class="wap-conv-item${isActive ? ' wap-conv-item--active' : ''}"
                     data-phone="${c.contacto}" data-num="${c.numero}"
                     style="align-items:flex-start;padding-right:12px;">
@@ -6044,7 +6288,7 @@ function _renderResueltas() {
                     <span class="wap-conv-name">${_esc(display)}</span>
                     <span class="wap-conv-ts">${ts}</span>
                 </div>
-                ${badgeHtml || sinNumeroR ? `<div style="margin-top:3px;">${badgeHtml}${sinNumeroR}</div>` : ''}
+                ${badgeHtml || sinNumeroR || bandejaTagR ? `<div style="margin-top:3px;">${badgeHtml}${sinNumeroR}${bandejaTagR}</div>` : ''}
                 ${asesorEl  ? `<div>${asesorEl}</div>`                          : ''}
             </div>
         </div>`;
@@ -6132,6 +6376,9 @@ function _renderList() {
                 if (!_state.filtroCiudad.has(ciudad)) return false;
             }
 
+            // Filtro bandeja
+            if (_getBandeja(num, phone) !== _state.filtroBandeja) return false;
+
             // Filtro activo por badge
             if (_state.filtroEstado === 'en_espera') return estado === 'en_espera';
             if (_state.filtroEstado === 'asignado')  return estado === 'asignado' && (isAdmin || asig?.asesor === _asesorActual);
@@ -6195,6 +6442,11 @@ function _renderList() {
                     ? `<span class="wap-estado-tag wap-estado--resuelto">Resuelto</span>`
                     : asig ? `<span class="wap-estado-tag wap-estado--mio">${_esc(asig.asesor)}</span>` : '';
 
+        const _bandeja    = _getBandeja(num, phone);
+        const bandejaTag  = _bandeja !== 'cliente'
+            ? `<span class="wap-bandeja-tag">${BANDEJA_LABELS[_bandeja] || _bandeja}</span>`
+            : '';
+
         const _esLid = p => !data.display_phone && !/^\d{10,13}$/.test(p);
         const sinNumeroBadge = !isIgConv && _esLid(phone)
             ? `<span class="wap-sin-num-badge" title="Sin número vinculado">⚠ Sin nro.</span>`
@@ -6216,7 +6468,7 @@ function _renderList() {
                     <span class="wap-conv-last">${sub || _esc(data.lastMsg)}</span>
                     ${unread}
                 </div>
-                ${(estadoTag || sinNumeroBadge) ? `<div class="wap-conv-row" style="margin-top:3px;">${estadoTag}${sinNumeroBadge}</div>` : ''}
+                ${(estadoTag || sinNumeroBadge || bandejaTag) ? `<div class="wap-conv-row" style="margin-top:3px;">${estadoTag}${sinNumeroBadge}${bandejaTag}</div>` : ''}
                 <div class="wap-conv-row" style="margin-top:3px;justify-content:flex-end;">${ciudadBadge}</div>
             </div>
             ${tomarBtn}
@@ -6236,7 +6488,65 @@ function _renderList() {
             _state.activeNum = item.dataset.num;
             _openChat(item.dataset.phone);
         });
+
+        // Long-press (movil) para abrir menu de bandeja
+        let _lpTimer = null;
+        item.addEventListener('pointerdown', e => {
+            if (e.button !== 0) return;
+            _lpTimer = setTimeout(() => { e.preventDefault(); _showCtxMenu(e, item.dataset.num, item.dataset.phone); }, 600);
+        });
+        item.addEventListener('pointerup',    () => clearTimeout(_lpTimer));
+        item.addEventListener('pointermove',  () => clearTimeout(_lpTimer));
+        item.addEventListener('pointercancel',() => clearTimeout(_lpTimer));
+
+        // Right-click (escritorio)
+        item.addEventListener('contextmenu', e => {
+            e.preventDefault();
+            _showCtxMenu(e, item.dataset.num, item.dataset.phone);
+        });
     });
+}
+
+// ── Menu contextual: mover bandeja ─────────────────────────────────────────
+let _ctxTarget = { num: null, phone: null };
+
+function _showCtxMenu(e, num, phone) {
+    const menu = document.getElementById('wap-ctx-menu');
+    if (!menu) return;
+    _ctxTarget = { num, phone };
+    const actual = _getBandeja(num, phone);
+    menu.querySelectorAll('.wap-ctx-item').forEach(btn => {
+        btn.classList.toggle('wap-ctx-item--active', btn.dataset.bandeja === actual);
+    });
+    // Posicionar cerca del cursor/touch
+    const x = e.clientX ?? (e.touches?.[0]?.clientX ?? 0);
+    const y = e.clientY ?? (e.touches?.[0]?.clientY ?? 0);
+    menu.style.display = '';
+    // Ajustar para que no salga de pantalla
+    const rect = menu.getBoundingClientRect();
+    menu.style.left = Math.min(x, window.innerWidth  - rect.width  - 8) + 'px';
+    menu.style.top  = Math.min(y, window.innerHeight - rect.height - 8) + 'px';
+}
+
+function _hideCtxMenu() {
+    const menu = document.getElementById('wap-ctx-menu');
+    if (menu) menu.style.display = 'none';
+    _ctxTarget = { num: null, phone: null };
+}
+
+function _setupCtxMenu() {
+    const menu = document.getElementById('wap-ctx-menu');
+    if (!menu) return;
+    menu.querySelectorAll('.wap-ctx-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const { num, phone } = _ctxTarget;
+            if (num && phone) _setBandeja(num, phone, btn.dataset.bandeja);
+            _hideCtxMenu();
+        });
+    });
+    document.addEventListener('pointerdown', e => {
+        if (!menu.contains(e.target)) _hideCtxMenu();
+    }, { capture: true });
 }
 
 // ── Chat view ──────────────────────────────────────────────────────────────
@@ -6257,6 +6567,7 @@ function _openChat(phone) {
     document.getElementById('wap-search-wrap').style.display             = 'none';
     document.querySelector('.wap-panel-header').style.display            = 'none';
     document.querySelector('.wap-filtros-wrap').style.display            = 'none';
+    document.getElementById('wap-bandejas-section').style.display        = 'none';
     document.getElementById('wap-sessions-wrap').style.display           = 'none';
     document.getElementById('wap-chat').style.display                    = 'flex';
 
@@ -7192,6 +7503,7 @@ function _showListView() {
     document.getElementById('wap-search-wrap').style.display             = '';
     document.querySelector('.wap-panel-header').style.display            = '';
     document.querySelector('.wap-filtros-wrap').style.display            = '';
+    document.getElementById('wap-bandejas-section').style.display        = '';
     // sessions-wrap: NO restaurar — el usuario lo abre explícitamente con el botón Conexión
 }
 
@@ -7358,13 +7670,11 @@ function _updateOfflineBar() {
 
     // Offline sin bloqueo: controles habilitados (outbox encola el mensaje para cuando reconecte)
     // Los controles solo se deshabilitan cuando el chat está bloqueado (resuelto/en espera)
-    const isIg = String(_state.activeNum || '').startsWith('ig:');
     if (!bloqueado) {
         if (input)     input.disabled     = false;
         if (sendBtn)   sendBtn.disabled   = false;
-        // IG no soporta adjuntar archivos directamente desde el panel
-        if (attachBtn) { attachBtn.disabled = isIg; attachBtn.style.opacity = isIg ? '0.3' : ''; attachBtn.title = isIg ? 'No disponible para Instagram' : 'Adjuntar archivo'; }
-        if (voiceBtn)  { voiceBtn.disabled = isIg; voiceBtn.style.opacity = isIg ? '0.3' : ''; }
+        if (attachBtn) { attachBtn.disabled = false; attachBtn.style.opacity = ''; attachBtn.title = 'Adjuntar archivo'; }
+        if (voiceBtn)  { voiceBtn.disabled = false; voiceBtn.style.opacity = ''; }
     }
 }
 
@@ -7387,13 +7697,12 @@ async function _sendMessage() {
         await _pendingMediaFetch;
     }
     if (_pendingFile) {
-        // IG no soporta upload binario directo — necesita URL pública
         if (String(_state.activeNum).startsWith('ig:')) {
-            _showToast('El envío de archivos desde el panel no está disponible para Instagram. Usa la app de Instagram.', 4000);
+            await _sendIgMedia(_pendingFile);
             _clearPendingFile();
-            return;
+        } else {
+            await _sendMedia();
         }
-        await _sendMedia();
         return;
     }
     const input = document.getElementById('wap-input');
@@ -7621,6 +7930,70 @@ async function _sendIgMessage(texto, input) {
     _renderMsgs();
 }
 
+// ── Envío de media Instagram (sube a Storage → llama IG API) ───────────────
+async function _sendIgMedia(file) {
+    if (!file || !_state.activeNum || !_state.activeContact) return;
+    const num       = _state.activeNum;
+    const igsid     = _state.activeContact;
+    const accountId = Number(num.replace('ig:', ''));
+    const ts        = Math.floor(Date.now() / 1000);
+    const tmpId     = ++_tmpMsgId;
+
+    const base = file.type.split(';')[0].trim();
+    const tipo = base.startsWith('image/') ? 'imagen'
+               : base.startsWith('video/') ? 'video'
+               : base.startsWith('audio/') ? 'audio'
+               : 'documento';
+
+    if (!_state.conv[num])        _state.conv[num]        = {};
+    if (!_state.conv[num][igsid]) _state.conv[num][igsid] = { canal: 'instagram', accountId, msgs: [], unread: 0, nombre: null, lastMsg: '', lastTs: 0 };
+    const c = _state.conv[num][igsid];
+
+    // Preview local optimista
+    const previewUrl = (tipo === 'imagen' || tipo === 'audio') ? URL.createObjectURL(file) : null;
+    const optimMsg = { text: '', ts, out: true, asesor: _asesorActual, pending: true, tmpId, tipo, mediaUrl: previewUrl };
+    c.msgs.push(optimMsg);
+    c.lastMsg = `[${tipo}]`;
+    c.lastTs  = ts;
+    _saveConv();
+    _renderMsgs();
+
+    try {
+        const fd = new FormData();
+        fd.append('accountId', accountId);
+        fd.append('igsid', igsid);
+        fd.append('asesor', _asesorActual || '');
+        fd.append('file', file);
+
+        const r = await fetch(`${HETZNER_URL}/ig/mensajes/media/upload`, {
+            method: 'POST',
+            body:   fd,
+            signal: AbortSignal.timeout(30000),
+        });
+        let body = {};
+        try { body = await r.json(); } catch { /* vacío */ }
+
+        if (r.ok && body.igMsgId) {
+            delete optimMsg.pending;
+            delete optimMsg.tmpId;
+            optimMsg.msgId    = body.igMsgId;
+            optimMsg.mediaUrl = body.mediaUrl || previewUrl;
+            const yaEnArray = c.msgs.includes(optimMsg);
+            const yaDeduped = !yaEnArray && c.msgs.some(x => x.msgId === body.igMsgId);
+            if (!yaEnArray && !yaDeduped) c.msgs.push(optimMsg);
+        } else {
+            c.msgs = c.msgs.filter(x => x !== optimMsg);
+            _showToast(`⚠️ Error enviando media a Instagram: ${body?.error || r.status}`, 4000);
+        }
+    } catch (err) {
+        c.msgs = c.msgs.filter(x => x !== optimMsg);
+        _showToast('⚠️ Error de conexión al enviar media.', 4000);
+    }
+
+    _saveConv();
+    _renderMsgs();
+}
+
 // ── Adjuntar archivos ───────────────────────────────────────────────────────
 function _clearPendingFile() {
     _pendingFile = null;
@@ -7800,8 +8173,13 @@ async function _stopRecording(send = true) {
             if (send && _recChunks.length > 0) {
                 const ext  = _recMimeType.includes('ogg') ? 'ogg' : 'webm';
                 const blob = new Blob(_recChunks, { type: _recMimeType });
-                _pendingFile = new File([blob], `nota-de-voz.${ext}`, { type: _recMimeType });
-                await _sendMedia();
+                const file = new File([blob], `nota-de-voz.${ext}`, { type: _recMimeType });
+                if (String(_state.activeNum).startsWith('ig:')) {
+                    await _sendIgMedia(file);
+                } else {
+                    _pendingFile = file;
+                    await _sendMedia();
+                }
             }
             _mediaRecorder = null;
             _recChunks     = [];
