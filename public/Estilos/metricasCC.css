@@ -428,28 +428,30 @@ section[id]          { display: none; }
 .mc-hm-dia-hdr {
     grid-column: 1;
     grid-row: 1;
-    font-size: 0.75rem;
-    font-weight: 800;
-    color: #bbb;
+    font-size: 1rem;
+    font-weight: 900;
+    color: #888;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 1px;
     display: flex;
-    align-items: flex-end;
-    padding-bottom: 3px;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 4px;
 }
 
 .mc-hm-hora-hdr {
     grid-column: 2 / -1;
     grid-row: 1;
-    font-size: 0.75rem;
-    font-weight: 800;
-    color: #bbb;
+    font-size: 1rem;
+    font-weight: 900;
+    color: #888;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 1px;
     display: flex;
-    align-items: flex-end;
-    padding-bottom: 3px;
-    border-bottom: 1.5px solid #f0f0f0;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 4px;
+    border-bottom: 2px solid #e0e0e0;
 }
 
 .mc-hm-corner {
