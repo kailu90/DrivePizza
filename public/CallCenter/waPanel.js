@@ -1377,16 +1377,6 @@ function _injectStyles() {
 .wap-bandeja-tag     { display: inline-block; font-size: 1rem; font-weight: 700;
                        padding: 1px 8px; border-radius: 10px;
                        background: rgba(0,0,0,.07); color: #374151; margin-left: 3px; }
-.wap-etiqueta-btn {
-    position: absolute; top: 6px; right: 7px;
-    width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
-    border: none; background: transparent; cursor: pointer; padding: 0;
-    border-radius: 4px; color: rgba(0,0,0,.35);
-    opacity: 0; transition: opacity .15s, background .12s;
-    z-index: 1;
-}
-.wap-conv-item:hover .wap-etiqueta-btn { opacity: 1; }
-.wap-etiqueta-btn:hover { background: rgba(0,0,0,.08); color: rgba(0,0,0,.65); }
 .wap-sin-num-badge   { display: inline-block; font-size: 1rem; font-weight: 700;
                        padding: 1px 6px; border-radius: 10px; margin-left: 4px;
                        background: #fee2e2; color: #b91c1c; }
@@ -2608,6 +2598,33 @@ function _injectStyles() {
     white-space: nowrap;
 }
 .wap-abrir-btn:hover { background: #15803d; }
+/* ── Botón bandeja en header del chat ──────── */
+.wap-bandeja-toggle-btn {
+    margin-left: auto; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid rgba(0,0,0,.12); background: transparent;
+    cursor: pointer; color: rgba(0,0,0,.45);
+    transition: background .12s, color .12s;
+}
+.wap-bandeja-toggle-btn:hover { background: rgba(0,0,0,.07); color: rgba(0,0,0,.7); }
+.wap-bandeja-toggle-btn--active { border-color: var(--color-quinto); color: var(--color-quinto); background: rgba(230,115,24,.08); }
+/* ── Fila de selección de bandeja ──────────── */
+.wap-chat-bandeja-row {
+    display: flex; gap: 6px; padding: 7px 12px;
+    background: var(--color-secundario);
+    border-bottom: 1px solid rgba(0,0,0,.08);
+    flex-shrink: 0;
+}
+.wap-chb-opt {
+    display: flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 20px; flex: 1; justify-content: center;
+    border: 1px solid rgba(0,0,0,.1); background: transparent;
+    cursor: pointer; font-size: 1.1rem; font-weight: 600; color: #374151;
+    transition: background .12s, border-color .12s;
+}
+.wap-chb-opt:hover { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.18); }
+.wap-chb-opt--active { border: 2px solid var(--color-quinto); color: var(--color-quinto); font-weight: 700; }
 .wap-msg-celular-label {
     font-size: 1rem;
     font-weight: 600;
@@ -3632,7 +3649,9 @@ function _renderShell(body) {
                                 <button class="wap-resolver-espera-btn" id="wap-resolver-espera-btn">&#10003; Resolver</button>
                             </div>
                             <button class="wap-abrir-btn" id="wap-abrir-btn" style="display:none;">Abrir conversaci&#xF3;n</button>
+                            <button class="wap-bandeja-toggle-btn" id="wap-bandeja-toggle-btn" title="Bandeja"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></button>
                         </div>
+                        <div class="wap-chat-bandeja-row" id="wap-chat-bandeja-row" style="display:none;"></div>
                         <div class="wap-msgs" id="wap-msgs"></div>
                         <div class="wap-offline-bar" id="wap-offline-bar">
                             ⚠️ Sesión desconectada — reconecta para responder
@@ -6466,12 +6485,7 @@ function _renderList() {
             ? `<button class="wap-tomar-btn" data-num="${num}" data-phone="${phone}">TOMAR</button>`
             : '';
 
-        const etiquetaBtn = !esLibre
-            ? `<button class="wap-etiqueta-btn" data-num="${num}" data-phone="${phone}" title="Mover a bandeja"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></button>`
-            : '';
-
         return `<div class="wap-conv-item${esLibre ? ' wap-conv-item--libre' : ''}" data-phone="${phone}" data-num="${num}" style="position:relative; padding-right:${esLibre ? '78px' : '12px'};">
-            ${etiquetaBtn}
             <div class="wap-conv-stripe" style="background:${color};" data-tooltip="${_esc(sedeLabel)}"></div>
             <div class="wap-avatar" style="background:${color};color:${_textColorForBg(color)};">${_initials(display)}</div>
             <div class="wap-conv-info">
@@ -6489,14 +6503,6 @@ function _renderList() {
             ${tomarBtn}
         </div>`;
     }).join('');
-
-    // Botones "Etiqueta" (mover bandeja)
-    el.querySelectorAll('.wap-etiqueta-btn').forEach(btn => {
-        btn.addEventListener('click', e => {
-            e.stopPropagation();
-            _showCtxMenu(e, btn.dataset.num, btn.dataset.phone);
-        });
-    });
 
     // Botones "Tomar"
     el.querySelectorAll('.wap-tomar-btn').forEach(btn => {
@@ -6575,12 +6581,45 @@ function _setupCtxMenu() {
 }
 
 // ── Chat view ──────────────────────────────────────────────────────────────
+function _updateBandejaHeader(phone) {
+    const row    = document.getElementById('wap-chat-bandeja-row');
+    const toggle = document.getElementById('wap-bandeja-toggle-btn');
+    if (!row || !toggle) return;
+    const actual = _getBandeja(_state.activeNum, phone);
+    const isNoCli = actual !== 'cliente';
+    toggle.classList.toggle('wap-bandeja-toggle-btn--active', isNoCli);
+    row.innerHTML = BANDEJAS_CONFIG.map(({ key, label, icono }) =>
+        `<button class="wap-chb-opt${key === actual ? ' wap-chb-opt--active' : ''}" data-bandeja="${key}" data-phone="${phone}">
+            ${icono}<span>${label}</span>
+        </button>`
+    ).join('');
+    row.querySelectorAll('.wap-chb-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+            _setBandeja(_state.activeNum, btn.dataset.phone, btn.dataset.bandeja);
+            row.style.display = 'none';
+            _updateBandejaHeader(btn.dataset.phone);
+        });
+    });
+}
+
 function _openChat(phone) {
     _state.activeContact = phone;
     const c = _state.conv[_state.activeNum]?.[phone];
     if (c) c.unread = 0;
 
     _updateChatHeader(phone);
+    _updateBandejaHeader(phone);
+
+    // Wire toggle bandeja row
+    const toggle = document.getElementById('wap-bandeja-toggle-btn');
+    if (toggle) {
+        toggle.onclick = () => {
+            const row = document.getElementById('wap-chat-bandeja-row');
+            if (!row) return;
+            const visible = row.style.display !== 'none';
+            row.style.display = visible ? 'none' : '';
+        };
+    }
 
     // Mostrar RESOLVER si el chat está asignado y: es mío, o soy admin/callcenter-admin
     const isAdminChat  = ['admin', 'callcenter-admin'].includes(_rolUsuario);
