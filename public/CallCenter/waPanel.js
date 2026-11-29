@@ -6108,6 +6108,7 @@ const BANDEJAS_CONFIG = [
 
 // Labels cortos para el badge dentro del item de conversación
 const BANDEJA_LABELS = {
+    cliente:   'Cliente',
     proveedor: 'Proveedor',
     mensajero: 'Mensajer\u00eda',
     sede:      'Sede',
@@ -6897,7 +6898,7 @@ function _updateChatHeader(phone) {
     const etiquetaEl = document.getElementById('wap-chat-etiqueta');
     if (etiquetaEl) {
         const bandeja = _getBandeja(_state.activeNum, phone);
-        if (bandeja && bandeja !== 'cliente') {
+        if (bandeja) {
             etiquetaEl.textContent = BANDEJA_LABELS[bandeja] || bandeja;
             etiquetaEl.style.display = '';
         } else {
