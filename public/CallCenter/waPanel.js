@@ -4297,17 +4297,13 @@ async function _loadIgAsignaciones() {
         ]);
         for (const key of allIgKeys) {
             if ((_igAsigLocalTs[key] || 0) > fetchStarted) {
-                console.log('[igAsig poll] SKIP (localTs>fetchStarted)', key, _state.asignaciones[key]?.asesor, 'db:', dbAsig[key]?.asesor);
                 continue; // dato local más reciente — skip
             }
-            const prev = _state.asignaciones[key]?.asesor;
             if (dbAsig[key]) {
                 _state.asignaciones[key] = dbAsig[key];
             } else {
                 delete _state.asignaciones[key];
             }
-            const next = _state.asignaciones[key]?.asesor;
-            if (prev !== next) console.log('[igAsig poll] CAMBIO', key, prev, '→', next ?? '(borrado)');
         }
         _saveAsig();
         _reconciliarIgResueltas();
@@ -4319,13 +4315,11 @@ async function _loadAsignaciones(suppressRender = false) {
         const r = await fetch(`${HETZNER_URL}/wa/asignaciones`);
         if (!r.ok) return;
         const data = await r.json(); // [{ numero, contacto, asesor, estado }]
-        // Preservar asignaciones de otros canales (ig:* keys) antes de reemplazar las WA.
-        // Sin este guard, el reset completo borraría asignaciones IG al re-sync WA.
-        const igAsig = {};
-        for (const [k, v] of Object.entries(_state.asignaciones)) {
-            if (k.startsWith('ig:')) igAsig[k] = v;
+        // Limpiar solo claves WA — nunca reemplazar el objeto completo para evitar race
+        // con _loadIgAsignaciones que corre en el mismo Promise.all.
+        for (const k of Object.keys(_state.asignaciones)) {
+            if (!k.startsWith('ig:')) delete _state.asignaciones[k];
         }
-        _state.asignaciones = { ...igAsig };
         for (const a of data) _state.asignaciones[`${a.numero}:${a.contacto}`] = { asesor: a.asesor, estado: a.estado || 'asignado' };
         _saveAsig();
         if (!suppressRender) _renderList();
@@ -4504,7 +4498,6 @@ async function _transferirIgChat(num, phone, asesorNuevo, nota = null) {
               body: JSON.stringify({ asesor: asesorNuevo, asesor_actual: _asesorActual, nota }) }
         );
         if (!r.ok) { _showToast('Error al transferir', 3000); return; }
-        console.log('[igAsig transferirIgChat] PATCH ok →', asesorNuevo, `${num}:${phone}`);
         _state.asignaciones[`${num}:${phone}`] = { asesor: asesorNuevo, estado: 'asignado' };
         _igAsigLocalTs[`${num}:${phone}`] = Date.now();
         _saveAsig();
@@ -5213,7 +5206,6 @@ function _onIgMensaje({ accountId, igsid, texto, timestamp, igMsgId, fromMe, ase
     if (convStatus === 'waiting') {
         const key = `${num}:${phone}`;
         if (_state.asignaciones[key]) {
-            console.log('[igAsig onMensaje] BORRADO por convStatus=waiting', key, _state.asignaciones[key]?.asesor, { igMsgId, fromMe });
             delete _state.asignaciones[key]; _saveAsig();
         }
         // Si el usuario está en la vista "resueltos", refrescar esa lista para que la
@@ -5299,10 +5291,8 @@ function _onIgMensaje({ accountId, igsid, texto, timestamp, igMsgId, fromMe, ase
 function _onIgAsignacion({ accountId, igsid, asesor }) {
     const num = 'ig:' + Number(accountId);
     const key = `${num}:${igsid}`;
-    const prev = _state.asignaciones[key]?.asesor;
     _state.asignaciones[key] = { asesor, estado: 'asignado' };
     _igAsigLocalTs[key] = Date.now();
-    console.log('[igAsig onAsignacion]', key, prev, '→', asesor);
     _saveAsig();
     _renderList();
     _scheduleConteos();
@@ -5344,10 +5334,8 @@ function _onIgEstado({ accountId, igsid, estado }) {
 function _onIgTransferencia({ accountId, igsid, asesor_nuevo }) {
     const num = 'ig:' + Number(accountId);
     const key = `${num}:${igsid}`;
-    const prev = _state.asignaciones[key]?.asesor;
     _state.asignaciones[key] = { asesor: asesor_nuevo, estado: 'asignado' };
     _igAsigLocalTs[key] = Date.now();
-    console.log('[igAsig onTransferencia]', key, prev, '→', asesor_nuevo);
     _saveAsig();
     _renderList();
     _scheduleConteos();
