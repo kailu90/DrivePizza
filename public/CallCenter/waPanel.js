@@ -2120,14 +2120,19 @@ function _injectStyles() {
 .wap-cp-btn-primary:hover { background: var(--color-cuaternario); }
 .wap-chat-header {
     display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 8px 12px;
+    flex-direction: column;
     background: #fff;
     color: var(--color-terciario);
     flex-shrink: 0;
     border-left: 4px solid transparent;
     border-bottom: 1px solid rgba(0,0,0,.09);
+}
+.wap-chat-header-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 12px;
+    width: 100%;
 }
 .wap-back {
     background: none;
@@ -2228,14 +2233,12 @@ function _injectStyles() {
     align-items: center;
 }
 .wap-chat-etiqueta {
-    display: inline-block;
-    font-size: 0.95rem;
+    font-size: 0.85rem;
     font-weight: 700;
     color: var(--color-primario);
     background: rgba(40,76,34,.1);
-    border-radius: 10px;
-    padding: 1px 8px;
-    margin-top: 3px;
+    padding: 2px 10px 2px 12px;
+    border-bottom-right-radius: 8px;
     align-self: flex-start;
     white-space: nowrap;
 }
@@ -3634,35 +3637,37 @@ function _renderShell(body) {
                     </div>
                     <div class="wap-chat" id="wap-chat">
                         <div class="wap-chat-header">
-                            <button class="wap-back" id="wap-back">&#8592;</button>
-                            <div class="wap-chat-avatar" id="wap-chat-avatar" title="Ver datos del cliente"></div>
-                            <div class="wap-chat-info" id="wap-chat-info" title="Ver datos del cliente">
-                                <div class="wap-chat-name-row">
-                                    <span class="wap-chat-name" id="wap-chat-name"></span>
-                                    <button class="wap-vincular-lid-btn" id="wap-vincular-lid-btn" style="display:none;"></button>
+                            <span class="wap-chat-etiqueta" id="wap-chat-etiqueta" style="display:none;"></span>
+                            <div class="wap-chat-header-row">
+                                <button class="wap-back" id="wap-back">&#8592;</button>
+                                <div class="wap-chat-avatar" id="wap-chat-avatar" title="Ver datos del cliente"></div>
+                                <div class="wap-chat-info" id="wap-chat-info" title="Ver datos del cliente">
+                                    <div class="wap-chat-name-row">
+                                        <span class="wap-chat-name" id="wap-chat-name"></span>
+                                        <button class="wap-vincular-lid-btn" id="wap-vincular-lid-btn" style="display:none;"></button>
+                                    </div>
+                                    <span class="wap-chat-via" id="wap-chat-via"></span>
+                                    <span class="wap-chat-conexion" id="wap-chat-conexion"></span>
                                 </div>
-                                <span class="wap-chat-via" id="wap-chat-via"></span>
-                                <span class="wap-chat-conexion" id="wap-chat-conexion"></span>
-                                <span class="wap-chat-etiqueta" id="wap-chat-etiqueta" style="display:none;"></span>
-                            </div>
-                            <div class="wap-chat-actions-wrap" id="wap-chat-actions-wrap" style="display:none;">
-                                <div class="wap-chat-actions-split">
-                                    <button class="wap-liberar-btn" id="wap-liberar-btn" title="Resolver conversación">&#10003; Resolver</button>
-                                    <button class="wap-actions-toggle" id="wap-actions-toggle" title="Más opciones">&#9660;</button>
+                                <div class="wap-chat-actions-wrap" id="wap-chat-actions-wrap" style="display:none;">
+                                    <div class="wap-chat-actions-split">
+                                        <button class="wap-liberar-btn" id="wap-liberar-btn" title="Resolver conversación">&#10003; Resolver</button>
+                                        <button class="wap-actions-toggle" id="wap-actions-toggle" title="Más opciones">&#9660;</button>
+                                    </div>
+                                    <div class="wap-actions-menu" id="wap-actions-menu">
+                                        <button class="wap-action-item" id="wap-action-transferir">&#8599; Transferir a...</button>
+                                        <div class="wap-asesores-list" id="wap-asesores-list" style="display:none;"></div>
+                                        <button class="wap-action-item" id="wap-action-liberar-ig" style="display:none;">&#8617; Liberar chat</button>
+                                        <button class="wap-action-item" id="wap-action-unificar" style="display:none;">&#128279; Unificar identidad</button>
+                                    </div>
                                 </div>
-                                <div class="wap-actions-menu" id="wap-actions-menu">
-                                    <button class="wap-action-item" id="wap-action-transferir">&#8599; Transferir a...</button>
-                                    <div class="wap-asesores-list" id="wap-asesores-list" style="display:none;"></div>
-                                    <button class="wap-action-item" id="wap-action-liberar-ig" style="display:none;">&#8617; Liberar chat</button>
-                                    <button class="wap-action-item" id="wap-action-unificar" style="display:none;">&#128279; Unificar identidad</button>
+                                <div class="wap-espera-btns" id="wap-espera-header-btns" style="display:none;">
+                                    <button class="wap-tomar-chat-btn" id="wap-tomar-chat-btn">Tomar</button>
+                                    <button class="wap-resolver-espera-btn" id="wap-resolver-espera-btn">&#10003; Resolver</button>
                                 </div>
+                                <button class="wap-abrir-btn" id="wap-abrir-btn" style="display:none;">Abrir conversaci&#xF3;n</button>
+                                <button class="wap-bandeja-toggle-btn" id="wap-bandeja-toggle-btn" title="Bandeja"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></button>
                             </div>
-                            <div class="wap-espera-btns" id="wap-espera-header-btns" style="display:none;">
-                                <button class="wap-tomar-chat-btn" id="wap-tomar-chat-btn">Tomar</button>
-                                <button class="wap-resolver-espera-btn" id="wap-resolver-espera-btn">&#10003; Resolver</button>
-                            </div>
-                            <button class="wap-abrir-btn" id="wap-abrir-btn" style="display:none;">Abrir conversaci&#xF3;n</button>
-                            <button class="wap-bandeja-toggle-btn" id="wap-bandeja-toggle-btn" title="Bandeja"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></button>
                         </div>
                         <div class="wap-chat-bandeja-row" id="wap-chat-bandeja-row" style="display:none;"></div>
                         <div class="wap-msgs" id="wap-msgs"></div>
