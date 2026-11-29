@@ -742,7 +742,7 @@ function renderHeatmap(data, ini, fin) {
             const val      = getVal(dow, h);
             const alpha    = val === 0 ? 0.04 : 0.1 + (val / maxVal) * 0.82;
             const bg       = `rgba(58,107,53,${alpha.toFixed(2)})`;
-            const title    = `${DIAS_HM[dow]} ${hora12(h)} — ${usarProm ? val.toFixed(1)+' prom.' : fmtNum(val)+' total'}`;
+            const title    = `${DIAS_HM[dow]} ${hora12(h)}\n${usarProm ? val.toFixed(1)+' prom.' : fmtNum(val)+' pedidos'}`;
             const lbl      = fmtHm(val);
             const txtColor = alpha > 0.45 ? '#fff' : '#2d5a28';
             html += `<div class="mc-hm-cell" style="background:${bg}" title="${title}">${lbl ? `<span class="mc-hm-val" style="color:${txtColor}">${lbl}</span>` : ''}</div>`;
@@ -1261,7 +1261,7 @@ function _renderResHeatmap(data, ini, fin) {
             const val      = getVal(dow, h);
             const alpha    = val === 0 ? 0.04 : 0.1 + (val / maxVal) * 0.82;
             const bg       = `rgba(58,107,53,${alpha.toFixed(2)})`;
-            const title    = `${DIAS_HM[dow]} ${hora12(h)} — ${usarProm ? val.toFixed(1)+' prom.' : fmtNum(val)+' total'}`;
+            const title    = `${DIAS_HM[dow]} ${hora12(h)}\n${usarProm ? val.toFixed(1)+' prom.' : fmtNum(val)+' pedidos'}`;
             const lbl      = fmtHm(val);
             const txtColor = alpha > 0.45 ? '#fff' : '#2d5a28';
             html += `<div class="mc-hm-cell" style="background:${bg}" title="${title}">${lbl ? `<span class="mc-hm-val" style="color:${txtColor}">${lbl}</span>` : ''}</div>`;
