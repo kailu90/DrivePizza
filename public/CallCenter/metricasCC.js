@@ -352,7 +352,7 @@ let _chartEvol     = null;
 let _chartVentas   = null;
 let _chartCiudades = null;
 let _chartCrec     = null;
-let _chartDiasMode = 'ventas'; // 'ventas' | 'pedidos'
+let _chartDiasMode = 'pedidos'; // 'ventas' | 'pedidos'
 let _dailyEvol     = [];       // datos del período actual para el toggle
 
 let _resChartDias   = null;
@@ -360,7 +360,7 @@ let _resChartEvol   = null;
 let _resChartVentas = null;
 let _resChartCrec   = null;
 let _resDailyEvol   = [];
-let _resDiasMode    = 'ventas';
+let _resDiasMode    = 'pedidos';
 
 let _hmModo      = 'promedio'; // 'total' | 'promedio'
 let _hmSemOffset = 0;          // 0=sem actual, -1=anterior… null=período global
