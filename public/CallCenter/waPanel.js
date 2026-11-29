@@ -224,6 +224,7 @@ let _asesoresCache   = [];    // lista de asesores pre-cargada al iniciar
 let _igCuentas       = null;  // null=no cargado, []=cargado vacío, [{...}]=datos
 let _igOAuthPollTimer = null; // timer del polling OAuth activo
 const _pendingStatuses = new Map(); // msgId → {numero,status,sinAck,_ts} para ACKs que llegan antes del echo
+const _igAsigLocalTs  = {};         // { [key]: timestamp } — guard contra race condition en _loadIgAsignaciones
 // Limpia entradas huérfanas si el mapa crece (evita leak en race conditions que nunca resuelven)
 function _cleanPendingStatuses() {
     if (_pendingStatuses.size < 10) return;
@@ -4275,22 +4276,32 @@ function _reconciliarIgResueltas() {
 // Modelo de entrada: [{ account_id, igsid, asesor, estado }]
 // Key: _asigKey('instagram', account_id, igsid) → 'ig:{account_id}:{igsid}'
 async function _loadIgAsignaciones() {
+    const fetchStarted = Date.now();
     try {
         const r = await fetch(`${HETZNER_URL}/ig/asignaciones`);
         if (!r.ok) return;
         const data = await r.json();
         if (!Array.isArray(data)) return;
-        // Reemplazar todas las claves ig:* — una asignación eliminada en BD debe desaparecer
-        for (const k of Object.keys(_state.asignaciones)) {
-            if (k.startsWith('ig:')) delete _state.asignaciones[k];
-        }
+        // Construir mapa desde BD
+        const dbAsig = {};
         for (const a of data) {
             const { account_id, igsid, asesor, estado } = a;
             if (!account_id || !igsid) continue;
-            _state.asignaciones[_asigKey('instagram', account_id, igsid)] = {
-                asesor,
-                estado: estado || 'asignado',
-            };
+            dbAsig[_asigKey('instagram', account_id, igsid)] = { asesor, estado: estado || 'asignado' };
+        }
+        // Merge: ignorar claves actualizadas localmente DESPUÉS de que esta fetch inició
+        // — evita race condition donde poll lento sobreescribe transferencia/toma reciente
+        const allIgKeys = new Set([
+            ...Object.keys(_state.asignaciones).filter(k => k.startsWith('ig:')),
+            ...Object.keys(dbAsig),
+        ]);
+        for (const key of allIgKeys) {
+            if ((_igAsigLocalTs[key] || 0) > fetchStarted) continue; // dato local más reciente — skip
+            if (dbAsig[key]) {
+                _state.asignaciones[key] = dbAsig[key];
+            } else {
+                delete _state.asignaciones[key];
+            }
         }
         _saveAsig();
         _reconciliarIgResueltas();
@@ -4424,6 +4435,7 @@ async function _tomarIgChat(num, phone) {
         });
         if (!r.ok) return _showToast('Error al tomar el chat', 3000);
         _state.asignaciones[`${num}:${phone}`] = { asesor: _asesorActual, estado: 'asignado' };
+        _igAsigLocalTs[`${num}:${phone}`] = Date.now();
         _saveAsig();
         _scheduleConteos();
         _state.activeNum = num;
@@ -4487,6 +4499,7 @@ async function _transferirIgChat(num, phone, asesorNuevo, nota = null) {
         );
         if (!r.ok) { _showToast('Error al transferir', 3000); return; }
         _state.asignaciones[`${num}:${phone}`] = { asesor: asesorNuevo, estado: 'asignado' };
+        _igAsigLocalTs[`${num}:${phone}`] = Date.now();
         _saveAsig();
         _closeChat();
         _renderList();
@@ -5277,6 +5290,7 @@ function _onIgAsignacion({ accountId, igsid, asesor }) {
     const num = 'ig:' + Number(accountId);
     const key = `${num}:${igsid}`;
     _state.asignaciones[key] = { asesor, estado: 'asignado' };
+    _igAsigLocalTs[key] = Date.now();
     _saveAsig();
     _renderList();
     _scheduleConteos();
@@ -5290,6 +5304,7 @@ function _onIgLiberacion({ accountId, igsid }) {
     const num = 'ig:' + Number(accountId);
     const key = `${num}:${igsid}`;
     delete _state.asignaciones[key];
+    _igAsigLocalTs[key] = Date.now();
     _saveAsig();
     _renderList();
     _scheduleConteos();
@@ -5301,6 +5316,7 @@ function _onIgEstado({ accountId, igsid, estado }) {
     if (_state.asignaciones[key]) {
         _state.asignaciones[key].estado = estado;
     }
+    _igAsigLocalTs[key] = Date.now();
     _saveAsig();
     if (estado === 'resuelto') _reconciliarIgResueltas();
     _renderList();
@@ -5317,6 +5333,7 @@ function _onIgTransferencia({ accountId, igsid, asesor_nuevo }) {
     const num = 'ig:' + Number(accountId);
     const key = `${num}:${igsid}`;
     _state.asignaciones[key] = { asesor: asesor_nuevo, estado: 'asignado' };
+    _igAsigLocalTs[key] = Date.now();
     _saveAsig();
     _renderList();
     _scheduleConteos();
