@@ -276,6 +276,24 @@ export function initWaPanel(bodyId, { rol = '', asesor = '', authToken = '' } = 
             _state.sesiones.forEach(s => _getColor(s.numero)); // restaurar colores
         }
     } catch { /* ignorar */ }
+    // DEBUG TEMPORAL — interceptar escrituras en asignaciones para clave sospechosa
+    const _DBG_KEY = '1240244898058232';
+    _state.asignaciones = new Proxy(_state.asignaciones, {
+        set(obj, key, value) {
+            if (String(key).includes(_DBG_KEY)) {
+                console.trace(`[ASIG SET] ${key} =`, JSON.stringify(value));
+            }
+            obj[key] = value;
+            return true;
+        },
+        deleteProperty(obj, key) {
+            if (String(key).includes(_DBG_KEY)) {
+                console.trace(`[ASIG DEL] ${key}`);
+            }
+            delete obj[key];
+            return true;
+        },
+    });
     // Restaurar asignaciones del caché — evita que chats 'en atención' aparezcan como 'En espera'
     // en el render instantáneo antes de que llegue la respuesta del servidor
     try {
