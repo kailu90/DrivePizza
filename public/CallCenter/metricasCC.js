@@ -363,7 +363,7 @@ let _resDailyEvol   = [];
 let _resDiasMode    = 'ventas';
 
 let _hmModo      = 'promedio'; // 'total' | 'promedio'
-let _hmSemOffset = null;       // null=período global, 0=sem actual, -1=anterior…
+let _hmSemOffset = 0;          // 0=sem actual, -1=anterior… null=período global
 
 function getAgrupacion(p) {
     if (_granularidad !== 'auto') return _granularidad;
