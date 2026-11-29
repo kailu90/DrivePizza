@@ -3017,6 +3017,103 @@ html:has(body.loaded)::before {
     opacity: 0.75;
 }
 
+/* ── Card Expand (Shared/cardExpand.js) ──────────────────────── */
+.ce-expand-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: rgba(0,0,0,0.06);
+    border-radius: 8px;
+    color: #666;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 150ms, background 150ms, color 150ms;
+    z-index: 2;
+    flex-shrink: 0;
+}
+.ce-expand-btn:hover {
+    background: rgba(0,0,0,0.13);
+    color: #222;
+}
+/* mostrar al hacer hover sobre la card */
+*:hover > .ce-expand-btn,
+*:focus-within > .ce-expand-btn {
+    opacity: 1;
+}
+
+.ce-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.48);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: ce-fade-in 180ms ease forwards;
+}
+.ce-backdrop.ce-closing {
+    animation: ce-fade-out 220ms ease forwards;
+    pointer-events: none;
+}
+
+.ce-modal {
+    position: relative;
+    background: #fff;
+    border-radius: 20px;
+    padding: 32px 28px 24px;
+    width: 90vw;
+    max-height: 88vh;
+    overflow: auto;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.22);
+    animation: ce-scale-in 300ms cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+}
+.ce-modal.ce-closing {
+    animation: ce-scale-out 200ms ease forwards;
+}
+.ce-modal canvas {
+    max-height: none !important;
+    width: 100% !important;
+    height: 420px !important;
+}
+
+.ce-close-btn {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: rgba(0,0,0,0.07);
+    border-radius: 50%;
+    font-size: 1rem;
+    color: #555;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 150ms, color 150ms;
+    z-index: 1;
+    flex-shrink: 0;
+}
+.ce-close-btn:hover { background: rgba(0,0,0,0.15); color: #111; }
+
+@keyframes ce-fade-in  { from { opacity: 0 } to { opacity: 1 } }
+@keyframes ce-fade-out { from { opacity: 1 } to { opacity: 0 } }
+@keyframes ce-scale-in {
+    from { opacity: 0; transform: scale(0.80) }
+    to   { opacity: 1; transform: scale(1) }
+}
+@keyframes ce-scale-out {
+    from { opacity: 1; transform: scale(1) }
+    to   { opacity: 0; transform: scale(0.88) }
+}
+
 @media (max-width: 768px) {
     .ciudad-btn { font-size: 0.95rem; padding: 5px 8px; letter-spacing: 0.03em; }
     .ciudad-btn svg { width: 11px; height: 11px; }

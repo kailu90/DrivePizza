@@ -1,6 +1,7 @@
 import { supabase }                    from '../Api/supabaseConfig.js';
 import { getSedes }                    from '../DrivePizza/Shared/sedesService.js';
 import { initVersionBanner, CargarHeader, CargarSidebar } from '../DrivePizza/Shared/components.js';
+import { initCardExpand }              from '../Shared/cardExpand.js';
 
 const ROLES_OK        = ['callcenter-admin', 'admin'];
 const SEDES_EXCLUIDAS = ['planta produccion', 'gastrofusion'];
@@ -1339,6 +1340,43 @@ document.getElementById('res-toggle-diario').addEventListener('click', e => {
     _resChartDias.update();
 });
 
+// ── Expand cards ──────────────────────────────────────────────
+function _initCardExpand() {
+    initCardExpand('.mc-chart-card', (modal, original) => {
+        // Quitar controles interactivos del heatmap (no funcionales en el modal)
+        modal.querySelectorAll('.mc-hm-controls').forEach(el => el.remove());
+
+        // Si la card tiene canvas → re-renderizar chart con Chart.js
+        const origCanvas = original.querySelector('canvas');
+        if (!origCanvas) return;
+        const chart = Chart.getChart(origCanvas);
+        if (!chart) return;
+        const newCanvas = modal.querySelector('canvas');
+        if (!newCanvas) return;
+
+        try {
+            new Chart(newCanvas, {
+                type: chart.config.type,
+                data: JSON.parse(JSON.stringify(chart.data)),
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    indexAxis: chart.config.options?.indexAxis,
+                    plugins: {
+                        legend: { display: ['doughnut','pie'].includes(chart.config.type) },
+                        datalabels: { display: false },
+                    },
+                    scales: ['doughnut','pie'].includes(chart.config.type) ? undefined : {
+                        x: { grid: { color: '#f4f4f4' }, ticks: { color: '#aaa', font: { size: 11 } } },
+                        y: { grid: { color: '#f4f4f4' }, ticks: { color: '#aaa', font: { size: 11 } } },
+                    },
+                },
+            });
+        } catch (_) { /* chart data no serializable — mostrar solo HTML clonado */ }
+    });
+}
+
 // ── Nav por tabs (inicializado tras CargarSidebar) ────────────
 function _initNavSwitch() {
     const links = document.querySelectorAll('.mc-nav-link');
@@ -1363,3 +1401,5 @@ function _initNavSwitch() {
     const inicial = document.querySelector('.mc-nav-link[data-sec="sec-kpis"]');
     if (inicial) activar(inicial);
 }
+
+_initCardExpand();

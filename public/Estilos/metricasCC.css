@@ -229,6 +229,7 @@ section[id]          { display: none; }
 }
 
 .mc-chart-card {
+    position: relative;
     background: white;
     border-radius: 16px;
     padding: 16px 18px 12px;
