@@ -38,6 +38,10 @@ function _renderAcomps(ciudad) {
     }
 })();
 
+// ── Activar / desactivar todas las promociones ────────────────────────────
+// Cambiar a true cuando haya promos activas.
+const PROMOS_ACTIVAS = false;
+
 // Sedes donde aplican las promos especiales (65K, Pepperoni, Lasaña)
 const SEDES_PROMO_ESPECIAL  = new Set(['acropolis', 'megamall', 'unico']);
 // Sedes donde aplica la promo 2×1 Cartago
@@ -389,6 +393,13 @@ function renderProducts(categoria) {
     let productos = [];
 
     if (categoria === "Promociones") {
+        if (!PROMOS_ACTIVAS) {
+            grid.innerHTML = `<div class="no-results" style="grid-column:1/-1;text-align:center;padding:3rem 1rem;color:#9ca3af;">
+                <p style="font-size:1.5rem;font-weight:600;margin-bottom:0.5rem;">Sin promociones activas</p>
+                <p style="font-size:1.3rem;">No hay promos disponibles en este momento.</p>
+            </div>`;
+            return;
+        }
         // ── CARTAGO ─────────────────────────────────────────────────────────
         const _ciudadPromo = (window.ciudadActual || localStorage.getItem('cc_ciudad') || '').toLowerCase();
         if (_ciudadPromo === 'cartago') {
