@@ -2213,13 +2213,17 @@ function _injectStyles() {
 .wap-name-input::placeholder { color: rgba(40,76,34,.4); }
 .wap-name-input:focus { outline: none; background: rgba(40,76,34,.12); }
 .wap-chat-via {
-    font-size: 1rem;
-    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     padding: 3px 10px;
     border-radius: 12px;
     white-space: nowrap;
     flex-shrink: 0;
+    line-height: 1.3;
 }
+.wap-via-estado { font-size: 1rem; font-weight: 700; }
+.wap-via-asesor { font-size: 0.85rem; font-weight: 500; opacity: 0.8; }
 .wap-chat-via--atencion { background: #dcfce7; color: #16a34a; }
 .wap-chat-via--resuelto { background: #f3f4f6; color: #6b7280; }
 .wap-chat-via--espera   { background: #fef3c7; color: #d97706; }
@@ -6861,14 +6865,14 @@ function _updateChatHeader(phone) {
         if (asig?.asesor) {
             if (asig.estado === 'resuelto') {
                 cls  += ' wap-chat-via--resuelto';
-                text  = `Resuelto · ${asig.asesor}`;
+                text  = `<span class="wap-via-estado">Resuelto</span><span class="wap-via-asesor">${asig.asesor}</span>`;
             } else {
                 cls  += ' wap-chat-via--atencion';
-                text  = `En atención · ${asig.asesor}`;
+                text  = `<span class="wap-via-estado">En atenci\u00f3n</span><span class="wap-via-asesor">${asig.asesor}</span>`;
             }
         } else {
             cls  += ' wap-chat-via--espera';
-            text  = 'En espera';
+            text  = `<span class="wap-via-estado">En espera</span>`;
         }
         viaEl.className = cls;
         viaEl.innerHTML = text;
