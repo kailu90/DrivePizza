@@ -2261,7 +2261,7 @@ function _injectStyles() {
     letter-spacing: .01em;
     user-select: none;
 }
-.wap-chat-etiqueta::after { content: ' \25BE'; font-size: 0.75em; opacity: 0.5; margin-left: 2px; }
+.wap-chat-etiqueta::after { content: ' ▾'; font-size: 0.75em; opacity: 0.5; margin-left: 2px; }
 .wap-fecha-sep {
     display: flex;
     justify-content: center;
