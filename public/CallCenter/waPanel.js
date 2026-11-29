@@ -61,6 +61,12 @@ function _saveBandejas() {
 function _getBandeja(num, phone) {
     return _state.bandejas[phone] || 'cliente';
 }
+function _setPuedeResolver(vis) {
+    const aw = document.getElementById('wap-chat-actions-wrap');
+    if (aw) aw.style.display = vis ? '' : 'none';
+    const lb = document.getElementById('wap-liberar-btn');
+    if (lb) lb.style.display = vis ? '' : 'none';
+}
 async function _setBandeja(num, phone, tipo) {
     _state.bandejas[phone] = tipo;
     _saveBandejas();
@@ -1484,9 +1490,9 @@ function _injectStyles() {
 .wap-resolver-btn, .wap-liberar-btn {
     background: none;
     border: 1.5px solid #22c55e;
-    border-radius: 16px 0 0 16px;
-    padding: 4px 12px;
-    font-size: 1.05rem;
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 1.0rem;
     font-weight: 600;
     color: #16a34a;
     cursor: pointer;
@@ -1500,30 +1506,25 @@ function _injectStyles() {
 .wap-resolver-btn:hover,
 .wap-liberar-btn:hover { background: #dcfce7; }
 
-/* ── Split button acciones chat ──────────────────── */
+/* ── Botón de acciones (⋮) ──────────────────────── */
 .wap-chat-actions-wrap {
     position: relative;
     flex-shrink: 0;
 }
-.wap-chat-actions-split {
-    display: flex;
-    align-items: stretch;
-}
 .wap-actions-toggle {
     background: none;
-    border: 1.5px solid #22c55e;
-    border-left: none;
-    border-radius: 0 16px 16px 0;
-    padding: 4px 9px;
-    color: #16a34a;
+    border: none;
+    border-radius: 8px;
+    padding: 4px 8px;
+    color: #6b7280;
     cursor: pointer;
-    font-size: 0.7rem;
+    font-size: 1.5rem;
     line-height: 1;
     transition: background .15s;
     display: flex;
     align-items: center;
 }
-.wap-actions-toggle:hover { background: #dcfce7; }
+.wap-actions-toggle:hover { background: rgba(0,0,0,.07); }
 .wap-actions-menu {
     display: none;
     position: absolute;
@@ -2213,15 +2214,15 @@ function _injectStyles() {
 .wap-name-input:focus { outline: none; background: rgba(40,76,34,.12); }
 .wap-chat-via {
     font-size: 1rem;
-    color: #6b7280;
-    margin-top: 1px;
-    display: flex;
-    align-items: center;
-    gap: 4px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 12px;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex-shrink: 0;
 }
+.wap-chat-via--atencion { background: #dcfce7; color: #16a34a; }
+.wap-chat-via--resuelto { background: #f3f4f6; color: #6b7280; }
+.wap-chat-via--espera   { background: #fef3c7; color: #d97706; }
 .wap-chat-conexion {
     font-size: 0.9rem;
     color: #9ca3af;
@@ -2232,28 +2233,35 @@ function _injectStyles() {
     display: flex;
     align-items: center;
 }
-.wap-chat-etiqueta {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: var(--color-primario);
-    background: rgba(40,76,34,.08);
-    padding: 3px 16px;
-    margin: 4px 14px 5px;
-    border-radius: 12px;
-    border: 1px solid rgba(40,76,34,.15);
-    align-self: flex-start;
-    white-space: nowrap;
-    letter-spacing: .02em;
-}
-.wap-chat-via-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
+/* ── Barra de acción inferior del header ──────────── */
+.wap-chat-action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    border-top: 1px solid rgba(0,0,0,.07);
+    background: #f9fafb;
     flex-shrink: 0;
 }
-.wap-chat-via--atencion .wap-chat-via-dot { background: #22c55e; }
-.wap-chat-via--resuelto .wap-chat-via-dot { background: #9ca3af; }
-.wap-chat-via--espera   .wap-chat-via-dot { background: #f59e0b; }
+.wap-chat-action-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.wap-chat-etiqueta {
+    font-size: 1.0rem;
+    font-weight: 600;
+    color: #374151;
+    background: rgba(0,0,0,.06);
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid rgba(0,0,0,.12);
+    white-space: nowrap;
+    cursor: pointer;
+    letter-spacing: .01em;
+    user-select: none;
+}
+.wap-chat-etiqueta::after { content: ' \25BE'; font-size: 0.75em; opacity: 0.5; margin-left: 2px; }
 .wap-fecha-sep {
     display: flex;
     justify-content: center;
@@ -3648,14 +3656,11 @@ function _renderShell(body) {
                                         <span class="wap-chat-name" id="wap-chat-name"></span>
                                         <button class="wap-vincular-lid-btn" id="wap-vincular-lid-btn" style="display:none;"></button>
                                     </div>
-                                    <span class="wap-chat-via" id="wap-chat-via"></span>
                                     <span class="wap-chat-conexion" id="wap-chat-conexion"></span>
                                 </div>
+                                <span class="wap-chat-via" id="wap-chat-via"></span>
                                 <div class="wap-chat-actions-wrap" id="wap-chat-actions-wrap" style="display:none;">
-                                    <div class="wap-chat-actions-split">
-                                        <button class="wap-liberar-btn" id="wap-liberar-btn" title="Resolver conversación">&#10003; Resolver</button>
-                                        <button class="wap-actions-toggle" id="wap-actions-toggle" title="Más opciones">&#9660;</button>
-                                    </div>
+                                    <button class="wap-actions-toggle" id="wap-actions-toggle" title="Más opciones">&#8942;</button>
                                     <div class="wap-actions-menu" id="wap-actions-menu">
                                         <button class="wap-action-item" id="wap-action-transferir">&#8599; Transferir a...</button>
                                         <div class="wap-asesores-list" id="wap-asesores-list" style="display:none;"></div>
@@ -3663,14 +3668,18 @@ function _renderShell(body) {
                                         <button class="wap-action-item" id="wap-action-unificar" style="display:none;">&#128279; Unificar identidad</button>
                                     </div>
                                 </div>
-                                <div class="wap-espera-btns" id="wap-espera-header-btns" style="display:none;">
-                                    <button class="wap-tomar-chat-btn" id="wap-tomar-chat-btn">Tomar</button>
-                                    <button class="wap-resolver-espera-btn" id="wap-resolver-espera-btn">&#10003; Resolver</button>
-                                </div>
                                 <button class="wap-abrir-btn" id="wap-abrir-btn" style="display:none;">Abrir conversaci&#xF3;n</button>
-                                <button class="wap-bandeja-toggle-btn" id="wap-bandeja-toggle-btn" title="Bandeja"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></button>
                             </div>
-                            <span class="wap-chat-etiqueta" id="wap-chat-etiqueta" style="display:none;"></span>
+                            <div class="wap-chat-action-bar">
+                                <span class="wap-chat-etiqueta" id="wap-chat-etiqueta"></span>
+                                <div class="wap-chat-action-bar-right">
+                                    <div class="wap-espera-btns" id="wap-espera-header-btns" style="display:none;">
+                                        <button class="wap-tomar-chat-btn" id="wap-tomar-chat-btn">Tomar chat</button>
+                                        <button class="wap-resolver-espera-btn" id="wap-resolver-espera-btn">&#10003; Resolver</button>
+                                    </div>
+                                    <button class="wap-liberar-btn" id="wap-liberar-btn" title="Resolver conversaci&#xF3;n" style="display:none;">&#10003; Resolver</button>
+                                </div>
+                            </div>
                         </div>
                         <div class="wap-chat-bandeja-row" id="wap-chat-bandeja-row" style="display:none;"></div>
                         <div class="wap-msgs" id="wap-msgs"></div>
@@ -5103,8 +5112,7 @@ function _onTransferencia({ numero, contacto, asesor_nuevo }) {
         _updateOfflineBar();
         _updateChatHeader(contacto);
         const puedeResolver = _getEstado(numero, contacto) === 'asignado' && (_esMio(numero, contacto) || ['admin','callcenter-admin'].includes(_rolUsuario));
-        const wrap = document.getElementById('wap-chat-actions-wrap');
-        if (wrap) wrap.style.display = puedeResolver ? '' : 'none';
+        _setPuedeResolver(puedeResolver);
         if (asesor_nuevo !== _asesorActual) {
             _closeChat();
             _showToast(`Chat transferido a ${asesor_nuevo}`);
@@ -5147,12 +5155,9 @@ function _onEstado({ numero, contacto, estado, asesor }) {
     if (_state.activeNum === numero && _state.activeContact === contacto) {
         _updateOfflineBar();
         _updateChatHeader(contacto);
-        const actionsWrap = document.getElementById('wap-chat-actions-wrap');
-        if (actionsWrap) {
-            const isAdminChat   = ['admin', 'callcenter-admin'].includes(_rolUsuario);
-            const puedeResolver = estado === 'asignado' && (_esMio(numero, contacto) || isAdminChat);
-            actionsWrap.style.display = puedeResolver ? '' : 'none';
-        }
+        const isAdminChat   = ['admin', 'callcenter-admin'].includes(_rolUsuario);
+        const puedeResolver = estado === 'asignado' && (_esMio(numero, contacto) || isAdminChat);
+        _setPuedeResolver(puedeResolver);
     }
 }
 
@@ -5221,8 +5226,7 @@ function _onIgMensaje({ accountId, igsid, texto, timestamp, igMsgId, fromMe, ase
     if (isActive && convStatus === 'waiting') {
         _updateChatHeader(phone);
         _updateOfflineBar();
-        const actionsWrap = document.getElementById('wap-chat-actions-wrap');
-        if (actionsWrap) actionsWrap.style.display = 'none';
+        _setPuedeResolver(false);
     }
     if (!isActive && !out) _flashIcon();
     // TODO: unificar con bloque de notif WA cuando se centralice en helper _notificarInbound()
@@ -5278,11 +5282,8 @@ function _onIgEstado({ accountId, igsid, estado }) {
     if (_state.activeNum === num && _state.activeContact === String(igsid)) {
         _updateOfflineBar();
         _updateChatHeader(String(igsid));
-        const actionsWrap = document.getElementById('wap-chat-actions-wrap');
-        if (actionsWrap) {
-            const puedeResolver = estado === 'asignado' && (_esMio(num, String(igsid)) || ['admin', 'callcenter-admin'].includes(_rolUsuario));
-            actionsWrap.style.display = puedeResolver ? '' : 'none';
-        }
+        const puedeResolver = estado === 'asignado' && (_esMio(num, String(igsid)) || ['admin', 'callcenter-admin'].includes(_rolUsuario));
+        _setPuedeResolver(puedeResolver);
     }
 }
 
@@ -5295,11 +5296,8 @@ function _onIgTransferencia({ accountId, igsid, asesor_nuevo }) {
     _scheduleConteos();
     if (_state.activeContact === String(igsid) && _state.activeNum === num) {
         _updateChatHeader(String(igsid));
-        const actionsWrap = document.getElementById('wap-chat-actions-wrap');
-        if (actionsWrap) {
-            const puedeResolver = _getEstado(num, String(igsid)) === 'asignado' && (_esMio(num, String(igsid)) || ['admin', 'callcenter-admin'].includes(_rolUsuario));
-            actionsWrap.style.display = puedeResolver ? '' : 'none';
-        }
+        const puedeResolver = _getEstado(num, String(igsid)) === 'asignado' && (_esMio(num, String(igsid)) || ['admin', 'callcenter-admin'].includes(_rolUsuario));
+        _setPuedeResolver(puedeResolver);
         if (asesor_nuevo !== _asesorActual) {
             _closeChat();
             _showToast(`Chat transferido a ${asesor_nuevo}`);
@@ -6605,12 +6603,9 @@ function _setupCtxMenu() {
 
 // ── Chat view ──────────────────────────────────────────────────────────────
 function _updateBandejaHeader(phone) {
-    const row    = document.getElementById('wap-chat-bandeja-row');
-    const toggle = document.getElementById('wap-bandeja-toggle-btn');
-    if (!row || !toggle) return;
+    const row = document.getElementById('wap-chat-bandeja-row');
+    if (!row) return;
     const actual = _getBandeja(_state.activeNum, phone);
-    const isNoCli = actual !== 'cliente';
-    toggle.classList.toggle('wap-bandeja-toggle-btn--active', isNoCli);
     row.innerHTML = BANDEJAS_CONFIG.map(({ key, label, icono }) =>
         `<button class="wap-chb-opt${key === actual ? ' wap-chb-opt--active' : ''}" data-bandeja="${key}" data-phone="${phone}">
             ${icono}<span>${label}</span>
@@ -6634,22 +6629,20 @@ function _openChat(phone) {
     _updateChatHeader(phone);
     _updateBandejaHeader(phone);
 
-    // Wire toggle bandeja row
-    const toggle = document.getElementById('wap-bandeja-toggle-btn');
-    if (toggle) {
-        toggle.onclick = () => {
+    // La etiqueta de bandeja actúa como toggle del selector
+    const etiquetaEl = document.getElementById('wap-chat-etiqueta');
+    if (etiquetaEl) {
+        etiquetaEl.onclick = () => {
             const row = document.getElementById('wap-chat-bandeja-row');
             if (!row) return;
-            const visible = row.style.display !== 'none';
-            row.style.display = visible ? 'none' : '';
+            row.style.display = row.style.display !== 'none' ? 'none' : '';
         };
     }
 
-    // Mostrar RESOLVER si el chat está asignado y: es mío, o soy admin/callcenter-admin
+    // Mostrar RESOLVER / ⋮ si el chat está asignado y: es mío, o soy admin/callcenter-admin
     const isAdminChat  = ['admin', 'callcenter-admin'].includes(_rolUsuario);
     const puedeResolver = _getEstado(_state.activeNum, phone) === 'asignado' && (_esMio(_state.activeNum, phone) || isAdminChat);
-    const actionsWrap  = document.getElementById('wap-chat-actions-wrap');
-    if (actionsWrap) actionsWrap.style.display = puedeResolver ? '' : 'none';
+    _setPuedeResolver(puedeResolver);
 
     document.getElementById('wap-list').style.display                    = 'none';
     document.getElementById('wap-search-wrap').style.display             = 'none';
@@ -6878,7 +6871,7 @@ function _updateChatHeader(phone) {
             text  = 'En espera';
         }
         viaEl.className = cls;
-        viaEl.innerHTML = `<span class="wap-chat-via-dot"></span>${text}`;
+        viaEl.innerHTML = text;
     }
 
     // Nombre de la conexión (debajo del estado)
