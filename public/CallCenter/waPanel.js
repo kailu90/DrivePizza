@@ -282,22 +282,6 @@ export function initWaPanel(bodyId, { rol = '', asesor = '', authToken = '' } = 
         const rawAsig = localStorage.getItem(LS_KEY_ASIG);
         if (rawAsig) _state.asignaciones = JSON.parse(rawAsig);
     } catch { /* ignorar */ }
-    // DEBUG TEMPORAL — Proxy DESPUÉS del restore para interceptar toda escritura posterior
-    { const _DBG_KEY = '1240244898058232';
-      const _dbgTarget = _state.asignaciones;
-      _state.asignaciones = new Proxy(_dbgTarget, {
-        set(obj, key, value) {
-            if (String(key).includes(_DBG_KEY))
-                console.trace(`[ASIG SET] ${key} =`, JSON.stringify(value));
-            obj[key] = value; return true;
-        },
-        deleteProperty(obj, key) {
-            if (String(key).includes(_DBG_KEY))
-                console.trace(`[ASIG DEL] ${key}`);
-            delete obj[key]; return true;
-        },
-      });
-    }
     _reconciliarIgResueltas();  // Fix C: limpiar resueltas stale antes del render inicial
     // Cargar mapa sede→ciudad desde Supabase (fire-and-forget; defecto 'bucaramanga')
     getSedes().then(sedes => {
@@ -4336,7 +4320,12 @@ async function _loadAsignaciones(suppressRender = false) {
         for (const k of Object.keys(_state.asignaciones)) {
             if (!k.startsWith('ig:')) delete _state.asignaciones[k];
         }
-        for (const a of data) _state.asignaciones[`${a.numero}:${a.contacto}`] = { asesor: a.asesor, estado: a.estado || 'asignado' };
+        // Ignorar claves ig:* del endpoint WA — datos legacy en asignaciones_wa; la fuente
+        // autoritativa para IG es ig_assignments, manejada por _loadIgAsignaciones.
+        for (const a of data) {
+            if (String(a.numero).startsWith('ig:')) continue;
+            _state.asignaciones[`${a.numero}:${a.contacto}`] = { asesor: a.asesor, estado: a.estado || 'asignado' };
+        }
         _saveAsig();
         if (!suppressRender) _renderList();
         _scheduleConteos();
