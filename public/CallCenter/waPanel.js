@@ -57,12 +57,13 @@ function _esMio(num, phone)     { return _getAsig(num, phone)?.asesor === _aseso
 
 // ── Fuente de verdad única para el nombre de un contacto ─────────────────────
 // Usada tanto en cards (lista/resueltas) como en el header del chat.
-// Prioridad: nombre BD → pushName WA → display_name backend → nombre_cliente → teléfono formateado
+// Prioridad: nombre BD → pushName WA (conv activa) → pushName WA (resueltas) → display_name → nombre_cliente → teléfono formateado
 function _getNombreContacto(num, phone) {
     const c = _state.conv[num]?.[phone];
     if (c?.nombre) return c.nombre;
     if (c?.name)   return c.name;
     const rItem = _state.resueltas?.items?.find(i => i.numero === num && i.contacto === phone);
+    if (rItem?.nombre)         return rItem.nombre;
     if (rItem?.display_name)   return rItem.display_name;
     if (rItem?.nombre_cliente) return rItem.nombre_cliente;
     return _fmtPhone(c?.display_phone || rItem?.display_phone || phone);
