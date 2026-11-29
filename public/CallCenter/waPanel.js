@@ -2238,10 +2238,10 @@ function _injectStyles() {
     color: var(--color-primario);
     background: rgba(40,76,34,.08);
     padding: 3px 16px;
-    margin: 4px auto 5px;
+    margin: 4px 14px 5px;
     border-radius: 12px;
     border: 1px solid rgba(40,76,34,.15);
-    align-self: center;
+    align-self: flex-start;
     white-space: nowrap;
     letter-spacing: .02em;
 }
