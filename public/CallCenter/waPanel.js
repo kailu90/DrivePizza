@@ -276,30 +276,28 @@ export function initWaPanel(bodyId, { rol = '', asesor = '', authToken = '' } = 
             _state.sesiones.forEach(s => _getColor(s.numero)); // restaurar colores
         }
     } catch { /* ignorar */ }
-    // DEBUG TEMPORAL — interceptar escrituras en asignaciones para clave sospechosa
-    const _DBG_KEY = '1240244898058232';
-    _state.asignaciones = new Proxy(_state.asignaciones, {
-        set(obj, key, value) {
-            if (String(key).includes(_DBG_KEY)) {
-                console.trace(`[ASIG SET] ${key} =`, JSON.stringify(value));
-            }
-            obj[key] = value;
-            return true;
-        },
-        deleteProperty(obj, key) {
-            if (String(key).includes(_DBG_KEY)) {
-                console.trace(`[ASIG DEL] ${key}`);
-            }
-            delete obj[key];
-            return true;
-        },
-    });
     // Restaurar asignaciones del caché — evita que chats 'en atención' aparezcan como 'En espera'
     // en el render instantáneo antes de que llegue la respuesta del servidor
     try {
         const rawAsig = localStorage.getItem(LS_KEY_ASIG);
         if (rawAsig) _state.asignaciones = JSON.parse(rawAsig);
     } catch { /* ignorar */ }
+    // DEBUG TEMPORAL — Proxy DESPUÉS del restore para interceptar toda escritura posterior
+    { const _DBG_KEY = '1240244898058232';
+      const _dbgTarget = _state.asignaciones;
+      _state.asignaciones = new Proxy(_dbgTarget, {
+        set(obj, key, value) {
+            if (String(key).includes(_DBG_KEY))
+                console.trace(`[ASIG SET] ${key} =`, JSON.stringify(value));
+            obj[key] = value; return true;
+        },
+        deleteProperty(obj, key) {
+            if (String(key).includes(_DBG_KEY))
+                console.trace(`[ASIG DEL] ${key}`);
+            delete obj[key]; return true;
+        },
+      });
+    }
     _reconciliarIgResueltas();  // Fix C: limpiar resueltas stale antes del render inicial
     // Cargar mapa sede→ciudad desde Supabase (fire-and-forget; defecto 'bucaramanga')
     getSedes().then(sedes => {
