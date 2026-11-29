@@ -39,8 +39,9 @@ function _renderAcomps(ciudad) {
 })();
 
 // ── Activar / desactivar todas las promociones ────────────────────────────
-// Cambiar a true cuando haya promos activas.
-const PROMOS_ACTIVAS = false;
+// Promos activas hasta el 30 nov — se desactivan automáticamente desde el 1 dic.
+// Para reactivar: reemplazar por `true` o ajustar la fecha.
+const PROMOS_ACTIVAS = new Date() < new Date('2026-12-01');
 
 // Sedes donde aplican las promos especiales (65K, Pepperoni, Lasaña)
 const SEDES_PROMO_ESPECIAL  = new Set(['acropolis', 'megamall', 'unico']);
