@@ -98,10 +98,22 @@
                         <div class="mc-chart-title">Mapa de calor de pedidos</div>
                         <div class="mc-chart-sub" id="res-sub-hm"></div>
                     </div>
-                    <div class="mc-hm-legend">
-                        <span class="mc-hm-leg-label">Menos</span>
-                        <div class="mc-hm-leg-bar"></div>
-                        <span class="mc-hm-leg-label">Más</span>
+                    <div class="mc-hm-controls">
+                        <div class="mc-hm-nav">
+                            <button class="mc-hm-prev mc-hm-nav-btn" title="Semana anterior">‹</button>
+                            <span class="mc-hm-nav-lbl">Período</span>
+                            <button class="mc-hm-next mc-hm-nav-btn" title="Semana siguiente" disabled>›</button>
+                            <button class="mc-hm-clear mc-hm-nav-btn" title="Volver al período" style="display:none">✕</button>
+                        </div>
+                        <div class="mc-toggle mc-hm-modo">
+                            <button class="mc-toggle-btn" data-modo="total">Total</button>
+                            <button class="mc-toggle-btn active" data-modo="promedio">Prom.</button>
+                        </div>
+                        <div class="mc-hm-legend">
+                            <span class="mc-hm-leg-label">Menos</span>
+                            <div class="mc-hm-leg-bar"></div>
+                            <span class="mc-hm-leg-label">Más</span>
+                        </div>
                     </div>
                 </div>
                 <div class="mc-hm-scroll">
@@ -228,10 +240,22 @@
                     <div class="mc-chart-title">Hora pico de pedidos</div>
                     <div class="mc-chart-sub" id="sub-heatmap"></div>
                 </div>
-                <div class="mc-hm-legend">
-                    <span class="mc-hm-leg-label">Menos</span>
-                    <div class="mc-hm-leg-bar"></div>
-                    <span class="mc-hm-leg-label">Más</span>
+                <div class="mc-hm-controls">
+                    <div class="mc-hm-nav">
+                        <button class="mc-hm-prev mc-hm-nav-btn" title="Semana anterior">‹</button>
+                        <span class="mc-hm-nav-lbl">Período</span>
+                        <button class="mc-hm-next mc-hm-nav-btn" title="Semana siguiente" disabled>›</button>
+                        <button class="mc-hm-clear mc-hm-nav-btn" title="Volver al período" style="display:none">✕</button>
+                    </div>
+                    <div class="mc-toggle mc-hm-modo">
+                        <button class="mc-toggle-btn" data-modo="total">Total</button>
+                        <button class="mc-toggle-btn active" data-modo="promedio">Prom.</button>
+                    </div>
+                    <div class="mc-hm-legend">
+                        <span class="mc-hm-leg-label">Menos</span>
+                        <div class="mc-hm-leg-bar"></div>
+                        <span class="mc-hm-leg-label">Más</span>
+                    </div>
                 </div>
             </div>
             <div class="mc-hm-scroll">

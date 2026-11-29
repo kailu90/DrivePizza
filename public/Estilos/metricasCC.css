@@ -495,6 +495,54 @@ section[id]          { display: none; }
     border: 1px solid #eee;
 }
 
+/* ── Heatmap controls ────────────────────────────────── */
+.mc-hm-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.mc-hm-nav {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    background: #f5f5f5;
+    border-radius: 8px;
+    padding: 2px 4px;
+}
+
+.mc-hm-nav-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #666;
+    font-size: 1.3rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    line-height: 1;
+    border-radius: 4px;
+    transition: background 0.1s, color 0.1s;
+}
+
+.mc-hm-nav-btn:hover:not(:disabled) { background: #e0e0e0; color: #333; }
+.mc-hm-nav-btn:disabled             { opacity: 0.3; cursor: default; }
+
+.mc-hm-nav-lbl {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #aaa;
+    white-space: nowrap;
+    min-width: 90px;
+    text-align: center;
+}
+
+.mc-hm-nav-lbl.mc-hm-semana-activa { color: #3a6b35; }
+
+.mc-hm-modo { flex-shrink: 0; }
+
 /* ── Resumen general (sec-kpis charts) ───────────────── */
 .mc-res-charts-row {
     margin-top: 14px;

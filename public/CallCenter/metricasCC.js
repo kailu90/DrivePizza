@@ -362,6 +362,9 @@ let _resChartCrec   = null;
 let _resDailyEvol   = [];
 let _resDiasMode    = 'ventas';
 
+let _hmModo      = 'promedio'; // 'total' | 'promedio'
+let _hmSemOffset = null;       // null=período global, 0=sem actual, -1=anterior…
+
 function getAgrupacion(p) {
     if (_granularidad !== 'auto') return _granularidad;
     return { 'hoy': 'dia', 'sem': 'dia', 'mes': 'dia', 'anio': 'mes', 'max': 'mes' }[p] || 'mes';
@@ -611,46 +614,126 @@ async function cargarGeo(ini, fin, sedeP) {
 
 // ── Heat map hora × día ───────────────────────────────────────
 const DIAS_HM  = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+// Cuenta cuántas veces aparece cada día de semana en el rango
+function _contarDiasSemana(ini, fin) {
+    const counts = new Array(7).fill(0);
+    const end = new Date(fin);
+    for (let d = new Date(ini); d < end; d.setUTCDate(d.getUTCDate() + 1)) {
+        counts[d.getUTCDay()]++;
+    }
+    return counts;
+}
+
+// Rango de una semana específica (offset 0 = semana actual, -1 = anterior…)
+function _getSemanaRango(offset) {
+    const MESES_C = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    const col = new Date(Date.now() - 5 * 3600_000);
+    const sun = new Date(Date.UTC(col.getUTCFullYear(), col.getUTCMonth(), col.getUTCDate() - col.getUTCDay()));
+    sun.setUTCDate(sun.getUTCDate() + offset * 7);
+    const sat = new Date(sun);
+    sat.setUTCDate(sun.getUTCDate() + 6);
+    const ini   = colIni(sun.getUTCFullYear(), sun.getUTCMonth(), sun.getUTCDate());
+    const fin   = colFin(sat.getUTCFullYear(), sat.getUTCMonth(), sat.getUTCDate());
+    const d1 = sun.getUTCDate(), m1 = sun.getUTCMonth();
+    const d2 = sat.getUTCDate(), m2 = sat.getUTCMonth();
+    const label = m1 === m2
+        ? `${d1}–${d2} ${MESES_C[m2]}`
+        : `${d1} ${MESES_C[m1]} – ${d2} ${MESES_C[m2]}`;
+    return { ini, fin, label };
+}
+
+// Devuelve el rango efectivo del heatmap (semana específica o período global)
+function _hmRango(ini, fin) {
+    return _hmSemOffset === null ? { ini, fin } : _getSemanaRango(_hmSemOffset);
+}
+
+// Formato para valores del heatmap: enteros sin decimales, promedios con 1
+const fmtHm = v => {
+    if (v === 0) return '';
+    if (v >= 1000) return fmtLbl(v);
+    return Number.isInteger(v) ? String(v) : v.toFixed(1);
+};
+
+// Sincroniza las etiquetas y estado visual de todos los controles del heatmap
+function _updateHmNavLabels() {
+    const activa = _hmSemOffset !== null;
+    const label  = activa ? _getSemanaRango(_hmSemOffset).label : 'Período';
+    document.querySelectorAll('.mc-hm-nav-lbl').forEach(el => {
+        el.textContent = label;
+        el.classList.toggle('mc-hm-semana-activa', activa);
+    });
+    document.querySelectorAll('.mc-hm-clear').forEach(el => {
+        el.style.display = activa ? '' : 'none';
+    });
+    document.querySelectorAll('.mc-hm-modo').forEach(el => {
+        el.style.display = activa ? 'none' : 'flex';
+    });
+    document.querySelectorAll('.mc-hm-next').forEach(el => {
+        el.disabled = !activa || _hmSemOffset >= 0;
+    });
+}
+
+// Recarga solo el heatmap sin tocar los demás charts
+async function _recargarHeatmap() {
+    const { ini, fin } = getRango(_periodo);
+    const sedeP = _sedeParam();
+    const rng = _hmRango(ini, fin);
+    const { data, error } = await supabase.rpc('metricas_cc_heatmap', {
+        p_fecha_ini: rng.ini, p_fecha_fin: rng.fin, p_sede: sedeP,
+    });
+    if (error) { console.error(error); return; }
+    if (_seccionActiva === 'sec-geo') {
+        renderHeatmap(data || [], rng.ini, rng.fin);
+    } else if (_seccionActiva === 'sec-kpis') {
+        _renderResHeatmap(data || [], rng.ini, rng.fin);
+    }
+}
 const HORAS_HM = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0];
 
 async function cargarHeatmap(ini, fin, sedeP) {
     document.getElementById('sub-heatmap').textContent = 'Cargando…';
+    const rng = _hmRango(ini, fin);
     const { data, error } = await supabase.rpc('metricas_cc_heatmap', {
-        p_fecha_ini: ini, p_fecha_fin: fin, p_sede: sedeP,
+        p_fecha_ini: rng.ini, p_fecha_fin: rng.fin, p_sede: sedeP,
     });
     if (error) { console.error(error); return; }
-    renderHeatmap(data || [], ini);
+    renderHeatmap(data || [], rng.ini, rng.fin);
 }
 
-function renderHeatmap(data, ini) {
-    // Construir matriz 7×24
+function renderHeatmap(data, ini, fin) {
     const matrix = Array.from({ length: 7 }, () => new Array(24).fill(0));
     data.forEach(r => { matrix[r.dow][r.hora] = Number(r.pedidos); });
 
-    const maxVal = Math.max(1, ...data.map(r => Number(r.pedidos)));
+    const diaCount = _hmSemOffset !== null ? null : _contarDiasSemana(ini, fin);
+    const usarProm = _hmModo === 'promedio' && diaCount !== null;
+    const getVal   = (dow, h) => {
+        const t = matrix[dow][h];
+        return usarProm && diaCount[dow] > 0 ? +(t / diaCount[dow]).toFixed(2) : t;
+    };
 
-    const anio = _anioDeIso(ini);
-    document.getElementById('sub-heatmap').textContent =
-        `Todos los pedidos · hora Colombia · ${anio}`;
+    const allVals = DIAS_HM.flatMap((_, dow) => HORAS_HM.map(h => getVal(dow, h)));
+    const maxVal  = Math.max(1, ...allVals);
 
-    let html = '';
+    const modoLbl = _hmSemOffset !== null
+        ? _getSemanaRango(_hmSemOffset).label
+        : _hmModo === 'promedio' ? 'Promedio por semana' : 'Total acumulado';
+    document.getElementById('sub-heatmap').textContent = `Hora Colombia · ${modoLbl}`;
 
-    // Fila de encabezado: esquina vacía + horas operativas
-    html += '<div class="mc-hm-corner"></div>';
+    let html = '<div class="mc-hm-corner"></div>';
     HORAS_HM.forEach(h => {
         html += `<div class="mc-hm-hour-lbl">${String(h).padStart(2, '0')}</div>`;
     });
 
-    // 7 filas de días
     matrix.forEach((row, dow) => {
         html += `<div class="mc-hm-day-lbl">${DIAS_HM[dow]}</div>`;
         HORAS_HM.forEach(h => {
-            const val      = row[h];
+            const val      = getVal(dow, h);
             const alpha    = val === 0 ? 0.04 : 0.1 + (val / maxVal) * 0.82;
             const bg       = `rgba(58,107,53,${alpha.toFixed(2)})`;
             const hStr     = String(h).padStart(2, '0');
-            const title    = `${DIAS_HM[dow]} ${hStr}:00 — ${fmtNum(val)} pedidos`;
-            const lbl      = val === 0 ? '' : fmtLbl(val);
+            const title    = `${DIAS_HM[dow]} ${hStr}:00 — ${usarProm ? val.toFixed(1)+' prom.' : fmtNum(val)+' total'}`;
+            const lbl      = fmtHm(val);
             const txtColor = alpha > 0.45 ? '#fff' : '#2d5a28';
             html += `<div class="mc-hm-cell" style="background:${bg}" title="${title}">${lbl ? `<span class="mc-hm-val" style="color:${txtColor}">${lbl}</span>` : ''}</div>`;
         });
@@ -912,12 +995,13 @@ async function cargarResumen(ini, fin, sedeP) {
     const anioPrev   = anioAct - 1;
     const prevRng    = _rangoPrevAnio(ini, fin);
 
+    const hmRng = _hmRango(ini, fin);
     const promesas = [
-        supabase.rpc('metricas_cc_resumen',   { p_fecha_ini: ini,         p_fecha_fin: fin,         p_sede: sedeP }),
-        supabase.rpc('metricas_cc_evolucion', { p_fecha_ini: ini,         p_fecha_fin: fin,         p_sede: sedeP, p_agrupacion: agrupacion }),
+        supabase.rpc('metricas_cc_resumen',   { p_fecha_ini: ini,         p_fecha_fin: fin,           p_sede: sedeP }),
+        supabase.rpc('metricas_cc_evolucion', { p_fecha_ini: ini,         p_fecha_fin: fin,           p_sede: sedeP, p_agrupacion: agrupacion }),
         supabase.rpc('metricas_cc_por_sede',  { p_fecha_ini: ini,         p_fecha_fin: fin }),
         supabase.rpc('metricas_cc_por_sede',  { p_fecha_ini: prevRng.ini, p_fecha_fin: prevRng.fin }),
-        supabase.rpc('metricas_cc_heatmap',   { p_fecha_ini: ini,         p_fecha_fin: fin,         p_sede: sedeP }),
+        supabase.rpc('metricas_cc_heatmap',   { p_fecha_ini: hmRng.ini,   p_fecha_fin: hmRng.fin,     p_sede: sedeP }),
     ];
     if (_vsAnio) {
         promesas.push(supabase.rpc('metricas_cc_evolucion', {
@@ -1068,7 +1152,7 @@ async function cargarResumen(ini, fin, sedeP) {
     const filtrada     = !_ciudad ? geoRes.data     : (geoRes.data     ?? []).filter(r => getCiudadDeSede(r.sede) === _ciudad);
     const filtradaPrev = !_ciudad ? geoPrevRes.data : (geoPrevRes.data ?? []).filter(r => getCiudadDeSede(r.sede) === _ciudad);
     _renderResCrec(filtrada ?? [], filtradaPrev ?? [], ini);
-    _renderResHeatmap(hmRes.data || [], ini);
+    _renderResHeatmap(hmRes.data || [], hmRng.ini, hmRng.fin);
 }
 
 function _renderResCrec(dataAct, dataPrev, ini) {
@@ -1135,12 +1219,24 @@ function _renderResCrec(dataAct, dataPrev, ini) {
     });
 }
 
-function _renderResHeatmap(data, ini) {
+function _renderResHeatmap(data, ini, fin) {
     const matrix = Array.from({ length: 7 }, () => new Array(24).fill(0));
     data.forEach(r => { matrix[r.dow][r.hora] = Number(r.pedidos); });
-    const maxVal = Math.max(1, ...data.map(r => Number(r.pedidos)));
 
-    document.getElementById('res-sub-hm').textContent = `Hora Colombia · ${_anioDeIso(ini)}`;
+    const diaCount = _hmSemOffset !== null ? null : _contarDiasSemana(ini, fin);
+    const usarProm = _hmModo === 'promedio' && diaCount !== null;
+    const getVal   = (dow, h) => {
+        const t = matrix[dow][h];
+        return usarProm && diaCount[dow] > 0 ? +(t / diaCount[dow]).toFixed(2) : t;
+    };
+
+    const allVals = DIAS_HM.flatMap((_, dow) => HORAS_HM.map(h => getVal(dow, h)));
+    const maxVal  = Math.max(1, ...allVals);
+
+    const modoLbl = _hmSemOffset !== null
+        ? _getSemanaRango(_hmSemOffset).label
+        : _hmModo === 'promedio' ? 'Promedio por semana' : 'Total acumulado';
+    document.getElementById('res-sub-hm').textContent = `Hora Colombia · ${modoLbl}`;
 
     let html = '<div class="mc-hm-corner"></div>';
     HORAS_HM.forEach(h => {
@@ -1149,13 +1245,14 @@ function _renderResHeatmap(data, ini) {
     matrix.forEach((row, dow) => {
         html += `<div class="mc-hm-day-lbl">${DIAS_HM[dow]}</div>`;
         HORAS_HM.forEach(h => {
-            const val      = row[h];
+            const val      = getVal(dow, h);
             const alpha    = val === 0 ? 0.04 : 0.1 + (val / maxVal) * 0.82;
             const bg       = `rgba(58,107,53,${alpha.toFixed(2)})`;
             const hStr     = String(h).padStart(2, '0');
-            const lbl      = val === 0 ? '' : fmtLbl(val);
+            const title    = `${DIAS_HM[dow]} ${hStr}:00 — ${usarProm ? val.toFixed(1)+' prom.' : fmtNum(val)+' total'}`;
+            const lbl      = fmtHm(val);
             const txtColor = alpha > 0.45 ? '#fff' : '#2d5a28';
-            html += `<div class="mc-hm-cell" style="background:${bg}" title="${DIAS_HM[dow]} ${hStr}:00 — ${fmtNum(val)} pedidos">${lbl ? `<span class="mc-hm-val" style="color:${txtColor}">${lbl}</span>` : ''}</div>`;
+            html += `<div class="mc-hm-cell" style="background:${bg}" title="${title}">${lbl ? `<span class="mc-hm-val" style="color:${txtColor}">${lbl}</span>` : ''}</div>`;
         });
     });
     document.getElementById('mc-res-heatmap').innerHTML = html;
@@ -1179,6 +1276,37 @@ document.getElementById('toggle-diario').addEventListener('click', e => {
     _chartDias.options.scales.y.ticks.callback = fmtTick;
     _chartDias.update();
 });
+
+// ── Heatmap: semana + modo ────────────────────────────────────
+document.querySelectorAll('.mc-hm-prev').forEach(btn => btn.addEventListener('click', () => {
+    _hmSemOffset = _hmSemOffset === null ? -1 : _hmSemOffset - 1;
+    _updateHmNavLabels();
+    _recargarHeatmap();
+}));
+
+document.querySelectorAll('.mc-hm-next').forEach(btn => btn.addEventListener('click', () => {
+    if (_hmSemOffset === null || _hmSemOffset >= 0) return;
+    _hmSemOffset++;
+    _updateHmNavLabels();
+    _recargarHeatmap();
+}));
+
+document.querySelectorAll('.mc-hm-clear').forEach(btn => btn.addEventListener('click', () => {
+    _hmSemOffset = null;
+    _updateHmNavLabels();
+    _recargarHeatmap();
+}));
+
+document.querySelectorAll('.mc-hm-modo').forEach(toggle => toggle.addEventListener('click', e => {
+    const btn = e.target.closest('[data-modo]');
+    if (!btn) return;
+    _hmModo = btn.dataset.modo;
+    document.querySelectorAll('.mc-hm-modo [data-modo]').forEach(b =>
+        b.classList.toggle('active', b.dataset.modo === _hmModo));
+    _recargarHeatmap();
+}));
+
+_updateHmNavLabels();
 
 // ── Toggle comportamiento diario (Resumen) ────────────────────
 document.getElementById('res-toggle-diario').addEventListener('click', e => {
