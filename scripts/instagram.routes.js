@@ -304,13 +304,15 @@ export async function instagramRoutes(fastify, options) {
   fastify.get('/ig/conversaciones', async (request, reply) => {
     if (!supabase) return reply.code(503).send({ ok: false, error: 'BD no disponible' })
 
-    const ESPERA_TTL_MS = 72 * 60 * 60 * 1000
-    const cutoff = new Date(Date.now() - ESPERA_TTL_MS).toISOString()
+    const ESPERA_TTL_MS   = 72 * 60 * 60 * 1000        // 72h para waiting
+    const ASIGNADA_TTL_MS = 7  * 24 * 60 * 60 * 1000   // 7 días para assigned sin actividad
+    const cutoffWaiting  = new Date(Date.now() - ESPERA_TTL_MS).toISOString()
+    const cutoffAsignada = new Date(Date.now() - ASIGNADA_TTL_MS).toISOString()
 
     const { data, error } = await supabase
       .from('ig_conversations')
       .select('account_id, status, assigned_agent, ultimo_mensaje, last_message_at, ig_contacts(igsid, nombre, username), channel_accounts(ciudad)')
-      .or(`status.eq.assigned,and(status.eq.waiting,last_message_at.gte.${cutoff})`)
+      .or(`and(status.eq.assigned,last_message_at.gte.${cutoffAsignada}),and(status.eq.waiting,last_message_at.gte.${cutoffWaiting})`)
       .order('last_message_at', { ascending: false, nullsFirst: false })
 
     if (error) {
@@ -387,9 +389,12 @@ export async function instagramRoutes(fastify, options) {
   fastify.get('/ig/asignaciones', async (request, reply) => {
     if (!supabase) return reply.code(503).send({ ok: false, error: 'BD no disponible' })
 
+    // Excluir asignaciones cuya conversación ya está resuelta — evita desyncs
+    // entre ig_assignments y ig_conversations si se resolvió por otra vía.
     const { data, error } = await supabase
       .from('ig_assignments')
       .select('account_id, igsid, asesor, estado')
+      .neq('estado', 'resuelto')
 
     if (error) {
       fastify.log.error({ error }, 'ig/asignaciones GET: error BD')
