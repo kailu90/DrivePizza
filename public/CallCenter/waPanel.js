@@ -55,6 +55,19 @@ function _getAsig(num, phone)   { return _state.asignaciones[`${num}:${phone}`];
 function _getEstado(num, phone) { const a = _getAsig(num, phone); return a ? (a.estado || 'asignado') : 'en_espera'; }
 function _esMio(num, phone)     { return _getAsig(num, phone)?.asesor === _asesorActual; }
 
+// ── Fuente de verdad única para el nombre de un contacto ─────────────────────
+// Usada tanto en cards (lista/resueltas) como en el header del chat.
+// Prioridad: nombre BD → pushName WA → display_name backend → nombre_cliente → teléfono formateado
+function _getNombreContacto(num, phone) {
+    const c = _state.conv[num]?.[phone];
+    if (c?.nombre) return c.nombre;
+    if (c?.name)   return c.name;
+    const rItem = _state.resueltas?.items?.find(i => i.numero === num && i.contacto === phone);
+    if (rItem?.display_name)   return rItem.display_name;
+    if (rItem?.nombre_cliente) return rItem.nombre_cliente;
+    return _fmtPhone(c?.display_phone || rItem?.display_phone || phone);
+}
+
 // ── Helpers de bandeja ───────────────────────────────────────────────────────
 function _saveBandejas() {
     try { localStorage.setItem(LS_KEY_BANDEJAS, JSON.stringify(_state.bandejas)); } catch { /* ignorar */ }
@@ -6296,7 +6309,7 @@ function _renderResueltas() {
         const isIgConv = c.canal === 'instagram' || String(c.numero).startsWith('ig:');
         const color    = _getColor(c.numero);
         const convData = _state.conv[c.numero]?.[c.contacto];
-        const display  = convData?.nombre || c.display_name || c.nombre_cliente || convData?.name || _fmtPhone(convData?.display_phone || c.display_phone || c.contacto);
+        const display  = _getNombreContacto(c.numero, c.contacto);
         const ts       = c.ultimo_ts ? _fmtTsHora(c.ultimo_ts) : '';
         const isActive = _state.activeContact === c.contacto && _state.activeNum === c.numero;
 
@@ -6483,7 +6496,7 @@ function _renderList() {
         const esMio      = _esMio(num, phone);
         const unread  = data.unread ? `<span class="wap-badge">${data.unread}</span>` : '';
         const ts      = data.lastTs ? _fmtTs(data.lastTs) : '';
-        const display = data.nombre || data.name || _fmtPhone(phone);
+        const display = _getNombreContacto(num, phone);
         const hasName = !!(data.nombre || data.name);
         const sub     = hasName ? `<span class="wap-conv-phone">${_fmtPhone(phone)}</span>` : '';
         const isIgConv = data.canal === 'instagram';
@@ -6842,8 +6855,7 @@ async function _loadIgMsgsSupabase(accountId, igsid) {
 
 function _updateChatHeader(phone) {
     const c       = _state.conv[_state.activeNum]?.[phone];
-    // Usar display_phone (10 dígitos limpios desde backend) como fallback de teléfono
-    const display = c?.nombre || c?.name || _fmtPhone(c?.display_phone || phone);
+    const display = _getNombreContacto(_state.activeNum, phone);
     const color   = _getColor(_state.activeNum);
 
     // Avatar: inicial + color de sesión
