@@ -18,6 +18,20 @@ const BACK_SVG    = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"
 const EYE_SVG     = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
 const EYE_OFF_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
 
+const GIFT_SVG     = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13"/><path d="M19 8H5a2 2 0 010-4c1.6 0 3.2.8 4.4 2L12 8l2.6-2C15.8 4.8 17.4 4 19 4a2 2 0 010 4z"/></svg>`;
+const GIFT_SVG_LG  = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13"/><path d="M19 8H5a2 2 0 010-4c1.6 0 3.2.8 4.4 2L12 8l2.6-2C15.8 4.8 17.4 4 19 4a2 2 0 010 4z"/></svg>`;
+const COINS_SVG    = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1110.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></svg>`;
+const CLOCK_SVG    = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
+const LIST_SVG     = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>`;
+const COUPON_SVG   = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V22H4V12"/><path d="M22 7H2v5h20V7z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z"/></svg>`;
+const MEGA_SVG     = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>`;
+const LOC_SVG      = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>`;
+const HEART_SVG    = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 000-7.78z"/></svg>`;
+const BELL_SVG     = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>`;
+const HELP_SVG     = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor" stroke="none"/></svg>`;
+const SETTINGS_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>`;
+const PEDIDOS_SVG  = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="9" y1="7" x2="15" y2="7"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="17" x2="13" y2="17"/></svg>`;
+
 /* ── Menú de accesos rápidos ─────────────────────────────── */
 const MENU_ITEMS = [
   {
@@ -51,6 +65,27 @@ const MENU_ITEMS = [
     icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor" stroke="none"/></svg>`,
   },
 ];
+
+/* ── Puntos helpers ─────────────────────────────────────── */
+function _fmtPuntos(n) {
+  return (n || 0).toLocaleString('es-CO');
+}
+
+async function _loadPuntosExtras(supabase, saldo) {
+  const [pendRes, premiosRes] = await Promise.all([
+    supabase.from('puntos_movimientos').select('puntos').eq('estado', 'pendiente'),
+    supabase.from('premios_catalogo')
+      .select('nombre, puntos_requeridos, imagen_url')
+      .eq('activo', true)
+      .gt('puntos_requeridos', saldo ?? 0)
+      .order('puntos_requeridos', { ascending: true })
+      .limit(1),
+  ]);
+  return {
+    enEspera: (pendRes.data || []).reduce((s, r) => s + r.puntos, 0),
+    proximo:  premiosRes.data?.[0] ?? null,
+  };
+}
 
 /* ── Helpers ─────────────────────────────────────────────── */
 function _showError(el, msg) {
@@ -273,6 +308,13 @@ function _renderPerfil(wrap, cliente, { onMisPedidos, onMisDirecciones, onFavori
   const email      = cliente?.email      || '';
   const telefono   = cliente?.telefono   || '';
   const verificado = cliente?.verificado ?? false;
+  const saldo      = cliente?.puntos_saldo ?? 0;
+  const nivel      = cliente?.nivel      || 'bronce';
+
+  const nivelColors = { bronce: '#CD7F32', plata: '#9e9e9e', oro: '#D4AF37', platino: '#5bbfd6' };
+  const nivelBadge  = nivel !== 'bronce'
+    ? `<span class="dp-nivel-badge" style="color:${nivelColors[nivel]}">● ${nivel.charAt(0).toUpperCase() + nivel.slice(1)}</span>`
+    : '';
 
   const telBadge = telefono
     ? verificado
@@ -289,63 +331,128 @@ function _renderPerfil(wrap, cliente, { onMisPedidos, onMisDirecciones, onFavori
          </span>`
     : '';
 
-  const itemsHTML = MENU_ITEMS.map(item => `
-    <button class="pw-cuenta-menu-item" data-cuenta-action="${item.id}">
-      <div class="pw-cuenta-menu-icon">${item.icon}</div>
-      <div class="pw-cuenta-menu-text">
-        <span class="pw-cuenta-menu-titulo">${item.titulo}</span>
-        <span class="pw-cuenta-menu-sub">${item.sub}</span>
-      </div>
-      ${CHEVRON}
-    </button>
-  `).join('');
-
   wrap.innerHTML = `
     <div class="pw-cuenta-inner">
 
+      <!-- Perfil -->
       <div class="pw-cuenta-perfil">
         <div class="pw-cuenta-avatar">${AVATAR_SVG}</div>
         <div class="pw-cuenta-perfil-info">
-          <p class="pw-cuenta-hola">Hola, ${nombre} <span aria-hidden="true">👋</span></p>
+          <p class="pw-cuenta-hola">Hola, ${nombre} <span aria-hidden="true">👋</span> ${nivelBadge}</p>
           ${email ? `<span class="pw-cuenta-sub">${email}</span>` : ''}
           ${telBadge}
         </div>
       </div>
 
-      <div class="pw-cuenta-cta-card">
-        <div class="pw-cuenta-cta-text">
-          <p class="pw-cuenta-cta-titulo">¿Listo para tu próximo pedido?</p>
-          <p class="pw-cuenta-cta-sub">Pide de nuevo en segundos</p>
-          <button class="pw-cuenta-cta-btn" id="btn-cuenta-pedir">Pedir de nuevo</button>
+      <!-- Drive Puntos card -->
+      <div class="dp-puntos-card">
+        <div class="dp-puntos-card__content">
+          <div class="dp-puntos-card__eyebrow">${GIFT_SVG} Mis Drive Puntos</div>
+          <div class="dp-puntos-card__saldo">${_fmtPuntos(saldo)} <span class="dp-puntos-card__saldo-label">puntos</span></div>
+          <p class="dp-puntos-card__avail">Disponibles para redimir</p>
+          <div class="dp-puntos-card__divider"></div>
+          <div class="dp-puntos-card__footer">
+            <span class="dp-puntos-card__footer-item">${COINS_SVG} <span>Pendientes:</span> <b id="dp-pts-pendientes">— pts</b></span>
+            <span class="dp-puntos-card__footer-sep">|</span>
+            <span class="dp-puntos-card__footer-item">${CLOCK_SVG} <span>Por vencer:</span> <b>0 pts</b></span>
+          </div>
         </div>
-        <img class="pw-cuenta-cta-img" src="../Imagenes/productos/pizza-suprema-pepperoni.jpg" alt="" aria-hidden="true">
+        <img class="dp-puntos-card__pizza" src="../Imagenes/productos/pizza-suprema-pepperoni.jpg" alt="" aria-hidden="true">
       </div>
 
-      <h3 class="pw-cuenta-section-title">Accesos rápidos</h3>
+      <!-- Próximo premio (relleno async) -->
+      <div id="dp-premio-wrap" class="dp-premio-card" hidden>
+        <img class="dp-premio-card__img" id="dp-premio-img" src="" alt="">
+        <div class="dp-premio-card__info">
+          <p class="dp-premio-card__label">Tu próximo premio</p>
+          <p class="dp-premio-card__nombre" id="dp-premio-nombre"></p>
+          <p class="dp-premio-card__pts" id="dp-premio-pts"></p>
+          <div class="dp-premio-progress"><div class="dp-premio-progress__bar" id="dp-premio-bar" style="width:0%"></div></div>
+          <span class="dp-premio-card__pct" id="dp-premio-pct"></span>
+        </div>
+        <div class="dp-premio-card__badge" id="dp-premio-faltan"></div>
+      </div>
 
-      <div class="pw-cuenta-menu-list">
-        ${itemsHTML}
-        <div class="pw-cuenta-menu-separator"></div>
-        <button class="pw-cuenta-menu-item pw-cuenta-menu-item--danger" id="btn-cuenta-salir">
-          <div class="pw-cuenta-menu-icon pw-cuenta-menu-icon--danger">${EXIT_SVG}</div>
-          <div class="pw-cuenta-menu-text">
-            <span class="pw-cuenta-menu-titulo">Cerrar sesión</span>
-          </div>
+      <!-- Accesos rápidos de fidelización -->
+      <div class="dp-quick-grid">
+        <button class="dp-quick-btn" data-dp="catalogo">
+          <div class="dp-quick-btn__icon">${GIFT_SVG_LG}</div>
+          <span>Catálogo<br>de premios</span>
+        </button>
+        <button class="dp-quick-btn" data-dp="movimientos">
+          <div class="dp-quick-btn__icon">${LIST_SVG}</div>
+          <span>Movimientos<br>de puntos</span>
+        </button>
+        <button class="dp-quick-btn" data-dp="cupones">
+          <div class="dp-quick-btn__icon">${COUPON_SVG}</div>
+          <span>Mis<br>cupones</span>
+        </button>
+        <button class="dp-quick-btn" data-dp="promos">
+          <div class="dp-quick-btn__icon">${MEGA_SVG}</div>
+          <span>Promociones<br>y ofertas</span>
+        </button>
+      </div>
+
+      <!-- Mi actividad -->
+      <h3 class="pw-cuenta-section-title">Mi actividad</h3>
+      <div class="dp-actividad-grid">
+        <button class="dp-actividad-btn" data-cuenta-action="pedidos">
+          <span class="dp-actividad-btn__icon">${PEDIDOS_SVG}</span>
+          <div><p class="dp-actividad-btn__titulo">Mis pedidos</p><p class="dp-actividad-btn__sub">Historial y seguimiento</p></div>
+          ${CHEVRON}
+        </button>
+        <button class="dp-actividad-btn" data-cuenta-action="direcciones">
+          <span class="dp-actividad-btn__icon">${LOC_SVG}</span>
+          <div><p class="dp-actividad-btn__titulo">Mis direcciones</p><p class="dp-actividad-btn__sub">Gestiona tus direcciones</p></div>
+          ${CHEVRON}
+        </button>
+        <button class="dp-actividad-btn" data-cuenta-action="favoritos">
+          <span class="dp-actividad-btn__icon">${HEART_SVG}</span>
+          <div><p class="dp-actividad-btn__titulo">Favoritos</p><p class="dp-actividad-btn__sub">Tus productos preferidos</p></div>
+          ${CHEVRON}
+        </button>
+        <button class="dp-actividad-btn dp-actividad-btn--disabled" disabled>
+          <span class="dp-actividad-btn__icon">${BELL_SVG}</span>
+          <div><p class="dp-actividad-btn__titulo">Notificaciones</p><p class="dp-actividad-btn__sub">Promos, puntos y pedidos</p></div>
+          ${CHEVRON}
+        </button>
+        <button class="dp-actividad-btn dp-actividad-btn--disabled" disabled>
+          <span class="dp-actividad-btn__icon">${HELP_SVG}</span>
+          <div><p class="dp-actividad-btn__titulo">Ayuda y soporte</p><p class="dp-actividad-btn__sub">Preguntas frecuentes, chat</p></div>
+          ${CHEVRON}
+        </button>
+        <button class="dp-actividad-btn dp-actividad-btn--disabled" disabled>
+          <span class="dp-actividad-btn__icon">${SETTINGS_SVG}</span>
+          <div><p class="dp-actividad-btn__titulo">Preferencias</p><p class="dp-actividad-btn__sub">Comunicación y privacidad</p></div>
           ${CHEVRON}
         </button>
       </div>
 
+      <!-- Cerrar sesión -->
+      <div class="pw-cuenta-menu-separator"></div>
+      <button class="pw-cuenta-menu-item pw-cuenta-menu-item--danger" id="btn-cuenta-salir">
+        <div class="pw-cuenta-menu-icon pw-cuenta-menu-icon--danger">${EXIT_SVG}</div>
+        <div class="pw-cuenta-menu-text"><span class="pw-cuenta-menu-titulo">Cerrar sesión</span></div>
+        ${CHEVRON}
+      </button>
+      <div style="height:1.5rem"></div>
+
     </div>
   `;
 
-  // Accesos rápidos
+  // Mi actividad — listeners existentes
   wrap.querySelector('[data-cuenta-action="pedidos"]')?.addEventListener('click', () => onMisPedidos?.());
   wrap.querySelector('[data-cuenta-action="direcciones"]')?.addEventListener('click', () => onMisDirecciones?.());
   wrap.querySelector('[data-cuenta-action="favoritos"]')?.addEventListener('click', () => onFavoritos?.());
 
-  wrap.querySelector('#btn-cuenta-pedir')?.addEventListener('click', () => onIrAlMenu?.());
+  // Accesos rápidos de fidelización (Paso 5 implementará catálogo/movimientos/cupones)
+  wrap.querySelectorAll('.dp-quick-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.dp === 'promos') onIrAlMenu?.();
+    });
+  });
 
-  // Botón verificar teléfono (solo visible si no verificado)
+  // Verificar teléfono
   wrap.querySelector('#btn-perfil-verificar')?.addEventListener('click', () => {
     const tel = (cliente?.telefono || '').replace(/\D/g, '').slice(-10);
     if (!tel) return;
@@ -359,11 +466,39 @@ function _renderPerfil(wrap, cliente, { onMisPedidos, onMisDirecciones, onFavori
     });
   });
 
+  // Cerrar sesión
   wrap.querySelector('#btn-cuenta-salir')?.addEventListener('click', async () => {
     await cerrarSesion();
     ['dp_sede', 'dp_direccion', 'dp_nombre', 'dp_telefono'].forEach(k => localStorage.removeItem(k));
     _renderNoSesion(wrap, { onMisPedidos, onMisDirecciones, onFavoritos, onIrAlMenu });
   });
+
+  // Cargar extras async: puntos pendientes + próximo premio
+  (async () => {
+    try {
+      const { supabase } = await import('../../Api/supabaseConfig.js');
+      const { enEspera, proximo } = await _loadPuntosExtras(supabase, saldo);
+
+      const pendEl = wrap.querySelector('#dp-pts-pendientes');
+      if (pendEl) pendEl.textContent = `${_fmtPuntos(enEspera)} pts`;
+
+      if (proximo) {
+        const progreso   = Math.min(100, Math.round((saldo / proximo.puntos_requeridos) * 100));
+        const faltan     = proximo.puntos_requeridos - saldo;
+        const premioWrap = wrap.querySelector('#dp-premio-wrap');
+        if (premioWrap) {
+          wrap.querySelector('#dp-premio-nombre').textContent = proximo.nombre;
+          wrap.querySelector('#dp-premio-pts').textContent    = `${_fmtPuntos(proximo.puntos_requeridos)} puntos`;
+          wrap.querySelector('#dp-premio-bar').style.width    = `${progreso}%`;
+          wrap.querySelector('#dp-premio-pct').textContent    = `${progreso}%`;
+          wrap.querySelector('#dp-premio-faltan').innerHTML   = `Te faltan<br><b>${_fmtPuntos(faltan)}</b> puntos`;
+          const img = wrap.querySelector('#dp-premio-img');
+          if (img) img.src = proximo.imagen_url || '../Imagenes/productos/pizza-suprema-pepperoni.jpg';
+          premioWrap.hidden = false;
+        }
+      }
+    } catch { /* extras son opcionales — no bloquean el render */ }
+  })();
 }
 
 /* ── Render: completar perfil (usuario auth sin fila en clientes) ── */

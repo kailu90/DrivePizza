@@ -19,7 +19,7 @@ export async function getCliente() {
   if (!session) return null;
   const { data } = await supabase
     .from('clientes')
-    .select('id, nombre, telefono, email, verificado, created_at')
+    .select('id, nombre, telefono, email, verificado, puntos_saldo, nivel, created_at')
     .eq('auth_uid', session.user.id)
     .maybeSingle();
   _clienteCache = data;
