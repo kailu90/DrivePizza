@@ -2237,9 +2237,11 @@ function _injectStyles() {
     font-weight: 700;
     color: var(--color-primario);
     background: rgba(40,76,34,.08);
-    padding: 4px 14px;
-    border-top: 1px solid rgba(40,76,34,.12);
-    text-align: center;
+    padding: 3px 16px;
+    margin: 4px auto 5px;
+    border-radius: 12px;
+    border: 1px solid rgba(40,76,34,.15);
+    align-self: center;
     white-space: nowrap;
     letter-spacing: .02em;
 }
