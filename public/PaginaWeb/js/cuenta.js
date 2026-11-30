@@ -113,17 +113,70 @@ function _syncLocalStorage(cliente) {
 function _renderNoSesion(wrap, cbs) {
   wrap.innerHTML = `
     <div class="pw-cuenta-inner">
-      <div class="dp-home-promo-wrap" style="padding:0;margin-bottom:1.6rem">
-        <div class="dp-promo-banner">
-          <div class="dp-promo-banner__content">
-            <div class="dp-promo-banner__eyebrow">⭐ Drive Puntos</div>
-            <h2 class="dp-promo-banner__title">¡Tus compras ahora tienen premio!</h2>
-            <p class="dp-promo-banner__sub">Regístrate, acumula puntos con tus pedidos y conviértelos en deliciosos premios.</p>
+
+      <!-- Perfil placeholder -->
+      <div class="pw-cuenta-perfil">
+        <div class="pw-cuenta-avatar">${AVATAR_SVG}</div>
+        <div class="pw-cuenta-perfil-info">
+          <p class="pw-cuenta-hola">Mi cuenta</p>
+          <span class="pw-cuenta-sub">Inicia sesión o regístrate</span>
+        </div>
+      </div>
+
+      <!-- Drive Puntos card — misma estructura que la versión autenticada -->
+      <div class="dp-puntos-card">
+        <div class="dp-puntos-card__content">
+          <div class="dp-puntos-card__eyebrow">${GIFT_SVG} Mis Drive Puntos</div>
+          <p class="dp-puntos-card__avail" style="margin:.4rem 0 1.2rem;font-size:1.3rem;opacity:.9">
+            Acumula puntos con cada pedido y canjéalos por premios, descuentos y más.
+          </p>
+          <div class="dp-noauth-card-btns">
             <button class="dp-promo-banner__btn" id="btn-auth-registro">Registrarme</button>
-            <p class="dp-promo-banner__login">¿Ya tienes cuenta? <a id="btn-auth-login">Inicia sesión</a></p>
+            <button class="dp-noauth-login-link" id="btn-auth-login">¿Ya tienes cuenta? <u>Inicia sesión</u></button>
           </div>
         </div>
       </div>
+
+      <!-- Accesos rápidos — bloqueados -->
+      <div class="dp-quick-grid dp-quick-grid--locked">
+        <button class="dp-quick-btn" disabled>
+          <div class="dp-quick-btn__icon">${GIFT_SVG_LG}</div>
+          <span>Catálogo<br>de premios</span>
+        </button>
+        <button class="dp-quick-btn" disabled>
+          <div class="dp-quick-btn__icon">${LIST_SVG}</div>
+          <span>Movimientos<br>de puntos</span>
+        </button>
+        <button class="dp-quick-btn" disabled>
+          <div class="dp-quick-btn__icon">${COUPON_SVG}</div>
+          <span>Mis<br>cupones</span>
+        </button>
+        <button class="dp-quick-btn" disabled>
+          <div class="dp-quick-btn__icon">${MEGA_SVG}</div>
+          <span>Promociones<br>y ofertas</span>
+        </button>
+      </div>
+
+      <!-- Mi actividad — bloqueada -->
+      <h3 class="pw-cuenta-section-title">Mi actividad</h3>
+      <div class="dp-actividad-grid">
+        <button class="dp-actividad-btn dp-actividad-btn--disabled" disabled>
+          <span class="dp-actividad-btn__icon">${PEDIDOS_SVG}</span>
+          <div><p class="dp-actividad-btn__titulo">Mis pedidos</p><p class="dp-actividad-btn__sub">Historial y seguimiento</p></div>
+          ${CHEVRON}
+        </button>
+        <button class="dp-actividad-btn dp-actividad-btn--disabled" disabled>
+          <span class="dp-actividad-btn__icon">${LOC_SVG}</span>
+          <div><p class="dp-actividad-btn__titulo">Mis direcciones</p><p class="dp-actividad-btn__sub">Gestiona tus direcciones</p></div>
+          ${CHEVRON}
+        </button>
+        <button class="dp-actividad-btn dp-actividad-btn--disabled" disabled>
+          <span class="dp-actividad-btn__icon">${HEART_SVG}</span>
+          <div><p class="dp-actividad-btn__titulo">Favoritos</p><p class="dp-actividad-btn__sub">Tus productos preferidos</p></div>
+          ${CHEVRON}
+        </button>
+      </div>
+
     </div>
   `;
 

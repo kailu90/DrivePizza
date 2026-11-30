@@ -4517,6 +4517,41 @@ input, textarea, select { font-family: var(--dp-font-ui); }
   vertical-align: middle;
 }
 
+/* ── Cuenta no-auth: botones CTA ────────────────────────────── */
+.dp-noauth-btns {
+  display: flex;
+  flex-direction: column;
+  gap: .8rem;
+  margin-bottom: 1.6rem;
+}
+
+/* Botones CTA dentro de la dp-puntos-card en estado no-auth */
+.dp-noauth-card-btns {
+  display: flex;
+  flex-direction: column;
+  gap: .8rem;
+  margin-top: 1.4rem;
+}
+.dp-noauth-login-link {
+  background: none;
+  border: none;
+  color: rgba(255,255,255,.85);
+  font-size: 1.3rem;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+}
+.dp-noauth-login-link u {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Quick grid bloqueado (no-auth) */
+.dp-quick-grid--locked .dp-quick-btn {
+  opacity: .45;
+  pointer-events: none;
+}
+
 /* ── Drive Puntos — Banner Home ─────────────────────────────── */
 .dp-home-promo-wrap {
   padding: 0 1.2rem;
