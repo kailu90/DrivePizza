@@ -127,12 +127,10 @@ function _renderNoSesion(wrap, cbs) {
       <div class="dp-puntos-card">
         <div class="dp-puntos-card__content">
           <div class="dp-puntos-card__eyebrow">${GIFT_SVG} Mis Drive Puntos</div>
-          <p class="dp-puntos-card__promo-desc">
-            Acumula puntos con cada pedido y canjéalos por premios, descuentos y más.
-          </p>
+          <p class="dp-puntos-card__promo-desc">Acumula puntos con cada pedido y canjéalos por premios.</p>
           <div class="dp-noauth-card-btns">
             <button class="dp-promo-banner__btn dp-promo-banner__btn--sm" id="btn-auth-registro">Registrarme</button>
-            <button class="dp-noauth-login-link" id="btn-auth-login">¿Ya tienes cuenta? <u>Inicia sesión</u></button>
+            <button class="dp-noauth-login-link" id="btn-auth-login">¿Ya tienes cuenta?<br><u>Inicia sesión</u></button>
           </div>
         </div>
       </div>

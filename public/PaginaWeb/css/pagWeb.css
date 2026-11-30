@@ -4529,14 +4529,19 @@ input, textarea, select { font-family: var(--dp-font-ui); }
 .dp-noauth-card-btns {
   display: flex;
   flex-direction: column;
-  gap: .8rem;
-  margin-top: 1.4rem;
+  gap: .5rem;
+  margin-top: .8rem;
+}
+.dp-noauth-card-btns .dp-promo-banner__btn--sm {
+  font-size: .85rem;
+  padding: .4rem 1.2rem;
+  margin-top: 0;
 }
 .dp-noauth-login-link {
   background: none;
   border: none;
   color: rgba(255,255,255,.85);
-  font-size: 1.3rem;
+  font-size: .75rem;
   cursor: pointer;
   padding: 0;
   text-align: left;
