@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Toma de Inventario - DrivePizza</title>
+    <link rel="stylesheet" href="../Estilos/styles.css">
+    <link rel="stylesheet" href="../Estilos/tomaInventario.css">
+    <link rel="shortcut icon" href="../Imagenes/logo.png" type="image/x-icon">
+</head>
+<body>
+
+<div class="pw-page-transition" id="pw-page-transition">
+    <img class="pw-page-transition-logo" src="../Imagenes/Isotipo.png" alt="Drive Pizza">
+    <span class="pw-page-transition-slogan">
+        <span class="pw-pts-left">HECHA PARA</span>
+        <span class="pw-pts-right">COMPARTIR</span>
+    </span>
+</div>
+
+<div id="header-container"></div>
+<div id="sidebar-container"></div>
+
+<main class="inf-main" id="dashboard__main">
+    <button class="toggle-btn" id="toggle-btn"><</button>
+
+    <div class="inf-toolbar">
+        <h2 class="ti-page-title">Toma de Inventario</h2>
+    </div>
+
+    <!-- ── Vista: sin toma activa ── -->
+    <div id="ti-vista-sin-toma">
+        <div class="ti-iniciar-card">
+            <div class="ti-iniciar-card__icon">&#128230;</div>
+            <h3 class="ti-iniciar-card__title">No hay toma de inventario activa</h3>
+            <p class="ti-iniciar-card__desc">
+                Al iniciar se carga el stock actual del sistema para todos los productos activos.
+                Puedes avanzar a tu ritmo — el progreso se guarda automaticamente y puedes retomar
+                en cualquier momento desde otro dia.
+            </p>
+            <button class="ap-btn ap-btn--primary ti-iniciar-card__btn" id="btn-iniciar-toma">
+                + Iniciar Nueva Toma
+            </button>
+        </div>
+
+        <div class="ti-historial" id="ti-historial-section">
+            <h3 class="ti-historial__title">Historial de Tomas</h3>
+            <div id="ti-historial-contenido">
+                <p class="inf-empty" id="ti-historial-loading">Cargando historial...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Vista: toma activa ── -->
+    <div id="ti-vista-activa" style="display:none">
+
+        <!-- Status bar -->
+        <div class="ti-status-bar">
+            <div class="ti-status-info">
+                <span id="ti-status-fecha"></span>
+                <span class="ti-status-sep">·</span>
+                <span id="ti-status-usuario"></span>
+                <span class="ti-status-sep">·</span>
+                <span id="ti-status-progreso"></span>
+            </div>
+            <div class="ti-progress-bar-wrap">
+                <div class="ti-progress-bar" id="ti-progress-bar" style="width:0%"></div>
+            </div>
+        </div>
+
+        <!-- Action bar -->
+        <div class="ti-action-bar">
+            <div class="ti-autosave-indicator" id="ti-autosave">
+                <span id="ti-autosave-text">Sin cambios</span>
+            </div>
+            <div class="ti-actions-right">
+                <button class="ap-btn ap-btn--ghost" id="btn-actualizar-stock" title="Refresca el Stock Sistema con los valores actuales de la base de datos">
+                    Actualizar Stock Sistema
+                </button>
+                <button class="ap-btn ap-btn--ghost" id="btn-cancelar-toma">Cancelar Toma</button>
+                <button class="ap-btn ap-btn--primary" id="btn-ver-resumen">Ver Resumen de Diferencias &rarr;</button>
+            </div>
+        </div>
+
+        <!-- Filtros -->
+        <div class="ti-filters">
+            <input type="search" id="ti-search" class="ap-input" placeholder="Buscar producto...">
+            <select id="ti-filter-cat" class="ap-select">
+                <option value="">Todas las categorias</option>
+            </select>
+            <label class="ti-filter-check">
+                <input type="checkbox" id="ti-only-diff"> Solo con diferencia
+            </label>
+            <label class="ti-filter-check">
+                <input type="checkbox" id="ti-only-uncounted"> Solo sin contar
+            </label>
+        </div>
+
+        <!-- Tabla -->
+        <div class="ti-table-wrap">
+            <table class="ti-table" id="ti-table">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th>Categoria</th>
+                        <th class="col-num">Unidad</th>
+                        <th class="col-num">Stock Sistema</th>
+                        <th class="col-num">Conteo Fisico</th>
+                        <th class="col-num">Diferencia</th>
+                        <th>Observacion</th>
+                    </tr>
+                </thead>
+                <tbody id="ti-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+</main>
+
+<div id="footer-container"></div>
+
+<!-- ── Modal: Resumen de diferencias ── -->
+<dialog id="modal-ti-resumen" class="ap-modal-dialog ti-modal-wide">
+    <div class="ap-modal__form">
+        <h2 class="ap-modal__title">Resumen de Diferencias</h2>
+        <div id="ti-resumen-stats"></div>
+        <div id="ti-resumen-tabla-wrap"></div>
+        <div class="ap-modal__actions">
+            <button type="button" class="ap-btn ap-btn--ghost" id="btn-resumen-seguir">Seguir contando</button>
+            <button type="button" class="ap-btn ap-btn--ghost" id="btn-cerrar-sin-aplicar">Cerrar sin aplicar ajustes</button>
+            <button type="button" class="ap-btn ap-btn--primary" id="btn-aplicar-cerrar">Aplicar Ajustes y Cerrar</button>
+        </div>
+    </div>
+</dialog>
+
+<!-- ── Modal: Detalle de toma historica ── -->
+<dialog id="modal-ti-detalle" class="ap-modal-dialog ti-modal-wide">
+    <div class="ap-modal__form">
+        <h2 class="ap-modal__title" id="modal-detalle-title">Detalle de Toma</h2>
+        <div id="ti-detalle-stats"></div>
+        <div id="ti-detalle-tabla-wrap"></div>
+        <div class="ap-modal__actions">
+            <button type="button" class="ap-btn ap-btn--ghost" id="btn-cerrar-detalle">Cerrar</button>
+        </div>
+    </div>
+</dialog>
+
+<script type="module" src="./tomaInventario.js"></script>
+</body>
+</html>

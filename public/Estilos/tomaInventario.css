@@ -1,0 +1,283 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   Toma de Inventario
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Titulo ── */
+.ti-page-title {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #222;
+}
+
+/* ── Card de inicio ── */
+.ti-iniciar-card {
+    max-width: 540px;
+    text-align: center;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 3rem 2.5rem;
+    margin-bottom: 3rem;
+}
+.ti-iniciar-card__icon  { font-size: 3.5rem; margin-bottom: 1rem; }
+.ti-iniciar-card__title { font-size: 1.5rem; font-weight: 700; color: #333; margin: 0 0 0.6rem; }
+.ti-iniciar-card__desc  {
+    font-size: 1.3rem; color: #666; margin: 0 0 2rem; line-height: 1.6;
+}
+.ti-iniciar-card__btn { font-size: 1.3rem; padding: 1rem 2.4rem; }
+
+/* ── Status bar ── */
+.ti-status-bar {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 1rem 1.4rem;
+    margin-bottom: 1.2rem;
+}
+.ti-status-info {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: 1.3rem;
+    color: #444;
+    margin-bottom: 0.8rem;
+}
+.ti-status-sep { color: #ccc; }
+
+.ti-progress-bar-wrap {
+    height: 6px;
+    background: #eee;
+    border-radius: 3px;
+    overflow: hidden;
+}
+.ti-progress-bar {
+    height: 100%;
+    background: var(--color-primario, #8B0000);
+    border-radius: 3px;
+    transition: width 0.3s ease;
+    min-width: 0;
+}
+
+/* ── Action bar ── */
+.ti-action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.2rem;
+    flex-wrap: wrap;
+}
+.ti-autosave-indicator {
+    font-size: 1.2rem;
+    color: #888;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: #f5f5f5;
+    white-space: nowrap;
+}
+.ti-autosave--ok  { color: #2e7d32 !important; background: #e8f5e9 !important; }
+.ti-autosave--err { color: #c0392b !important; background: #fdf0ef !important; }
+.ti-actions-right { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+
+/* ── Filtros ── */
+.ti-filters {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-bottom: 1.2rem;
+    flex-wrap: wrap;
+}
+.ti-filter-check {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 1.3rem;
+    color: #555;
+    cursor: pointer;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid #e0e0e0;
+    border-radius: 20px;
+    background: #fff;
+    white-space: nowrap;
+    user-select: none;
+}
+.ti-filter-check input { cursor: pointer; }
+
+/* ── Tabla principal ── */
+.ti-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+}
+.ti-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1.3rem;
+    min-width: 700px;
+}
+.ti-table thead th {
+    background: var(--color-primario, #8B0000);
+    color: #fff;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-size: 1.1rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.ti-table thead th.col-num { text-align: center; }
+.ti-table td {
+    padding: 0.5rem 0.8rem;
+    border-bottom: 1px solid #f0f0f0;
+    color: #333;
+}
+.ti-table tr:last-child td { border-bottom: none; }
+.ti-table td.col-num       { text-align: center; }
+
+/* ── Estado de fila ── */
+.ti-row--ok   { background: #f0faf4; }
+.ti-row--diff { background: #fff5f5; }
+
+/* ── Celda de diferencia ── */
+.ti-dif {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 1.2rem;
+    white-space: nowrap;
+}
+.ti-dif--pos  { background: #d4edda; color: #155724; }
+.ti-dif--neg  { background: #f8d7da; color: #721c24; }
+.ti-dif--zero { background: #e9ecef; color: #333;    }
+
+/* ── Inputs en tabla ── */
+.ti-input-fisico {
+    width: 90px;
+    padding: 5px 8px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    font-size: 1.3rem;
+    text-align: center;
+    background: #fff;
+    transition: border-color 0.15s;
+}
+.ti-input-fisico:focus {
+    outline: none;
+    border-color: var(--color-primario, #8B0000);
+    box-shadow: 0 0 0 2px rgba(139,0,0,0.1);
+}
+.ti-input-obs {
+    width: 100%;
+    min-width: 120px;
+    padding: 4px 8px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    font-size: 1.2rem;
+    color: #555;
+    background: transparent;
+}
+.ti-input-obs:focus {
+    outline: none;
+    border-color: #bbb;
+    background: #fff;
+}
+
+/* ── Columnas producto / categoria ── */
+.ti-cell-prod {
+    max-width: 220px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 500;
+}
+.ti-cell-cat { font-size: 1.15rem; color: #666; white-space: nowrap; }
+
+/* ── Historial ── */
+.ti-historial       { margin-top: 2rem; }
+.ti-historial__title {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #333;
+    margin: 0 0 1.2rem;
+}
+
+.ti-hist-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1.3rem;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    overflow: hidden;
+}
+.ti-hist-table th {
+    background: #f5f5f5;
+    padding: 0.6rem 1rem;
+    text-align: left;
+    font-size: 1.1rem;
+    color: #666;
+    font-weight: 600;
+    border-bottom: 1px solid #eee;
+    white-space: nowrap;
+}
+.ti-hist-table th.col-num { text-align: center; }
+.ti-hist-table td {
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid #f2f2f2;
+    color: #333;
+    white-space: nowrap;
+}
+.ti-hist-table td.col-num { text-align: center; }
+.ti-hist-table tr:last-child td { border-bottom: none; }
+.ti-hist-table tr:hover td      { background: #fafafa; }
+
+/* ── Badges ── */
+.ti-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.ti-badge--cerrado   { background: #d1e7dd; color: #0f5132; }
+.ti-badge--cancelado { background: #f8d7da; color: #842029; }
+
+/* ── Stats de resumen ── */
+.ti-stats-row {
+    display: flex;
+    gap: 1.2rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+}
+.ti-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 85px;
+    background: #f8f9fa;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+}
+.ti-stat__val        { font-size: 2.4rem; font-weight: 700; color: #333; line-height: 1; }
+.ti-stat__val--ok    { color: #2e7d32; }
+.ti-stat__val--warn  { color: #795548; }
+.ti-stat__val--err   { color: #c0392b; }
+.ti-stat__label      { font-size: 1.1rem; color: #666; margin-top: 0.3rem; }
+
+/* ── Modal ancho ── */
+.ti-modal-wide { max-width: 820px !important; width: 90vw; }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+    .ti-action-bar  { flex-direction: column; align-items: stretch; }
+    .ti-actions-right { flex-direction: column; }
+    .ti-filters     { flex-direction: column; align-items: stretch; }
+    .ti-iniciar-card { padding: 2rem 1.5rem; }
+    .ti-stats-row   { gap: 0.8rem; }
+    .ti-stat        { min-width: 68px; padding: 0.7rem 0.8rem; }
+    .ti-stat__val   { font-size: 1.8rem; }
+    .ti-status-info { font-size: 1.2rem; }
+}

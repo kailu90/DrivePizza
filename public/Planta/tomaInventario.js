@@ -1,0 +1,687 @@
+import { supabase } from '../Api/supabaseConfig.js';
+import { getProductos, invalidarProductos } from '../DrivePizza/Shared/productosService.js';
+import { ejecutarAjusteStock } from './inventoryService.js';
+import { verificarAccesoPlanta } from '../Auth/plantaAuth.js';
+import { CargarHeader, CargarSidebar, CargarFooter, capitalizarSede } from '../DrivePizza/Shared/components.js';
+
+CargarSidebar();
+
+const ROLES_TOMA = ['admin', 'planta-admin'];
+
+// ── Estado global ─────────────────────────────────────────────────────────────
+let usuarioActual = '';
+let tomaActual    = null;   // registro completo de inventarios donde estado='en_progreso'
+let categoriasMap = {};     // String(idCategory) → nombre categoria
+let _pendienteSave = false;
+
+// ── DOM refs ──────────────────────────────────────────────────────────────────
+const vistaSinToma  = document.getElementById('ti-vista-sin-toma');
+const vistaActiva   = document.getElementById('ti-vista-activa');
+const tbody         = document.getElementById('ti-tbody');
+const tiSearch      = document.getElementById('ti-search');
+const tiFilterCat   = document.getElementById('ti-filter-cat');
+const tiOnlyDiff    = document.getElementById('ti-only-diff');
+const tiOnlyUncount = document.getElementById('ti-only-uncounted');
+const autosaveText  = document.getElementById('ti-autosave-text');
+
+// ── Auth ──────────────────────────────────────────────────────────────────────
+verificarAccesoPlanta(async ({ username, sede, rol }) => {
+    usuarioActual = username;
+    CargarHeader(capitalizarSede(sede));
+    CargarFooter();
+
+    if (!ROLES_TOMA.includes(rol)) {
+        vistaSinToma.innerHTML = `
+            <div class="ti-iniciar-card">
+                <p style="font-size:1.4rem;color:#721c24">
+                    No tienes permiso para acceder a esta seccion.
+                </p>
+            </div>`;
+        return;
+    }
+
+    await init();
+});
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function formatFecha(iso) {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleString('es-CO', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit',
+    });
+}
+
+function debounce(fn, ms) {
+    let t;
+    return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+
+function redondear(n) {
+    return Math.round(n * 1000) / 1000;
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+async function init() {
+    const { data: activa, error } = await supabase
+        .from('inventarios')
+        .select('*')
+        .eq('estado', 'en_progreso')
+        .maybeSingle();
+
+    if (error) {
+        console.error('Error buscando toma activa:', error);
+        return;
+    }
+
+    if (activa) {
+        tomaActual = activa;
+        await mostrarVistaActiva();
+    } else {
+        mostrarVistaSinToma();
+        cargarHistorial();
+    }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  VISTA: SIN TOMA ACTIVA
+// ══════════════════════════════════════════════════════════════════════════════
+
+function mostrarVistaSinToma() {
+    vistaSinToma.style.display = '';
+    vistaActiva.style.display  = 'none';
+}
+
+document.getElementById('btn-iniciar-toma').addEventListener('click', iniciarToma);
+
+async function iniciarToma() {
+    const btn = document.getElementById('btn-iniciar-toma');
+    btn.disabled    = true;
+    btn.textContent = 'Preparando...';
+
+    try {
+        // 1. Cargar categorias y productos frescos en paralelo
+        const [{ data: rawCats, error: errCat }, productos] = await Promise.all([
+            supabase.from('categorias').select('id_category, name'),
+            getProductos(true),
+        ]);
+        if (errCat) throw errCat;
+
+        rawCats.forEach(c => { categoriasMap[String(c.id_category)] = c.name; });
+
+        // 2. Construir snapshot ordenado por categoria → nombre
+        const snap = productos
+            .filter(p => p.active !== false)
+            .sort((a, b) => {
+                const catA = (categoriasMap[String(a.idCategory)] || '').localeCompare(
+                              categoriasMap[String(b.idCategory)] || '', 'es');
+                return catA !== 0 ? catA : (a.name || '').localeCompare(b.name || '', 'es');
+            })
+            .map(p => ({
+                productoId:     p.id,
+                productoNombre: p.name,
+                categoria:      categoriasMap[String(p.idCategory)] || '—',
+                unidad:         p.measurementUnit || '',
+                stockSistema:   p.stock ?? 0,
+                stockFisico:    null,
+                diferencia:     null,
+                observacion:    '',
+            }));
+
+        // 3. Crear registro en Supabase
+        const { data: nueva, error: errIns } = await supabase
+            .from('inventarios')
+            .insert({ usuario: usuarioActual, estado: 'en_progreso', productos: snap })
+            .select('*')
+            .single();
+        if (errIns) throw errIns;
+
+        tomaActual = nueva;
+        await mostrarVistaActiva();
+
+    } catch (e) {
+        console.error('Error iniciando toma:', e);
+        alert('Error al iniciar la toma: ' + e.message);
+        btn.disabled    = false;
+        btn.textContent = '+ Iniciar Nueva Toma';
+    }
+}
+
+// ── Historial ─────────────────────────────────────────────────────────────────
+async function cargarHistorial() {
+    const contenido = document.getElementById('ti-historial-contenido');
+
+    const { data, error } = await supabase
+        .from('inventarios')
+        .select('id, fecha_inicio, fecha_cierre, usuario, estado, resumen')
+        .neq('estado', 'en_progreso')
+        .order('fecha_inicio', { ascending: false })
+        .limit(30);
+
+    if (error || !data?.length) {
+        contenido.innerHTML = '<p class="inf-empty" style="padding:2rem 0;font-size:1.3rem">No hay tomas registradas aun.</p>';
+        return;
+    }
+
+    contenido.innerHTML = `
+        <div style="overflow-x:auto">
+            <table class="ti-hist-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Fecha Inicio</th>
+                        <th>Fecha Cierre</th>
+                        <th>Usuario</th>
+                        <th>Estado</th>
+                        <th class="col-num">Productos</th>
+                        <th class="col-num">Contados</th>
+                        <th class="col-num">Sin contar</th>
+                        <th class="col-num">Con diferencia</th>
+                        <th>Ajustes</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${data.map(t => {
+                        const r = t.resumen || {};
+                        const estadoBadge = t.estado === 'cerrado'
+                            ? '<span class="ti-badge ti-badge--cerrado">Cerrado</span>'
+                            : '<span class="ti-badge ti-badge--cancelado">Cancelado</span>';
+                        const ajBadge = r.ajustesAplicados
+                            ? '<span class="ti-badge ti-badge--cerrado">Aplicados</span>'
+                            : (t.estado === 'cerrado' ? '<span class="ti-badge" style="background:#f8f9fa;color:#666">No aplicados</span>' : '—');
+                        return `<tr>
+                            <td>${t.id}</td>
+                            <td>${formatFecha(t.fecha_inicio)}</td>
+                            <td>${formatFecha(t.fecha_cierre)}</td>
+                            <td>${t.usuario}</td>
+                            <td>${estadoBadge}</td>
+                            <td class="col-num">${r.totalProductos ?? '—'}</td>
+                            <td class="col-num">${r.contados ?? '—'}</td>
+                            <td class="col-num">${r.sinContar ?? '—'}</td>
+                            <td class="col-num">${r.conDiferencia ?? '—'}</td>
+                            <td>${ajBadge}</td>
+                            <td>
+                                <button class="ap-btn ap-btn--ghost ti-btn-detalle"
+                                        data-id="${t.id}"
+                                        style="font-size:12px;padding:4px 10px">
+                                    Ver detalle
+                                </button>
+                            </td>
+                        </tr>`;
+                    }).join('')}
+                </tbody>
+            </table>
+        </div>`;
+
+    contenido.addEventListener('click', async (e) => {
+        const btn = e.target.closest('.ti-btn-detalle');
+        if (!btn) return;
+        await abrirDetalle(Number(btn.dataset.id));
+    });
+}
+
+async function abrirDetalle(id) {
+    const { data, error } = await supabase
+        .from('inventarios')
+        .select('id, fecha_inicio, fecha_cierre, usuario, estado, productos, resumen')
+        .eq('id', id)
+        .single();
+    if (error || !data) return;
+
+    const r = data.resumen || {};
+    document.getElementById('modal-detalle-title').textContent =
+        `Toma #${data.id} — ${formatFecha(data.fecha_inicio)}`;
+    document.getElementById('ti-detalle-stats').innerHTML =
+        renderResumenStats(r, data.productos);
+    document.getElementById('ti-detalle-tabla-wrap').innerHTML =
+        renderTablaResumen(data.productos, true);
+
+    document.getElementById('modal-ti-detalle').showModal();
+}
+
+document.getElementById('btn-cerrar-detalle').addEventListener('click', () => {
+    document.getElementById('modal-ti-detalle').close();
+});
+document.getElementById('modal-ti-detalle').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('modal-ti-detalle'))
+        document.getElementById('modal-ti-detalle').close();
+});
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  VISTA: TOMA ACTIVA
+// ══════════════════════════════════════════════════════════════════════════════
+
+async function mostrarVistaActiva() {
+    // Categorias pueden no estar cargadas si venimos de un reload con toma existente
+    if (!Object.keys(categoriasMap).length) {
+        const { data: rawCats } = await supabase.from('categorias').select('id_category, name');
+        (rawCats || []).forEach(c => { categoriasMap[String(c.id_category)] = c.name; });
+    }
+
+    vistaSinToma.style.display = 'none';
+    vistaActiva.style.display  = '';
+
+    document.getElementById('ti-status-fecha').textContent =
+        `Iniciada: ${formatFecha(tomaActual.fecha_inicio)}`;
+    document.getElementById('ti-status-usuario').textContent =
+        `Usuario: ${tomaActual.usuario}`;
+
+    // Poblar filtro de categorias
+    const cats = [...new Set(tomaActual.productos.map(p => p.categoria))].sort();
+    tiFilterCat.innerHTML =
+        '<option value="">Todas las categorias</option>' +
+        cats.map(c => `<option value="${c}">${c}</option>`).join('');
+
+    renderTabla();
+    actualizarProgreso();
+}
+
+// ── Render tabla ──────────────────────────────────────────────────────────────
+function renderTabla() {
+    const term      = tiSearch.value.trim().toLowerCase();
+    const catFilt   = tiFilterCat.value;
+    const onlyDiff  = tiOnlyDiff.checked;
+    const onlyUnc   = tiOnlyUncount.checked;
+
+    let items = tomaActual.productos;
+    if (term)     items = items.filter(p => p.productoNombre.toLowerCase().includes(term));
+    if (catFilt)  items = items.filter(p => p.categoria === catFilt);
+    if (onlyDiff) items = items.filter(p => p.stockFisico !== null && p.diferencia !== 0);
+    if (onlyUnc)  items = items.filter(p => p.stockFisico === null);
+
+    if (!items.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="inf-empty" style="padding:3rem">Sin productos que coincidan.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = items.map(p => {
+        // Buscar indice real en el array maestro (por referencia)
+        const idx = tomaActual.productos.indexOf(p);
+        const contado  = p.stockFisico !== null;
+        const tieneDif = contado && p.diferencia !== 0;
+        const rowCls   = !contado ? '' : (tieneDif ? 'ti-row--diff' : 'ti-row--ok');
+
+        let difHtml = '<td class="col-num ti-dif-cell">—</td>';
+        if (contado) {
+            const d   = p.diferencia;
+            const cls = d > 0 ? 'ti-dif--pos' : (d < 0 ? 'ti-dif--neg' : 'ti-dif--zero');
+            const sig = d > 0 ? '+' : '';
+            difHtml = `<td class="col-num ti-dif-cell"><span class="ti-dif ${cls}">${sig}${d}</span></td>`;
+        }
+
+        return `<tr class="ti-row ${rowCls}" data-idx="${idx}">
+            <td class="ti-cell-prod" title="${p.productoNombre}">${p.productoNombre}</td>
+            <td class="ti-cell-cat">${p.categoria}</td>
+            <td class="col-num">${p.unidad}</td>
+            <td class="col-num">${p.stockSistema}</td>
+            <td class="col-num">
+                <input type="number" class="ti-input-fisico"
+                       min="0" step="any" data-idx="${idx}"
+                       value="${p.stockFisico !== null ? p.stockFisico : ''}"
+                       placeholder="—">
+            </td>
+            ${difHtml}
+            <td>
+                <input type="text" class="ti-input-obs" data-idx="${idx}"
+                       value="${p.observacion || ''}" placeholder="Observacion...">
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+// ── Listeners de inputs en tabla ──────────────────────────────────────────────
+tbody.addEventListener('input', (e) => {
+    const target = e.target;
+    const idx    = parseInt(target.dataset.idx);
+    if (isNaN(idx)) return;
+
+    const prod = tomaActual.productos[idx];
+
+    if (target.classList.contains('ti-input-fisico')) {
+        const val = target.value.trim();
+        if (val === '') {
+            prod.stockFisico = null;
+            prod.diferencia  = null;
+        } else {
+            const num = parseFloat(val);
+            prod.stockFisico = isNaN(num) ? null : num;
+            prod.diferencia  = prod.stockFisico !== null
+                ? redondear(prod.stockFisico - prod.stockSistema)
+                : null;
+        }
+        actualizarFilaDif(target.closest('tr'), prod);
+        actualizarProgreso();
+        scheduleSave();
+    }
+
+    if (target.classList.contains('ti-input-obs')) {
+        prod.observacion = target.value;
+        scheduleSave();
+    }
+});
+
+function actualizarFilaDif(row, prod) {
+    const contado  = prod.stockFisico !== null;
+    const tieneDif = contado && prod.diferencia !== 0;
+    row.className = `ti-row ${!contado ? '' : (tieneDif ? 'ti-row--diff' : 'ti-row--ok')}`;
+
+    const cell = row.querySelector('.ti-dif-cell');
+    if (!cell) return;
+    if (!contado) {
+        cell.textContent = '—';
+        return;
+    }
+    const d   = prod.diferencia;
+    const cls = d > 0 ? 'ti-dif--pos' : (d < 0 ? 'ti-dif--neg' : 'ti-dif--zero');
+    const sig = d > 0 ? '+' : '';
+    cell.innerHTML = `<span class="ti-dif ${cls}">${sig}${d}</span>`;
+}
+
+// ── Progreso ──────────────────────────────────────────────────────────────────
+function actualizarProgreso() {
+    const total    = tomaActual.productos.length;
+    const contados = tomaActual.productos.filter(p => p.stockFisico !== null).length;
+    const pct      = total ? Math.round((contados / total) * 100) : 0;
+    document.getElementById('ti-status-progreso').textContent =
+        `${contados} / ${total} productos contados`;
+    document.getElementById('ti-progress-bar').style.width = pct + '%';
+}
+
+// ── Filtros ───────────────────────────────────────────────────────────────────
+tiSearch.addEventListener('input', renderTabla);
+tiFilterCat.addEventListener('change', renderTabla);
+tiOnlyDiff.addEventListener('change', renderTabla);
+tiOnlyUncount.addEventListener('change', renderTabla);
+
+// ── Auto-save ─────────────────────────────────────────────────────────────────
+const debouncedSave = debounce(guardarProgreso, 2000);
+
+function scheduleSave() {
+    _pendienteSave = true;
+    autosaveText.textContent = 'Sin guardar...';
+    autosaveText.className   = '';
+    debouncedSave();
+}
+
+async function guardarProgreso() {
+    if (!tomaActual || !_pendienteSave) return;
+    autosaveText.textContent = 'Guardando...';
+    try {
+        const { error } = await supabase
+            .from('inventarios')
+            .update({ productos: tomaActual.productos })
+            .eq('id', tomaActual.id);
+        if (error) throw error;
+        _pendienteSave = false;
+        const hora = new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+        autosaveText.textContent = `Guardado ${hora}`;
+        autosaveText.className   = 'ti-autosave--ok';
+    } catch (e) {
+        console.error('Error guardando progreso:', e);
+        autosaveText.textContent = 'Error al guardar';
+        autosaveText.className   = 'ti-autosave--err';
+    }
+}
+
+// Forzar guardado antes de cerrar pestaña si hay cambios pendientes
+window.addEventListener('beforeunload', (e) => {
+    if (_pendienteSave) {
+        guardarProgreso();
+        e.preventDefault();
+        e.returnValue = '';
+    }
+});
+
+// ── Actualizar Stock Sistema ──────────────────────────────────────────────────
+document.getElementById('btn-actualizar-stock').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-actualizar-stock');
+    btn.disabled    = true;
+    btn.textContent = 'Actualizando...';
+
+    try {
+        const ids = tomaActual.productos.map(p => p.productoId);
+        const { data, error } = await supabase
+            .from('productos')
+            .select('id, stock')
+            .in('id', ids);
+        if (error) throw error;
+
+        const mapaStock = {};
+        data.forEach(p => { mapaStock[p.id] = p.stock ?? 0; });
+
+        tomaActual.productos.forEach(p => {
+            const nuevo = mapaStock[p.productoId];
+            if (nuevo === undefined) return;
+            p.stockSistema = nuevo;
+            if (p.stockFisico !== null) {
+                p.diferencia = redondear(p.stockFisico - nuevo);
+            }
+        });
+
+        renderTabla();
+        scheduleSave();
+        btn.textContent = 'Stock actualizado';
+    } catch (e) {
+        console.error('Error actualizando stock:', e);
+        alert('Error al actualizar: ' + e.message);
+        btn.textContent = 'Actualizar Stock Sistema';
+    } finally {
+        btn.disabled = false;
+        setTimeout(() => { btn.textContent = 'Actualizar Stock Sistema'; }, 3000);
+    }
+});
+
+// ── Cancelar toma ─────────────────────────────────────────────────────────────
+document.getElementById('btn-cancelar-toma').addEventListener('click', async () => {
+    if (!confirm('Seguro que deseas cancelar esta toma? Se perdera el progreso actual.')) return;
+
+    const { error } = await supabase
+        .from('inventarios')
+        .update({ estado: 'cancelado', fecha_cierre: new Date().toISOString() })
+        .eq('id', tomaActual.id);
+
+    if (error) { alert('Error al cancelar: ' + error.message); return; }
+
+    tomaActual = null;
+    _pendienteSave = false;
+    mostrarVistaSinToma();
+    cargarHistorial();
+});
+
+// ── Abrir modal de resumen ────────────────────────────────────────────────────
+document.getElementById('btn-ver-resumen').addEventListener('click', () => {
+    const r = calcularResumen();
+    document.getElementById('ti-resumen-stats').innerHTML =
+        renderResumenStats(r, null);
+    document.getElementById('ti-resumen-tabla-wrap').innerHTML =
+        renderTablaResumen(tomaActual.productos, false);
+    document.getElementById('modal-ti-resumen').showModal();
+});
+
+document.getElementById('btn-resumen-seguir').addEventListener('click', () => {
+    document.getElementById('modal-ti-resumen').close();
+});
+document.getElementById('modal-ti-resumen').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('modal-ti-resumen'))
+        document.getElementById('modal-ti-resumen').close();
+});
+
+// ── Cerrar sin aplicar ────────────────────────────────────────────────────────
+document.getElementById('btn-cerrar-sin-aplicar').addEventListener('click', async () => {
+    if (!confirm('Cerrar la toma sin aplicar los ajustes de stock?')) return;
+    await cerrarToma(false);
+});
+
+// ── Aplicar y cerrar ──────────────────────────────────────────────────────────
+document.getElementById('btn-aplicar-cerrar').addEventListener('click', async () => {
+    const conDif = tomaActual.productos.filter(
+        p => p.stockFisico !== null && p.diferencia !== 0
+    );
+    if (!conDif.length) {
+        if (!confirm('No hay diferencias que aplicar. Cerrar la toma igualmente?')) return;
+        await cerrarToma(false);
+        return;
+    }
+    if (!confirm(`Se aplicaran ${conDif.length} ajuste(s) de stock. Confirmar?`)) return;
+    await cerrarToma(true);
+});
+
+// ── Helpers de resumen ────────────────────────────────────────────────────────
+function calcularResumen() {
+    const prods = tomaActual.productos;
+    const contados = prods.filter(p => p.stockFisico !== null).length;
+    return {
+        totalProductos: prods.length,
+        contados,
+        sinContar:      prods.length - contados,
+        conDiferencia:  prods.filter(p => p.stockFisico !== null && p.diferencia !== 0).length,
+        sinDiferencia:  prods.filter(p => p.stockFisico !== null && p.diferencia === 0).length,
+    };
+}
+
+function renderResumenStats(r, productos) {
+    // Acepta resumen pre-calculado o calcula desde el array de productos
+    const total    = r?.totalProductos ?? productos?.length ?? 0;
+    const contados = r?.contados       ?? productos?.filter(p => p.stockFisico !== null).length ?? 0;
+    const sinC     = r?.sinContar      ?? (total - contados);
+    const conDif   = r?.conDiferencia  ?? productos?.filter(p => p.stockFisico !== null && p.diferencia !== 0).length ?? 0;
+
+    return `<div class="ti-stats-row">
+        <div class="ti-stat">
+            <span class="ti-stat__val">${total}</span>
+            <span class="ti-stat__label">Total</span>
+        </div>
+        <div class="ti-stat">
+            <span class="ti-stat__val ti-stat__val--ok">${contados}</span>
+            <span class="ti-stat__label">Contados</span>
+        </div>
+        <div class="ti-stat">
+            <span class="ti-stat__val ti-stat__val--warn">${sinC}</span>
+            <span class="ti-stat__label">Sin contar</span>
+        </div>
+        <div class="ti-stat">
+            <span class="ti-stat__val ti-stat__val--err">${conDif}</span>
+            <span class="ti-stat__label">Con diferencia</span>
+        </div>
+    </div>`;
+}
+
+function renderTablaResumen(productos, mostrarTodos) {
+    // mostrarTodos=true: todos los contados (historial)
+    // mostrarTodos=false: solo los que tienen diferencia (resumen antes de cerrar)
+    const items = mostrarTodos
+        ? productos.filter(p => p.stockFisico !== null)
+        : productos.filter(p => p.stockFisico !== null && p.diferencia !== 0);
+
+    if (!items.length) {
+        return `<p class="inf-empty" style="padding:2rem 0">
+            ${mostrarTodos ? 'No se contaron productos.' : 'No hay diferencias. Todo cuadra!'}
+        </p>`;
+    }
+
+    const filas = items.map(p => {
+        const d   = p.diferencia ?? 0;
+        const cls = d > 0 ? 'ti-dif--pos' : (d < 0 ? 'ti-dif--neg' : 'ti-dif--zero');
+        const sig = d > 0 ? '+' : '';
+        return `<tr>
+            <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2">${p.productoNombre}</td>
+            <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;color:#666">${p.categoria}</td>
+            <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;text-align:center">${p.unidad}</td>
+            <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;text-align:center">${p.stockSistema}</td>
+            <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;text-align:center;font-weight:600">${p.stockFisico}</td>
+            <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;text-align:center">
+                <span class="ti-dif ${cls}" style="font-size:1.3rem">${sig}${d}</span>
+            </td>
+            <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;font-size:1.2rem;color:#666">${p.observacion || ''}</td>
+        </tr>`;
+    }).join('');
+
+    return `<div style="overflow-x:auto;margin-top:1.2rem;max-height:420px;overflow-y:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:1.3rem;min-width:620px">
+            <thead>
+                <tr style="background:#f5f5f5;position:sticky;top:0">
+                    <th style="padding:8px 10px;text-align:left;border-bottom:2px solid #ddd;white-space:nowrap">Producto</th>
+                    <th style="padding:8px 10px;text-align:left;border-bottom:2px solid #ddd">Categoria</th>
+                    <th style="padding:8px 10px;text-align:center;border-bottom:2px solid #ddd">Unidad</th>
+                    <th style="padding:8px 10px;text-align:center;border-bottom:2px solid #ddd;white-space:nowrap">Stock Sistema</th>
+                    <th style="padding:8px 10px;text-align:center;border-bottom:2px solid #ddd;white-space:nowrap">Conteo Fisico</th>
+                    <th style="padding:8px 10px;text-align:center;border-bottom:2px solid #ddd">Diferencia</th>
+                    <th style="padding:8px 10px;text-align:left;border-bottom:2px solid #ddd">Observacion</th>
+                </tr>
+            </thead>
+            <tbody>${filas}</tbody>
+        </table>
+    </div>`;
+}
+
+// ── Cerrar toma ───────────────────────────────────────────────────────────────
+async function cerrarToma(aplicarAjustes) {
+    const btnAplicar = document.getElementById('btn-aplicar-cerrar');
+    const btnSin     = document.getElementById('btn-cerrar-sin-aplicar');
+    const btn        = aplicarAjustes ? btnAplicar : btnSin;
+    btn.disabled    = true;
+    btn.textContent = 'Procesando...';
+
+    try {
+        // 1. Aplicar ajustes de stock producto por producto
+        if (aplicarAjustes) {
+            const conDif = tomaActual.productos.filter(
+                p => p.stockFisico !== null && p.diferencia !== 0
+            );
+            for (const p of conDif) {
+                await ejecutarAjusteStock({
+                    productId:  p.productoId,
+                    name:       p.productoNombre,
+                    stockNuevo: p.stockFisico,
+                    motivo:     `Toma de Inventario #${tomaActual.id}`,
+                    notas:      p.observacion || '',
+                    usuario:    usuarioActual,
+                });
+            }
+            invalidarProductos();
+        }
+
+        // 2. Calcular y guardar resumen final
+        const prods = tomaActual.productos;
+        const contados = prods.filter(p => p.stockFisico !== null).length;
+        const resumen = {
+            totalProductos:   prods.length,
+            contados,
+            sinContar:        prods.length - contados,
+            conDiferencia:    prods.filter(p => p.stockFisico !== null && p.diferencia !== 0).length,
+            sinDiferencia:    prods.filter(p => p.stockFisico !== null && p.diferencia === 0).length,
+            ajustesAplicados: aplicarAjustes,
+        };
+
+        // 3. Marcar como cerrado
+        const { error } = await supabase
+            .from('inventarios')
+            .update({
+                estado:       'cerrado',
+                fecha_cierre: new Date().toISOString(),
+                productos:    prods,
+                resumen,
+            })
+            .eq('id', tomaActual.id);
+        if (error) throw error;
+
+        document.getElementById('modal-ti-resumen').close();
+        tomaActual     = null;
+        _pendienteSave = false;
+
+        mostrarVistaSinToma();
+        cargarHistorial();
+
+        const msg = aplicarAjustes
+            ? `Toma cerrada. ${resumen.conDiferencia} ajuste(s) aplicados al stock.`
+            : 'Toma cerrada sin aplicar ajustes.';
+        alert(msg);
+
+    } catch (e) {
+        console.error('Error cerrando toma:', e);
+        alert('Error al cerrar la toma: ' + e.message);
+        btn.disabled    = false;
+        btn.textContent = aplicarAjustes ? 'Aplicar Ajustes y Cerrar' : 'Cerrar sin aplicar ajustes';
+    }
+}
