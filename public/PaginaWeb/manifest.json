@@ -1,0 +1,27 @@
+{
+  "name": "Drive Pizza",
+  "short_name": "Drive Pizza",
+  "description": "Pide tu Drive Pizza — domicilio y para recoger",
+  "start_url": "/PaginaWeb/menu.html",
+  "scope": "/PaginaWeb/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#314B27",
+  "background_color": "#F4ECDF",
+  "lang": "es-CO",
+  "categories": ["food", "shopping"],
+  "icons": [
+    {
+      "src": "/Imagenes/Isotipo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/Imagenes/Isotipo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

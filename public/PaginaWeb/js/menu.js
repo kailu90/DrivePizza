@@ -110,6 +110,9 @@ function switchView(toView) {
   t.addEventListener('animationend', onCoverEnd);
 }
 
+// Exponer para que el SW pueda navegar al abrir una notificación
+window.__dpSwitchView = switchView;
+
 // Conectar listeners comunes
 initHeader();
 const SHEET_TRANSITION_MS = 280; // coincide con --dp-transition (0.28s)
