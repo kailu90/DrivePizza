@@ -697,10 +697,53 @@ function abrirModalHorarios(sede) {
   }
 }
 
+// ── DRIVE PUNTOS BANNER ───────────────────────────────────────
+async function _renderDrivePuntosBanner(onIrACuenta) {
+  const wrap = document.getElementById('dp-home-promo-wrap');
+  if (!wrap) return;
+
+  const { getSession, getCliente } = await import('./auth.js');
+  const sesion = await getSession();
+
+  if (!sesion) {
+    wrap.innerHTML = `
+      <div class="dp-promo-banner">
+        <div class="dp-promo-banner__content">
+          <div class="dp-promo-banner__eyebrow">⭐ Drive Puntos</div>
+          <h2 class="dp-promo-banner__title">¡Tus compras ahora tienen premio!</h2>
+          <p class="dp-promo-banner__sub">Regístrate, acumula puntos con tus pedidos y conviértelos en deliciosos premios.</p>
+          <button class="dp-promo-banner__btn" id="dp-btn-registrar">Registrarme</button>
+          <p class="dp-promo-banner__login">¿Ya tienes cuenta? <a id="dp-btn-login">Inicia sesión</a></p>
+        </div>
+      </div>`;
+    wrap.querySelector('#dp-btn-registrar')?.addEventListener('click', onIrACuenta);
+    wrap.querySelector('#dp-btn-login')?.addEventListener('click', onIrACuenta);
+  } else {
+    const cliente = await getCliente();
+    const pts   = (cliente?.puntos_saldo ?? 0).toLocaleString('es-CO');
+    const nivel = cliente?.nivel ?? 'bronce';
+    wrap.innerHTML = `
+      <div class="dp-puntos-card dp-puntos-card--home">
+        <div class="dp-puntos-card__content">
+          <div class="dp-puntos-card__eyebrow">⭐ <span>Drive Puntos</span></div>
+          <div class="dp-puntos-card__saldo">${pts} <span class="dp-puntos-card__unit">pts</span></div>
+          <div class="dp-puntos-card__nivel-row">
+            <span class="dp-puntos-card__nivel dp-nivel--${nivel}">${nivel}</span>
+          </div>
+          <button class="dp-promo-banner__btn dp-promo-banner__btn--sm" id="dp-btn-beneficios">Ver mis beneficios →</button>
+        </div>
+      </div>`;
+    wrap.querySelector('#dp-btn-beneficios')?.addEventListener('click', onIrACuenta);
+  }
+}
+
 // ── INIT ─────────────────────────────────────────────────────
-export async function initHomeView({ onSedeSelected } = {}) {
+export async function initHomeView({ onSedeSelected, onIrACuenta } = {}) {
   console.log('HOME NUEVO v2 — initHomeView ejecutado');
   _onSedeSelected = onSedeSelected;
+
+  // Banner Drive Puntos — siempre refrescar (auth puede haber cambiado)
+  if (onIrACuenta) _renderDrivePuntosBanner(onIrACuenta);
 
   if (!initialized) {
     initialized = true;

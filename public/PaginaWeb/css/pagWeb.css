@@ -4517,6 +4517,92 @@ input, textarea, select { font-family: var(--dp-font-ui); }
   vertical-align: middle;
 }
 
+/* ── Drive Puntos — Banner Home ─────────────────────────────── */
+.dp-home-promo-wrap {
+  padding: 0 1.2rem;
+  margin-bottom: 1.2rem;
+}
+
+/* Estado no autenticado — banner promo */
+.dp-promo-banner {
+  position: relative;
+  background-color: #2a5c2e;
+  background-image: url('../../Imagenes/banner-pizza-majestuosa-verde.webp');
+  background-position: center right;
+  background-size: cover;
+  background-repeat: no-repeat;
+  border-radius: 20px;
+  overflow: hidden;
+  min-height: 170px;
+}
+.dp-promo-banner__content {
+  padding: 1.6rem 1.4rem;
+  padding-right: 46%;
+}
+.dp-promo-banner__eyebrow {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: rgba(255,255,255,.85);
+  margin-bottom: .5rem;
+  letter-spacing: .3px;
+}
+.dp-promo-banner__title {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.2;
+  margin: 0 0 .6rem;
+}
+.dp-promo-banner__sub {
+  font-size: 1.2rem;
+  color: rgba(255,255,255,.8);
+  line-height: 1.4;
+  margin: 0 0 1rem;
+}
+.dp-promo-banner__btn {
+  display: inline-block;
+  background: #e8600a;
+  color: #fff;
+  font-size: 1.35rem;
+  font-weight: 700;
+  border: none;
+  border-radius: 50px;
+  padding: .7rem 1.6rem;
+  cursor: pointer;
+  transition: background .15s;
+  font-family: inherit;
+}
+.dp-promo-banner__btn:hover  { background: #c94f07; }
+.dp-promo-banner__btn--sm    { padding: .55rem 1.3rem; font-size: 1.25rem; margin-top: .8rem; }
+.dp-promo-banner__login {
+  margin: .7rem 0 0;
+  font-size: 1.15rem;
+  color: rgba(255,255,255,.75);
+}
+.dp-promo-banner__login a {
+  color: #fff;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Estado autenticado — card puntos en home */
+.dp-puntos-card--home .dp-puntos-card__nivel-row {
+  margin: .3rem 0 0;
+}
+.dp-puntos-card__nivel {
+  display: inline-block;
+  padding: .2rem .8rem;
+  border-radius: 20px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.dp-nivel--bronce  { background: rgba(255,255,255,.18); color: #ffe8c0; }
+.dp-nivel--plata   { background: rgba(255,255,255,.18); color: #e8f0ff; }
+.dp-nivel--oro     { background: rgba(255,255,255,.18); color: #ffd84d; }
+.dp-nivel--platino { background: rgba(255,255,255,.18); color: #e0cfff; }
+
 /* ── Drive Puntos Card ───────────────────────────────────────── */
 .dp-puntos-card {
   position: relative;

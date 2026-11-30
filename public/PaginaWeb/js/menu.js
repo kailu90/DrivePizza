@@ -52,7 +52,7 @@ function switchView(toView) {
 
     if (toHome) {
       window.scrollTo(0, 0);
-      await initHomeView({ onSedeSelected: () => switchView('menu') });
+      await initHomeView({ onSedeSelected: () => switchView('menu'), onIrACuenta: () => switchView('cuenta') });
     } else if (toMenu) {
       window.scrollTo(0, menuScrollY);
       if (_pendingCatScroll) {
