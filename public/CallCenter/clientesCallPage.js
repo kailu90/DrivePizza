@@ -312,12 +312,62 @@ async function abrirModal(clienteBasico) {
         window.location.href = `./historialPedidos.html?telefono=${encodeURIComponent(data.telefono)}`;
     };
 
+    // Drive Puntos
+    _cargarPuntosModal(data.id, data.puntos_saldo, data.nivel);
+
     document.getElementById('modal-cliente-detalle').style.display = 'flex';
 }
 
 function cerrarModal() {
     document.getElementById('modal-cliente-detalle').style.display = 'none';
     clienteActual = null;
+}
+
+// ── DRIVE PUNTOS (sección en modal) ───────────────────────────────────────────
+function _renderNivelBadge(nivel) {
+    const badge = document.getElementById('cli-nivel-badge');
+    if (!nivel) { badge.style.display = 'none'; return; }
+    badge.textContent = nivel;
+    badge.className   = `cli-nivel-badge cli-nivel-badge--${nivel}`;
+    badge.style.display = '';
+}
+
+async function _cargarPuntosModal(clienteId, puntosSaldo, nivel) {
+    // Saldo y nivel (vienen del select * de clientes)
+    document.getElementById('cli-puntos-num').textContent =
+        puntosSaldo != null ? Number(puntosSaldo).toLocaleString('es-CO') : '0';
+    _renderNivelBadge(nivel || 'bronce');
+
+    // Últimos movimientos
+    const listEl = document.getElementById('cli-movimientos-list');
+    listEl.innerHTML = '<p class="cli-puntos-empty">Cargando...</p>';
+
+    const { data, error } = await supabase
+        .from('fid_movimientos')
+        .select('tipo, puntos, descripcion, created_at')
+        .eq('cliente_id', clienteId)
+        .order('created_at', { ascending: false })
+        .limit(6);
+
+    if (error || !data?.length) {
+        listEl.innerHTML = '<p class="cli-puntos-empty">Sin movimientos de puntos</p>';
+        return;
+    }
+
+    listEl.innerHTML = data.map(m => {
+        const pos    = m.puntos > 0;
+        const signo  = pos ? '+' : '';
+        const fecha  = new Intl.DateTimeFormat('es-CO', { day: '2-digit', month: '2-digit', year: '2-digit' })
+                           .format(new Date(m.created_at));
+        return `
+            <div class="cli-mov-item">
+                <span class="cli-mov-desc">${m.descripcion || m.tipo}</span>
+                <span class="cli-mov-fecha">${fecha}</span>
+                <span class="cli-mov-pts ${pos ? 'cli-mov-pts--pos' : 'cli-mov-pts--neg'}">
+                    ${signo}${Number(m.puntos).toLocaleString('es-CO')}
+                </span>
+            </div>`;
+    }).join('');
 }
 
 async function _logCambio(clienteId, telefono, nombreCliente, accion, detalle = {}) {

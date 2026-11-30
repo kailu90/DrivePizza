@@ -69,13 +69,15 @@ function progressBar(estado) {
     </div>`).join('')}</div>`;
 }
 
-function orderCard(p) {
-  const isActive = !['entregado', 'cancelado'].includes(p.estado);
-  const mod      = ESTADO_MOD[p.estado] || 'naranja';
-  const prods    = (p.productos || [])
+function orderCard(p, ptsMap = new Map()) {
+  const completado = ['despachado', 'entregado'].includes(p.estado);
+  const isActive   = !completado && p.estado !== 'cancelado';
+  const mod        = ESTADO_MOD[p.estado] || 'naranja';
+  const prods      = (p.productos || [])
     .map(x => `${x.qty || 1}\u00d7 ${x.nombre || '(producto)'}`)
     .join(', ') || 'Sin detalle de productos';
-  const canalTxt = CANAL_LABEL[p.canal] || 'Teléfono';
+  const canalTxt   = CANAL_LABEL[p.canal] || 'Teléfono';
+  const pts        = ptsMap.get(String(p.n_pedido)) ?? 0;
 
   return `
     <div class="pw-pedidos-card">
@@ -93,11 +95,14 @@ function orderCard(p) {
       ${isActive ? progressBar(p.estado) : ''}
       <div class="pw-pedidos-card-body">
         <p class="pw-pedidos-prods">${prods}</p>
-        <span class="pw-pedidos-total">${formatPrecio(totalConDomicilio(p))}</span>
+        <div class="pw-pedidos-card-body-right">
+          <span class="pw-pedidos-total">${formatPrecio(totalConDomicilio(p))}</span>
+          ${pts > 0 ? `<span class="dp-pedido-puntos">⭐ +${pts.toLocaleString('es-CO')} pts</span>` : ''}
+        </div>
       </div>
       <div class="pw-pedidos-card-actions">
         <button class="pw-pedidos-btn-outline js-ped-detalle" data-nped="${p.n_pedido || ''}">Ver detalles</button>
-        ${p.estado === 'entregado' ? `<button class="pw-pedidos-btn-pedir js-ped-pedir">Pedir de nuevo</button>` : ''}
+        ${completado ? `<button class="pw-pedidos-btn-pedir js-ped-pedir">Pedir de nuevo</button>` : ''}
       </div>
     </div>`;
 }
@@ -180,9 +185,22 @@ export async function initMisPedidosView({ onVolver, onIrAlMenu } = {}) {
       // Solo mostrar historial completo si el teléfono está verificado
       if (!esVerificado) query = query.eq('canal', 'web');
 
-      const { data, error } = await query;
+      const [{ data, error }, puntosRes] = await Promise.all([
+        query,
+        cliente?.id
+          ? supabase.from('fid_movimientos')
+              .select('pedido_id, puntos')
+              .eq('tipo', 'acumulacion')
+              .eq('estado', 'confirmado')
+          : Promise.resolve({ data: [] }),
+      ]);
       if (error) throw error;
-      renderPedidos(data || [], telefono, esVerificado);
+
+      // pedido_id en fid_movimientos coincide con n_pedido del pedido
+      const ptsMap = new Map(
+        (puntosRes.data || []).map(r => [String(r.pedido_id), r.puntos])
+      );
+      renderPedidos(data || [], telefono, esVerificado, ptsMap);
     } catch {
       document.getElementById('pedidos-inner').innerHTML = `
         <div class="pw-subview-empty">
@@ -195,7 +213,7 @@ export async function initMisPedidosView({ onVolver, onIrAlMenu } = {}) {
   }
 
   /* ── Render lista ──────────────────────────────────────────── */
-  function renderPedidos(pedidos, telefono, esVerificado) {
+  function renderPedidos(pedidos, telefono, esVerificado, ptsMap = new Map()) {
     const inner = document.getElementById('pedidos-inner');
 
     // Banner de verificación pendiente (usuario autenticado pero sin verificar)
@@ -249,11 +267,11 @@ export async function initMisPedidosView({ onVolver, onIrAlMenu } = {}) {
 
     const renderTab = () => {
       let list = pedidos;
-      if (tabActivo === 'activos')    list = pedidos.filter(p => !['entregado', 'cancelado'].includes(p.estado));
-      if (tabActivo === 'entregados') list = pedidos.filter(p => p.estado === 'entregado');
+      if (tabActivo === 'activos')    list = pedidos.filter(p => !['despachado', 'entregado', 'cancelado'].includes(p.estado));
+      if (tabActivo === 'entregados') list = pedidos.filter(p => ['despachado', 'entregado'].includes(p.estado));
       const el = document.getElementById('pedidos-lista');
       el.innerHTML = list.length
-        ? list.map(orderCard).join('')
+        ? list.map(p => orderCard(p, ptsMap)).join('')
         : `<div class="pw-subview-empty"><p>No hay pedidos en esta categoría.</p></div>`;
 
       el.querySelectorAll('.js-ped-detalle').forEach(btn => {

@@ -1,0 +1,194 @@
+/* ══════════════════════════════════════════════════════
+   Fidelizacion — panel admin (Planta)
+   Complementa adminProductos.css y styles.css
+   ══════════════════════════════════════════════════════ */
+
+/* ── Page header ──────────────────────────────────────── */
+.fid-page-header {
+    margin-bottom: 1.6rem;
+}
+.fid-page-title {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-primary, #1a1a1a);
+    margin: 0;
+}
+
+/* ── Tabs ─────────────────────────────────────────────── */
+.fid-tabs {
+    display: flex;
+    gap: 0.4rem;
+    border-bottom: 2px solid var(--border, #e5e7eb);
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+}
+.fid-tab {
+    padding: 0.8rem 1.6rem;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    font-size: 1.4rem;
+    font-weight: 500;
+    color: var(--text-secondary, #6b7280);
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+}
+.fid-tab:hover {
+    color: var(--primary, #e63946);
+}
+.fid-tab--active {
+    color: var(--primary, #e63946);
+    border-bottom-color: var(--primary, #e63946);
+    font-weight: 700;
+}
+
+/* ── Sections ─────────────────────────────────────────── */
+.fid-section {
+    display: none;
+}
+.fid-section--active {
+    display: block;
+}
+
+/* ── Card ─────────────────────────────────────────────── */
+.fid-card {
+    background: #fff;
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 1rem;
+    padding: 2rem 2.4rem;
+}
+.fid-card__title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary, #1a1a1a);
+    margin: 0 0 1.6rem;
+}
+
+/* ── Stats grid ───────────────────────────────────────── */
+.fid-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: 1.2rem;
+}
+.fid-stat {
+    background: var(--bg-soft, #f9fafb);
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 0.8rem;
+    padding: 1.4rem 1.6rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+}
+.fid-stat__val {
+    font-size: 2.4rem;
+    font-weight: 800;
+    color: var(--primary, #e63946);
+    line-height: 1;
+}
+.fid-stat__label {
+    font-size: 1.2rem;
+    color: var(--text-secondary, #6b7280);
+    text-align: center;
+}
+
+/* ── Form helpers ─────────────────────────────────────── */
+.fid-form {
+    max-width: 640px;
+}
+.fid-hint {
+    display: block;
+    margin-top: 0.4rem;
+    font-size: 1.2rem;
+    color: var(--text-secondary, #6b7280);
+}
+.fid-msg {
+    min-height: 2rem;
+    font-size: 1.3rem;
+    margin-top: 0.8rem;
+}
+.fid-msg--ok    { color: #15803d; }
+.fid-msg--error { color: #dc2626; }
+
+/* ── Search row (bonos) ───────────────────────────────── */
+.fid-search-row {
+    display: flex;
+    gap: 0.8rem;
+    align-items: stretch;
+}
+.fid-search-row .ap-input {
+    flex: 1;
+}
+
+/* ── Cliente info box ─────────────────────────────────── */
+.fid-cliente-info {
+    background: var(--bg-soft, #f9fafb);
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 0.8rem;
+    padding: 1.2rem 1.6rem;
+    margin: 1.2rem 0;
+}
+.fid-cliente-info__nombre {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary, #1a1a1a);
+    margin-bottom: 0.4rem;
+}
+.fid-cliente-info__meta {
+    display: flex;
+    gap: 1.6rem;
+    font-size: 1.3rem;
+    color: var(--text-secondary, #6b7280);
+}
+.fid-cliente-info__meta strong {
+    color: var(--text-primary, #1a1a1a);
+}
+
+/* ── Toggle activo/inactivo ───────────────────────────── */
+.fid-toggle-btn {
+    padding: 0.4rem 1rem;
+    border-radius: 2rem;
+    font-size: 1.2rem;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.15s;
+}
+.fid-toggle-btn:hover { opacity: 0.8; }
+.fid-toggle-btn--on  { background: #dcfce7; color: #15803d; }
+.fid-toggle-btn--off { background: #fee2e2; color: #dc2626; }
+
+/* ── Estado badges (redenciones) ──────────────────────── */
+.fid-badge {
+    display: inline-block;
+    padding: 0.3rem 0.9rem;
+    border-radius: 2rem;
+    font-size: 1.2rem;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+.fid-badge--activo   { background: #dcfce7; color: #15803d; }
+.fid-badge--usado    { background: #e0e7ff; color: #3730a3; }
+.fid-badge--expirado { background: #f3f4f6; color: #6b7280; }
+.fid-badge--anulado  { background: #fee2e2; color: #dc2626; }
+
+/* ── Codigo de canje ──────────────────────────────────── */
+.fid-code {
+    font-family: 'Courier New', monospace;
+    font-size: 1.3rem;
+    background: var(--bg-soft, #f9fafb);
+    padding: 0.2rem 0.6rem;
+    border-radius: 0.4rem;
+    letter-spacing: 0.08em;
+}
+
+/* ── Puntos positivos/negativos ───────────────────────── */
+.fid-pts--pos { color: #15803d; font-weight: 700; }
+.fid-pts--neg { color: #dc2626; font-weight: 700; }
+
+/* ── Texto secundario en tabla ────────────────────────── */
+.fid-muted {
+    color: var(--text-secondary, #9ca3af);
+    font-size: 1.2rem;
+}

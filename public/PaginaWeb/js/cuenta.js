@@ -73,8 +73,8 @@ function _fmtPuntos(n) {
 
 async function _loadPuntosExtras(supabase, saldo) {
   const [pendRes, premiosRes] = await Promise.all([
-    supabase.from('puntos_movimientos').select('puntos').eq('estado', 'pendiente'),
-    supabase.from('premios_catalogo')
+    supabase.from('fid_movimientos').select('puntos').eq('estado', 'pendiente'),
+    supabase.from('fid_premios')
       .select('nombre, puntos_requeridos, imagen_url')
       .eq('activo', true)
       .gt('puntos_requeridos', saldo ?? 0)
@@ -357,7 +357,6 @@ function _renderPerfil(wrap, cliente, { onMisPedidos, onMisDirecciones, onFavori
             <span class="dp-puntos-card__footer-item">${CLOCK_SVG} <span>Por vencer:</span> <b>0 pts</b></span>
           </div>
         </div>
-        <img class="dp-puntos-card__pizza" src="../Imagenes/productos/pizza-suprema-pepperoni.jpg" alt="" aria-hidden="true">
       </div>
 
       <!-- Próximo premio (relleno async) -->
@@ -445,10 +444,16 @@ function _renderPerfil(wrap, cliente, { onMisPedidos, onMisDirecciones, onFavori
   wrap.querySelector('[data-cuenta-action="direcciones"]')?.addEventListener('click', () => onMisDirecciones?.());
   wrap.querySelector('[data-cuenta-action="favoritos"]')?.addEventListener('click', () => onFavoritos?.());
 
-  // Accesos rápidos de fidelización (Paso 5 implementará catálogo/movimientos/cupones)
+  // Accesos rápidos de fidelización
+  const cuentaCbs = { onMisPedidos, onMisDirecciones, onFavoritos, onIrAlMenu };
   wrap.querySelectorAll('.dp-quick-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (btn.dataset.dp === 'promos') onIrAlMenu?.();
+    btn.addEventListener('click', async () => {
+      const { initCatalogoView, initMovimientosView, initCuponesView } = await import('./beneficios.js');
+      const volver = () => _renderPerfil(wrap, cliente, cuentaCbs);
+      if (btn.dataset.dp === 'catalogo')    initCatalogoView(wrap, cliente, { onVolver: volver });
+      if (btn.dataset.dp === 'movimientos') initMovimientosView(wrap, cliente, { onVolver: volver });
+      if (btn.dataset.dp === 'cupones')     initCuponesView(wrap, cliente, { onVolver: volver });
+      if (btn.dataset.dp === 'promos')      onIrAlMenu?.();
     });
   });
 

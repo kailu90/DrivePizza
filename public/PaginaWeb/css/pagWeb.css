@@ -1791,6 +1791,36 @@ input, textarea, select { font-family: var(--dp-font-ui); }
   color: var(--dp-dark);
 }
 .pw-co-total-final span:last-child { color: var(--dp-orange); font-size: 1.15rem; }
+.pw-co-total-row--descuento { color: var(--dp-green); font-weight: 600; }
+
+/* Cupón */
+.pw-cupon-input-row {
+  display: flex; gap: .5rem;
+}
+.pw-cupon-input {
+  flex: 1; padding: .6rem .75rem; border-radius: 8px;
+  border: 1.5px solid rgba(0,0,0,.12); font-size: .85rem;
+  text-transform: uppercase; letter-spacing: .05em;
+  background: #fafafa;
+}
+.pw-cupon-input:focus { border-color: var(--dp-green); outline: none; background: #fff; }
+.pw-cupon-btn {
+  padding: .6rem 1rem; border-radius: 8px; font-size: .82rem; font-weight: 700;
+  background: var(--dp-dark); color: #fff; white-space: nowrap;
+}
+.pw-cupon-btn:disabled { opacity: .5; }
+.pw-cupon-feedback {
+  font-size: .75rem; margin-top: .4rem; padding: .4rem .6rem; border-radius: 6px;
+}
+.pw-cupon-feedback--ok    { background: rgba(59,179,70,.1);  color: var(--dp-green); }
+.pw-cupon-feedback--error { background: rgba(220,53,69,.08); color: #dc3545; }
+
+/* Badge puntos a ganar */
+.pw-co-pts-badge {
+  text-align: center; font-size: .75rem; color: rgba(45,45,45,.6);
+  margin-top: .5rem; padding: .3rem .5rem;
+}
+.pw-co-pts-badge strong { color: var(--dp-green); font-weight: 700; }
 .pw-co-seguridad {
   display: flex;
   align-items: center;
@@ -3959,6 +3989,15 @@ input, textarea, select { font-family: var(--dp-font-ui); }
   font-size: .9rem; font-weight: 700;
   color: var(--dp-orange); white-space: nowrap;
 }
+.pw-pedidos-card-body-right {
+  display: flex; flex-direction: column;
+  align-items: flex-end; gap: .2rem; flex-shrink: 0;
+}
+.dp-pedido-puntos {
+  font-size: .7rem; font-weight: 700; white-space: nowrap;
+  color: #fff; background: var(--dp-green, #3bb346);
+  border-radius: 20px; padding: .15rem .5rem;
+}
 .pw-pedidos-card-actions { display: flex; gap: .5rem; }
 .pw-pedidos-btn-outline {
   flex: 1; padding: .5rem;
@@ -4481,7 +4520,7 @@ input, textarea, select { font-family: var(--dp-font-ui); }
 /* ── Drive Puntos Card ───────────────────────────────────────── */
 .dp-puntos-card {
   position: relative;
-  background: var(--dp-green);
+  background: url('../../Imagenes/banner-pizza-majestuosa-verde.png') center right / cover no-repeat;
   border-radius: 20px;
   overflow: hidden;
   margin-bottom: 1rem;
@@ -4489,7 +4528,7 @@ input, textarea, select { font-family: var(--dp-font-ui); }
 }
 .dp-puntos-card__content {
   padding: 1.2rem 1.3rem 1.2rem;
-  padding-right: 115px;   /* deja espacio a la pizza */
+  padding-right: 48%;   /* deja la pizza del banner visible */
   position: relative;
   z-index: 1;
 }
@@ -4539,19 +4578,6 @@ input, textarea, select { font-family: var(--dp-font-ui); }
 }
 .dp-puntos-card__footer-item b { color: #fff; }
 .dp-puntos-card__footer-sep { color: rgba(255,255,255,.25); font-size: .75rem; }
-.dp-puntos-card__pizza {
-  position: absolute;
-  right: -18px;
-  bottom: -8px;
-  width: 135px;
-  height: 135px;
-  object-fit: cover;
-  border-radius: 50%;
-  opacity: .88;
-  transform: rotate(-12deg);
-  pointer-events: none;
-  z-index: 0;
-}
 
 /* ── Próximo Premio Card ─────────────────────────────────────── */
 .dp-premio-card {
@@ -4709,6 +4735,140 @@ input, textarea, select { font-family: var(--dp-font-ui); }
   text-overflow: ellipsis;
 }
 .dp-actividad-btn .pw-cuenta-chevron { flex-shrink: 0; }
+
+/* ── CENTRO DE BENEFICIOS ────────────────────────────────────── */
+
+/* Movimientos */
+.dp-mov-saldo-card {
+  background: var(--dp-green, #3bb346); color: #fff;
+  border-radius: 14px; padding: 1rem 1.2rem;
+  margin-bottom: 1rem; text-align: center;
+}
+.dp-mov-saldo-label { font-size: .72rem; opacity: .85; margin: 0 0 .2rem; }
+.dp-mov-saldo-valor {
+  font-size: 2rem; font-weight: 800; margin: 0; line-height: 1.1;
+}
+.dp-mov-saldo-valor span { font-size: 1rem; font-weight: 500; opacity: .85; }
+.dp-mov-lista { display: flex; flex-direction: column; gap: .5rem; }
+.dp-mov-item {
+  display: flex; align-items: center; gap: .75rem;
+  background: #fff; border-radius: 10px; padding: .7rem .9rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+.dp-mov-item__icon {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; font-weight: 800; flex-shrink: 0;
+}
+.dp-mov-item__icon--suma  { background: rgba(59,179,70,.12); color: var(--dp-green); }
+.dp-mov-item__icon--resta { background: rgba(220,53,69,.1);  color: #dc3545; }
+.dp-mov-item__info { flex: 1; min-width: 0; }
+.dp-mov-item__tipo {
+  font-size: .78rem; font-weight: 600; color: var(--dp-dark); margin: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dp-mov-item__fecha { font-size: .68rem; color: rgba(45,45,45,.5); margin: .1rem 0 0; }
+.dp-mov-item__puntos { font-size: .82rem; font-weight: 800; white-space: nowrap; flex-shrink: 0; }
+.dp-mov-item__puntos--suma  { color: var(--dp-green); }
+.dp-mov-item__puntos--resta { color: #dc3545; }
+
+/* Catálogo */
+.dp-cat-saldo-banner {
+  background: rgba(59,179,70,.1); border: 1px solid rgba(59,179,70,.25);
+  border-radius: 10px; padding: .65rem 1rem;
+  font-size: .78rem; color: var(--dp-dark); text-align: center; margin-bottom: 1rem;
+}
+.dp-cat-saldo-banner strong { color: var(--dp-green); }
+.dp-cat-grid { display: flex; flex-direction: column; gap: 1rem; }
+.dp-cat-card {
+  background: #fff; border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.07); overflow: hidden;
+  border: 1.5px solid transparent;
+}
+.dp-cat-card--disponible { border-color: var(--dp-green); }
+.dp-cat-card__img-wrap { position: relative; }
+.dp-cat-card__img { width: 100%; height: 130px; object-fit: cover; display: block; }
+.dp-cat-card__badge {
+  position: absolute; top: .5rem; right: .5rem;
+  background: var(--dp-green); color: #fff;
+  font-size: .65rem; font-weight: 700; border-radius: 20px; padding: .2rem .55rem;
+}
+.dp-cat-card__body { padding: .85rem .9rem .9rem; }
+.dp-cat-card__nombre { font-size: .9rem; font-weight: 700; color: var(--dp-dark); margin: 0 0 .2rem; }
+.dp-cat-card__desc { font-size: .72rem; color: rgba(45,45,45,.55); margin: 0 0 .4rem; line-height: 1.4; }
+.dp-cat-card__pts-req { font-size: .78rem; font-weight: 700; color: var(--dp-orange); margin: 0 0 .5rem; }
+.dp-cat-progress {
+  height: 5px; background: rgba(45,45,45,.1); border-radius: 999px; overflow: hidden; margin-bottom: .3rem;
+}
+.dp-cat-progress__bar { height: 100%; background: var(--dp-green); border-radius: 999px; transition: width .4s; }
+.dp-cat-card__faltan { font-size: .68rem; color: rgba(45,45,45,.5); margin: 0 0 .75rem; }
+.dp-cat-card--disponible .dp-cat-card__faltan { color: var(--dp-green); font-weight: 600; }
+.dp-cat-card__btn {
+  width: 100%; padding: .55rem; border-radius: 8px;
+  font-size: .78rem; font-weight: 700;
+  background: var(--dp-green); color: #fff;
+}
+.dp-cat-card__btn--locked {
+  background: rgba(45,45,45,.08); color: rgba(45,45,45,.35);
+}
+
+/* Modal canjear */
+.dp-canjear-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(0,0,0,.55); display: flex; align-items: flex-end;
+}
+.dp-canjear-modal {
+  width: 100%; background: #fff; border-radius: 18px 18px 0 0;
+  padding: 1.5rem 1.25rem 2rem; text-align: center;
+}
+.dp-canjear-modal__titulo { font-size: .78rem; color: rgba(45,45,45,.55); margin: 0 0 .4rem; }
+.dp-canjear-modal__nombre { font-size: 1.1rem; font-weight: 800; margin: 0 0 .2rem; color: var(--dp-dark); }
+.dp-canjear-modal__costo  { font-size: .9rem; font-weight: 700; color: var(--dp-orange); margin: 0 0 .6rem; }
+.dp-canjear-modal__aviso  { font-size: .73rem; color: rgba(45,45,45,.5); margin: 0 0 1.2rem; }
+.dp-canjear-modal__btns   { display: flex; gap: .6rem; }
+.dp-canjear-modal__btns .pw-btn-outline,
+.dp-canjear-modal__btns .pw-btn-primary { flex: 1; }
+.dp-canjear-modal__error  { font-size: .75rem; color: #dc3545; margin: .6rem 0 0; }
+
+/* Éxito canje */
+.dp-canjear-exito { text-align: center; padding: 1.5rem .5rem; }
+.dp-canjear-exito__check { color: var(--dp-green); margin-bottom: .75rem; }
+.dp-canjear-exito__titulo { font-size: 1.1rem; font-weight: 800; margin: 0 0 .2rem; }
+.dp-canjear-exito__nombre { font-size: .85rem; color: rgba(45,45,45,.6); margin: 0 0 .4rem; }
+.dp-canjear-exito__saldo { font-size: .78rem; color: rgba(45,45,45,.5); margin: 0 0 1rem; }
+.dp-canjear-exito__saldo strong { color: var(--dp-green); }
+.dp-canjear-exito__instruccion { font-size: .75rem; color: rgba(45,45,45,.5); margin: 0 0 .6rem; }
+.dp-canjear-exito__codigo-wrap {
+  display: flex; align-items: center; justify-content: center; gap: .6rem;
+  background: rgba(45,45,45,.05); border-radius: 10px; padding: .7rem 1rem; margin-bottom: .5rem;
+}
+.dp-canjear-exito__codigo { font-size: 1.5rem; font-weight: 800; letter-spacing: .15em; color: var(--dp-dark); }
+
+/* Cupones */
+.dp-cup-lista { display: flex; flex-direction: column; gap: .75rem; }
+.dp-cup-card {
+  background: #fff; border-radius: 12px;
+  box-shadow: 0 1px 6px rgba(0,0,0,.07); padding: .9rem 1rem;
+  border-left: 4px solid transparent;
+}
+.dp-cup-card--verde  { border-left-color: var(--dp-green); }
+.dp-cup-card--gris   { border-left-color: rgba(45,45,45,.2); }
+.dp-cup-card--rojo   { border-left-color: #dc3545; }
+.dp-cup-card__header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; gap: .5rem; }
+.dp-cup-card__premio { font-size: .82rem; font-weight: 700; color: var(--dp-dark); margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dp-cup-card__estado { font-size: .65rem; font-weight: 700; border-radius: 20px; padding: .15rem .5rem; white-space: nowrap; }
+.dp-cup-card__estado--verde { background: rgba(59,179,70,.12); color: var(--dp-green); }
+.dp-cup-card__estado--gris  { background: rgba(45,45,45,.08); color: rgba(45,45,45,.5); }
+.dp-cup-card__estado--rojo  { background: rgba(220,53,69,.1);  color: #dc3545; }
+.dp-cup-card__codigo-wrap { display: flex; align-items: center; gap: .5rem; margin-bottom: .4rem; }
+.dp-cup-card__codigo { font-size: 1.3rem; font-weight: 800; letter-spacing: .12em; color: var(--dp-dark); }
+.dp-cup-card__copy {
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 6px;
+  background: rgba(45,45,45,.07); color: rgba(45,45,45,.6);
+  flex-shrink: 0;
+}
+.dp-cup-card__meta { font-size: .68rem; color: rgba(45,45,45,.48); margin: 0; }
 
 /* ── BOTON GPS STANDALONE ────────────────────────────────────── */
 .pw-gps-btn-main {

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fidelización — Drive Pizza</title>
+    <link rel="stylesheet" href="../Estilos/styles.css">
+    <link rel="stylesheet" href="../Estilos/adminProductos.css">
+    <link rel="stylesheet" href="../Estilos/fidelizacion.css">
+    <link rel="shortcut icon" href="../Imagenes/Isotipo.png" type="image/x-icon">
+</head>
+<body>
+
+<div class="pw-page-transition" id="pw-page-transition">
+    <img class="pw-page-transition-logo" src="../Imagenes/Isotipo.png" alt="Drive Pizza">
+    <span class="pw-page-transition-slogan">
+        <span class="pw-pts-left">HECHA PARA</span>
+        <span class="pw-pts-right">COMPARTIR</span>
+    </span>
+</div>
+
+<div id="header-container"></div>
+<div id="sidebar-container"></div>
+
+<main class="ap-main">
+    <button class="toggle-btn" id="toggle-btn"><</button>
+
+    <div class="fid-page-header">
+        <h1 class="fid-page-title">⭐ Fidelización — Drive Puntos</h1>
+    </div>
+
+    <!-- Tabs -->
+    <div class="fid-tabs" role="tablist">
+        <button class="fid-tab fid-tab--active" data-tab="config" role="tab">Configuración</button>
+        <button class="fid-tab" data-tab="premios" role="tab">Catálogo de premios</button>
+        <button class="fid-tab" data-tab="redenciones" role="tab">Redenciones</button>
+        <button class="fid-tab" data-tab="bonos" role="tab">Bonos / Ajustes</button>
+    </div>
+
+    <!-- ── Tab: Configuración ──────────────────────────────── -->
+    <section class="fid-section fid-section--active" id="tab-config">
+        <div class="fid-card">
+            <h2 class="fid-card__title">Configuración global del programa</h2>
+            <form id="form-config" class="fid-form" novalidate>
+                <div class="ap-modal__grid">
+                    <div class="ap-field">
+                        <label class="ap-label" for="cfg-pesos">Pesos por punto (global)</label>
+                        <input type="number" id="cfg-pesos" class="ap-input" min="100" step="100" placeholder="1000">
+                        <small class="fid-hint">Cada $X = 1 punto. Ej: 1000 → por cada $1.000 se acumula 1 punto</small>
+                    </div>
+                    <div class="ap-field">
+                        <label class="ap-label" for="cfg-dias">Días de vigencia de puntos</label>
+                        <input type="number" id="cfg-dias" class="ap-input" min="30" placeholder="365">
+                    </div>
+                </div>
+                <div class="ap-modal__actions">
+                    <button type="submit" class="ap-btn ap-btn--primary" id="btn-guardar-config">Guardar configuración</button>
+                </div>
+                <p class="fid-msg" id="cfg-msg"></p>
+            </form>
+        </div>
+
+        <div class="fid-card" style="margin-top:1.5rem">
+            <h2 class="fid-card__title">Resumen de clientes</h2>
+            <div class="fid-stats-grid" id="fid-stats">
+                <div class="fid-stat"><span class="fid-stat__val" id="stat-total">—</span><span class="fid-stat__label">Clientes con puntos</span></div>
+                <div class="fid-stat"><span class="fid-stat__val" id="stat-bronce">—</span><span class="fid-stat__label">Bronce</span></div>
+                <div class="fid-stat"><span class="fid-stat__val" id="stat-plata">—</span><span class="fid-stat__label">Plata</span></div>
+                <div class="fid-stat"><span class="fid-stat__val" id="stat-oro">—</span><span class="fid-stat__label">Oro</span></div>
+                <div class="fid-stat"><span class="fid-stat__val" id="stat-platino">—</span><span class="fid-stat__label">Platino</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Tab: Premios ───────────────────────────────────── -->
+    <section class="fid-section" id="tab-premios">
+        <div class="ap-toolbar">
+            <p class="ap-count" id="premios-count"></p>
+            <button class="ap-btn ap-btn--primary" id="btn-nuevo-premio">+ Nuevo premio</button>
+        </div>
+        <div class="ap-table-wrap">
+            <table class="ap-table">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Tipo</th>
+                        <th class="ap-col-num">Puntos</th>
+                        <th class="ap-col-num">Stock</th>
+                        <th class="ap-col-center">Activo</th>
+                        <th class="ap-col-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="premios-tbody">
+                    <tr><td colspan="6" class="ap-loading">Cargando premios...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ── Tab: Redenciones ───────────────────────────────── -->
+    <section class="fid-section" id="tab-redenciones">
+        <div class="ap-toolbar">
+            <div class="ap-toolbar__filters">
+                <select id="red-filtro-estado" class="ap-select">
+                    <option value="">Todos los estados</option>
+                    <option value="activo">Activos</option>
+                    <option value="usado">Usados</option>
+                    <option value="expirado">Expirados</option>
+                    <option value="anulado">Anulados</option>
+                </select>
+                <input type="search" id="red-filtro-buscar" class="ap-input" placeholder="Buscar cliente o código..." style="max-width:220px">
+            </div>
+            <p class="ap-count" id="red-count"></p>
+        </div>
+        <div class="ap-table-wrap">
+            <table class="ap-table">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Cliente</th>
+                        <th>Premio</th>
+                        <th class="ap-col-num">Puntos</th>
+                        <th>Estado</th>
+                        <th>Fecha</th>
+                        <th class="ap-col-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="red-tbody">
+                    <tr><td colspan="7" class="ap-loading">Cargando redenciones...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ── Tab: Bonos / Ajustes ───────────────────────────── -->
+    <section class="fid-section" id="tab-bonos">
+        <div class="fid-card" style="max-width:580px">
+            <h2 class="fid-card__title">Dar / Ajustar puntos a un cliente</h2>
+
+            <div class="ap-field">
+                <label class="ap-label" for="bono-tel">Teléfono del cliente</label>
+                <div class="fid-search-row">
+                    <input type="tel" id="bono-tel" class="ap-input" placeholder="3001234567" maxlength="10" inputmode="numeric">
+                    <button type="button" class="ap-btn ap-btn--secondary" id="btn-buscar-cliente">Buscar</button>
+                </div>
+            </div>
+
+            <div id="bono-cliente-info" class="fid-cliente-info" style="display:none">
+                <div class="fid-cliente-info__nombre" id="bono-cliente-nombre"></div>
+                <div class="fid-cliente-info__meta">
+                    <span>Saldo: <strong id="bono-cliente-saldo"></strong></span>
+                    <span>Nivel: <strong id="bono-cliente-nivel"></strong></span>
+                </div>
+            </div>
+
+            <div id="bono-form-fields" style="display:none">
+                <div class="ap-modal__grid" style="margin-top:1rem">
+                    <div class="ap-field">
+                        <label class="ap-label" for="bono-puntos">Puntos a aplicar</label>
+                        <input type="number" id="bono-puntos" class="ap-input" placeholder="Ej: 100 (dar) o -50 (quitar)">
+                        <small class="fid-hint">Positivo para dar puntos, negativo para quitarlos</small>
+                    </div>
+                    <div class="ap-field">
+                        <label class="ap-label" for="bono-motivo">Motivo</label>
+                        <input type="text" id="bono-motivo" class="ap-input" placeholder="Ej: Compensación, error de sistema...">
+                    </div>
+                </div>
+                <div class="ap-modal__actions">
+                    <button type="button" class="ap-btn ap-btn--primary" id="btn-dar-bono">Aplicar puntos</button>
+                </div>
+                <p class="fid-msg" id="bono-msg"></p>
+            </div>
+        </div>
+
+        <!-- Historial de bonos recientes -->
+        <div class="fid-card" style="margin-top:1.5rem">
+            <h2 class="fid-card__title">Bonos/ajustes recientes</h2>
+            <div class="ap-table-wrap">
+                <table class="ap-table">
+                    <thead>
+                        <tr>
+                            <th>Cliente</th>
+                            <th>Teléfono</th>
+                            <th>Tipo</th>
+                            <th class="ap-col-num">Puntos</th>
+                            <th>Motivo</th>
+                            <th>Fecha</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bonos-tbody">
+                        <tr><td colspan="6" class="ap-loading">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- Modal crear / editar premio -->
+<dialog id="premio-modal" class="ap-modal-dialog">
+    <form id="premio-form" class="ap-modal__form" novalidate>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+            <h2 class="ap-modal__title" id="premio-modal-title" style="margin:0">Nuevo premio</h2>
+            <button type="button" id="btn-delete-premio" class="btn-modal btn-modal--danger" title="Eliminar" style="display:none">🗑️</button>
+        </div>
+        <div class="ap-modal__grid">
+            <div class="ap-field ap-field--full">
+                <label class="ap-label" for="f-premio-nombre">Nombre *</label>
+                <input class="ap-input" id="f-premio-nombre" type="text" required autocomplete="off">
+            </div>
+            <div class="ap-field ap-field--full">
+                <label class="ap-label" for="f-premio-desc">Descripción</label>
+                <textarea class="ap-input" id="f-premio-desc" rows="2" placeholder="Descripción breve del premio..."></textarea>
+            </div>
+            <div class="ap-field">
+                <label class="ap-label" for="f-premio-tipo">Tipo *</label>
+                <select class="ap-select" id="f-premio-tipo" required>
+                    <option value="">Selecciona...</option>
+                    <option value="producto_gratis">Producto gratis</option>
+                    <option value="descuento">Descuento en pesos</option>
+                    <option value="envio_gratis">Domicilio gratis</option>
+                    <option value="experiencia">Experiencia</option>
+                </select>
+            </div>
+            <div class="ap-field">
+                <label class="ap-label" for="f-premio-puntos">Puntos requeridos *</label>
+                <input class="ap-input" id="f-premio-puntos" type="number" min="1" required>
+            </div>
+            <div class="ap-field" id="campo-valor-descuento" style="display:none">
+                <label class="ap-label" for="f-premio-valor">Valor descuento ($)</label>
+                <input class="ap-input" id="f-premio-valor" type="number" min="0" step="1000">
+            </div>
+            <div class="ap-field">
+                <label class="ap-label" for="f-premio-stock">Stock (vacío = ilimitado)</label>
+                <input class="ap-input" id="f-premio-stock" type="number" min="0" placeholder="Ilimitado">
+            </div>
+            <div class="ap-field ap-field--full">
+                <label class="ap-label" for="f-premio-imagen">URL de imagen</label>
+                <input class="ap-input" id="f-premio-imagen" type="url" placeholder="https://...">
+            </div>
+            <div class="ap-field">
+                <label class="ap-label" for="f-premio-activo">Estado</label>
+                <select class="ap-select" id="f-premio-activo">
+                    <option value="true">Activo</option>
+                    <option value="false">Inactivo</option>
+                </select>
+            </div>
+        </div>
+        <p class="ap-modal__error" id="premio-modal-error"></p>
+        <div class="ap-modal__actions">
+            <button type="button" class="ap-btn ap-btn--ghost" id="btn-cancelar-premio">Cancelar</button>
+            <button type="submit" class="ap-btn ap-btn--primary" id="btn-guardar-premio">Guardar</button>
+        </div>
+    </form>
+</dialog>
+
+<script type="module" src="./fidelizacion.js"></script>
+</body>
+</html>

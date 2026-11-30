@@ -1237,6 +1237,62 @@
             .react-topbar-row { flex-direction: column; align-items: stretch; }
             .react-col-accion { display: none; }
         }
+
+        /* ── Drive Puntos (sección en modal cliente) ── */
+        .cli-puntos-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .cli-nivel-badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            text-transform: capitalize;
+            letter-spacing: .3px;
+        }
+        .cli-nivel-badge--bronce  { background: #fef3c7; color: #92400e; }
+        .cli-nivel-badge--plata   { background: #f1f5f9; color: #475569; }
+        .cli-nivel-badge--oro     { background: #fef9c3; color: #854d0e; }
+        .cli-nivel-badge--platino { background: #ede9fe; color: #4c1d95; }
+        .cli-puntos-saldo-row {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            margin: 6px 0 12px;
+        }
+        .cli-puntos-num {
+            font-size: 2.8rem;
+            font-weight: 800;
+            color: var(--color-primario);
+            line-height: 1;
+        }
+        .cli-puntos-unit {
+            font-size: 1.3rem;
+            color: #888;
+        }
+        .cli-movimientos-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .cli-mov-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 10px;
+            border-radius: 8px;
+            background: #f9f9f9;
+            font-size: 1.25rem;
+        }
+        .cli-mov-desc { color: #555; flex: 1; }
+        .cli-mov-fecha { color: #bbb; font-size: 1.1rem; margin: 0 10px; }
+        .cli-mov-pts { font-weight: 700; min-width: 52px; text-align: right; }
+        .cli-mov-pts--pos { color: #15803d; }
+        .cli-mov-pts--neg { color: #dc2626; }
+        .cli-puntos-empty { color: #aaa; font-size: 1.25rem; text-align: center; padding: 8px 0; margin: 0; }
     </style>
 </head>
 <body data-skeleton="historial">
@@ -1622,6 +1678,19 @@
             </div>
 
             <button class="btn-add-dir" id="btn-add-dir">+ Agregar dirección</button>
+
+            <hr class="cli-sep">
+            <div class="cli-section-title cli-puntos-title">
+                Drive Puntos
+                <span class="cli-nivel-badge" id="cli-nivel-badge" style="display:none"></span>
+            </div>
+            <div class="cli-puntos-saldo-row">
+                <span class="cli-puntos-num" id="cli-puntos-num">—</span>
+                <span class="cli-puntos-unit">pts disponibles</span>
+            </div>
+            <div id="cli-movimientos-list" class="cli-movimientos-list">
+                <p class="cli-puntos-empty">Cargando...</p>
+            </div>
 
         </div>
 

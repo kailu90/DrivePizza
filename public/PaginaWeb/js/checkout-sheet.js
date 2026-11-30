@@ -15,6 +15,10 @@ let _pagoActivo      = null;
 let _domicilioFee    = 0;
 let _onCarritoChange = null;
 let _toppings        = new Set();
+let _cupon           = null;   // objeto del cupón aplicado
+let _descuento       = 0;      // valor del descuento calculado
+let _pesosPorPunto   = 1000;   // de fid_config (cargado async)
+let _clienteLogueado = false;  // para mostrar badge de puntos
 
 // ── ELEMENTOS ─────────────────────────────────────────────────
 const coResumen      = document.getElementById('co-resumen-items');
@@ -85,10 +89,38 @@ export async function openCheckoutSheet(sede) {
     };
   }
 
+  // Resetear cupón
+  _cupon     = null;
+  _descuento = 0;
+  const cuponInput    = document.getElementById('co-cupon-input');
+  const cuponFeedback = document.getElementById('co-cupon-feedback');
+  const rowCupon      = document.getElementById('co-row-cupon');
+  if (cuponInput)    cuponInput.value = '';
+  if (cuponFeedback) cuponFeedback.hidden = true;
+  if (rowCupon)      rowCupon.style.display = 'none';
+
   renderItems();
   await cargarBarrios();
   preLlenarDireccion();
   renderTotales();
+
+  // Cargar cliente y config de puntos de forma no bloqueante
+  (async () => {
+    try {
+      const { getCliente } = await import('./auth.js');
+      const cliente = await getCliente();
+      _clienteLogueado = !!cliente?.id;
+
+      const { data: cfg } = await supabase
+        .from('fid_config')
+        .select('pesos_por_punto')
+        .is('sede', null)
+        .eq('activo', true)
+        .maybeSingle();
+      if (cfg) _pesosPorPunto = cfg.pesos_por_punto;
+    } catch { /* no bloquear si falla */ }
+    renderTotales();
+  })();
 }
 
 // ── PRE-LLENAR DIRECCIÓN GUARDADA ─────────────────────────────
@@ -305,15 +337,45 @@ export function actualizarHoraCuando(hora) {
 // ── TOTALES ───────────────────────────────────────────────────
 function renderTotales() {
   const subtotal = getTotal();
-  const total    = subtotal + (_tipoEntrega === 'domicilio' ? _domicilioFee : 0);
+  const domFee   = _tipoEntrega === 'domicilio' ? _domicilioFee : 0;
+  const total    = Math.max(0, subtotal + domFee - _descuento);
+
   coSubtotal.textContent   = formatPrecio(subtotal);
   coTotalFinal.textContent = formatPrecio(total);
+
+  // Fila domicilio
   if (_tipoEntrega === 'domicilio' && _domicilioFee > 0) {
     coRowDomicilio.style.display = '';
     coDomicilioVal.textContent   = formatPrecio(_domicilioFee);
   } else {
     coRowDomicilio.style.display = 'none';
   }
+
+  // Fila descuento cupón
+  const rowCupon = document.getElementById('co-row-cupon');
+  if (rowCupon) {
+    if (_descuento > 0 && _cupon) {
+      rowCupon.style.display = '';
+      document.getElementById('co-cupon-label').textContent = _cupon.codigo;
+      document.getElementById('co-cupon-val').textContent   = `-${formatPrecio(_descuento)}`;
+    } else {
+      rowCupon.style.display = 'none';
+    }
+  }
+
+  // Badge puntos a ganar (solo si hay sesión)
+  const ptsBadge = document.getElementById('co-pts-badge');
+  const ptsVal   = document.getElementById('co-pts-badge-val');
+  if (ptsBadge) {
+    if (_clienteLogueado && total > 0) {
+      const puntos = Math.max(1, Math.floor(total / _pesosPorPunto));
+      if (ptsVal) ptsVal.textContent = puntos.toLocaleString('es-CO');
+      ptsBadge.hidden = false;
+    } else {
+      ptsBadge.hidden = true;
+    }
+  }
+
   if (btnConfirmar && btnConfirmar.textContent !== 'Enviando pedido...') {
     btnConfirmar.textContent = `Confirmar pedido · ${formatPrecio(total)}`;
   }
@@ -460,6 +522,91 @@ function setupFormListeners() {
   });
 
   btnConfirmar.addEventListener('click', confirmarPedido);
+
+  // Cupón
+  const btnCupon   = document.getElementById('btn-co-cupon');
+  const cuponInput = document.getElementById('co-cupon-input');
+  btnCupon?.addEventListener('click', aplicarCupon);
+  cuponInput?.addEventListener('keydown', e => { if (e.key === 'Enter') aplicarCupon(); });
+}
+
+// ── CUPÓN ─────────────────────────────────────────────────────
+function _setCuponFeedback(tipo, msg) {
+  const el = document.getElementById('co-cupon-feedback');
+  if (!el) return;
+  el.textContent = msg;
+  el.className   = `pw-cupon-feedback pw-cupon-feedback--${tipo}`;
+  el.hidden      = false;
+}
+
+async function aplicarCupon() {
+  const input  = document.getElementById('co-cupon-input');
+  const btn    = document.getElementById('btn-co-cupon');
+  const codigo = (input?.value || '').trim().toUpperCase();
+  if (!codigo) return;
+
+  btn.disabled    = true;
+  btn.textContent = '...';
+  document.getElementById('co-cupon-feedback').hidden = true;
+
+  try {
+    const subtotal = getTotal();
+    const { data, error } = await supabase
+      .from('fid_cupones')
+      .select('*')
+      .eq('codigo', codigo)
+      .maybeSingle();
+
+    if (error || !data) {
+      _setCuponFeedback('error', 'Cupón no válido o no encontrado.');
+      _cupon = null; _descuento = 0;
+      renderTotales(); return;
+    }
+    if (!data.activo) {
+      _setCuponFeedback('error', 'Este cupón no está activo.');
+      _cupon = null; _descuento = 0;
+      renderTotales(); return;
+    }
+    if (data.expira_at && new Date(data.expira_at) < new Date()) {
+      _setCuponFeedback('error', 'Este cupón ha expirado.');
+      _cupon = null; _descuento = 0;
+      renderTotales(); return;
+    }
+    if (data.min_pedido && subtotal < data.min_pedido) {
+      _setCuponFeedback('error', `Pedido mínimo para este cupón: ${formatPrecio(data.min_pedido)}`);
+      _cupon = null; _descuento = 0;
+      renderTotales(); return;
+    }
+    if (data.usos_max !== null && data.usos_actuales >= data.usos_max) {
+      _setCuponFeedback('error', 'Este cupón ya alcanzó su límite de usos.');
+      _cupon = null; _descuento = 0;
+      renderTotales(); return;
+    }
+
+    // Calcular descuento
+    const domFee = _tipoEntrega === 'domicilio' ? _domicilioFee : 0;
+    let descuento = 0;
+    if (data.tipo === 'porcentaje')   descuento = Math.round((subtotal + domFee) * (data.valor / 100));
+    if (data.tipo === 'monto_fijo')   descuento = data.valor;
+    if (data.tipo === 'envio_gratis') descuento = domFee;
+
+    _cupon     = data;
+    _descuento = Math.min(descuento, subtotal + domFee);
+
+    const resumen = data.tipo === 'porcentaje'
+      ? `${data.valor}% de descuento`
+      : data.tipo === 'envio_gratis'
+        ? 'Domicilio gratis'
+        : `${formatPrecio(descuento)} de descuento`;
+    _setCuponFeedback('ok', `¡Cupón aplicado! ${resumen}`);
+    renderTotales();
+
+  } catch {
+    _setCuponFeedback('error', 'Error al validar el cupón. Intenta de nuevo.');
+  } finally {
+    btn.disabled    = false;
+    btn.textContent = 'Aplicar';
+  }
 }
 
 // ── VALIDACIÓN ────────────────────────────────────────────────
@@ -538,6 +685,7 @@ async function confirmarPedido() {
   try {
     const carrito  = getCarrito();
     const subtotal = getTotal();
+    const descuento = _descuento || 0;
 
     const { data: nPedido, error: rpcError } = await supabase.rpc('siguiente_n_pedido_callcenter');
     if (rpcError) throw new Error(rpcError.message);
@@ -566,7 +714,7 @@ async function confirmarPedido() {
       direccion = partes.join(', ');
     }
 
-    const total = subtotal;
+    const total = Math.max(0, subtotal - descuento);
 
     const obsCliente = coObs.value.trim();
 
@@ -588,6 +736,7 @@ async function confirmarPedido() {
       total,
       domicilio:     domicilioObj,
       hora_agendada: localStorage.getItem('dp_hora_agendada') || null,
+      ...(descuento > 0 && _cupon ? { cupon_codigo: _cupon.codigo, descuento } : {}),
     });
     if (insertError) throw new Error(insertError.message);
 
