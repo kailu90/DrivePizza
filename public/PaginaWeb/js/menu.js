@@ -17,9 +17,10 @@ import { initMisFavoritosView, isFavorito, toggleFavorito } from './misFavoritos
 
 // ── CAMBIO DE VISTA (SPA) ─────────────────────────────────────
 const ALL_VIEWS = ['home', 'menu', 'cuenta', 'pedidos', 'direcciones', 'favoritos'];
-let currentView  = 'menu';
+let currentView  = 'cuenta';
 let menuScrollY       = 0;
 let _pendingCatScroll = null;   // grupo a activar al llegar al menú desde home
+let _menuInited       = false;  // true cuando _initConSede ya corrió
 
 function switchView(toView) {
   if (toView === currentView) return;
@@ -52,7 +53,10 @@ function switchView(toView) {
 
     if (toHome) {
       window.scrollTo(0, 0);
-      await initHomeView({ onSedeSelected: () => switchView('menu'), onIrACuenta: () => switchView('cuenta') });
+      await initHomeView({
+        onSedeSelected: s => { if (!_menuInited) _initConSede(s); else switchView('menu'); },
+        onIrACuenta: () => switchView('cuenta'),
+      });
     } else if (toMenu) {
       window.scrollTo(0, menuScrollY);
       if (_pendingCatScroll) {
@@ -150,6 +154,7 @@ initBottomNav({
     const sheets = [productSheet, cartSheet, checkoutSheet, promoSheet, sabor2Sheet];
     const openSheet = sheets.find(s => s?.classList.contains('open'));
     if (openSheet) { cerrarSheet(openSheet); return; }
+    if (!getSedeActual()) { switchView('home'); return; }
     switchView('menu');
   },
   onCuenta:    () => switchView('cuenta'),
@@ -268,23 +273,35 @@ const sabor2Grid        = document.getElementById('sabor2-grid');
 // ── INIT ──────────────────────────────────────────────────────
 function init() {
   const sede = getSedeActual();
-  if (!sede) {
-    // Primera visita: mostrar home para que el cliente elija sede y tipo de entrega
-    ALL_VIEWS.forEach(v => {
-      const el = document.getElementById(`view-${v}`);
-      if (el) el.style.display = v === 'home' ? '' : 'none';
-    });
-    document.getElementById('main-footer').style.display = 'none';
-    const sedeBar = document.getElementById('sede-bar');
-    if (sedeBar) sedeBar.style.display = 'none';
-    currentView = 'home';
-    initHomeView({ onSedeSelected: s => _initConSede(s) });
-    return;
+
+  // Landing siempre en cuenta (Drive Puntos)
+  ALL_VIEWS.forEach(v => {
+    const el = document.getElementById(`view-${v}`);
+    if (el) el.style.display = v === 'cuenta' ? '' : 'none';
+  });
+  document.getElementById('main-footer').style.display = 'none';
+  const sedeBarEl = document.getElementById('sede-bar');
+  if (sedeBarEl) sedeBarEl.style.display = 'none';
+
+  // Bottom nav: activar cuenta
+  document.getElementById('bottom-nav-menu')?.classList.remove('pw-bottom-nav-btn--active');
+  document.getElementById('bottom-nav-cuenta')?.classList.add('pw-bottom-nav-btn--active');
+
+  if (sede) {
+    // Inicializar el menú en background (disponible sin esperas al navegar)
+    _initConSede(sede);
   }
-  _initConSede(sede);
+
+  initCuentaView({
+    onIrAlMenu:       () => { if (getSedeActual()) switchView('menu'); else switchView('home'); },
+    onMisPedidos:     () => switchView('pedidos'),
+    onMisDirecciones: () => switchView('direcciones'),
+    onFavoritos:      () => switchView('favoritos'),
+  });
 }
 
 function _initConSede(sede) {
+  _menuInited = true;
   const nombre = displayNombre(sede);
   if (headerSede) headerSede.innerHTML = `
     <div class="pw-sede-bar-box">

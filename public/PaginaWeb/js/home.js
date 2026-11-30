@@ -707,13 +707,13 @@ async function _renderDrivePuntosBanner(onIrACuenta) {
 
   if (!sesion) {
     wrap.innerHTML = `
-      <div class="dp-promo-banner">
-        <div class="dp-promo-banner__content">
-          <div class="dp-promo-banner__eyebrow">⭐ Drive Puntos</div>
-          <h2 class="dp-promo-banner__title">¡Tus compras ahora tienen premio!</h2>
-          <p class="dp-promo-banner__sub">Regístrate, acumula puntos con tus pedidos y conviértelos en deliciosos premios.</p>
-          <button class="dp-promo-banner__btn" id="dp-btn-registrar">Registrarme</button>
-          <p class="dp-promo-banner__login">¿Ya tienes cuenta? <a id="dp-btn-login">Inicia sesión</a></p>
+      <div class="dp-puntos-card">
+        <div class="dp-puntos-card__content">
+          <div class="dp-puntos-card__eyebrow">⭐ Drive Puntos</div>
+          <p class="dp-puntos-card__promo-title">¡Tus compras ahora tienen premio!</p>
+          <p class="dp-puntos-card__promo-desc">Regístrate, acumula puntos con tus pedidos y conviértelos en premios.</p>
+          <button class="dp-promo-banner__btn dp-promo-banner__btn--sm" id="dp-btn-registrar">Registrarme</button>
+          <p class="dp-puntos-card__login-link">¿Ya tienes cuenta? <a id="dp-btn-login">Inicia sesión</a></p>
         </div>
       </div>`;
     wrap.querySelector('#dp-btn-registrar')?.addEventListener('click', onIrACuenta);

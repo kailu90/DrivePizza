@@ -4683,6 +4683,32 @@ input, textarea, select { font-family: var(--dp-font-ui); }
   font-size: .72rem;
   margin: 0 0 .85rem;
 }
+/* Texto promo en estado no-auth (home banner + cuenta) */
+.dp-puntos-card__promo-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.2;
+  margin: 0 0 .3rem;
+}
+.dp-puntos-card__promo-desc {
+  font-size: .82rem;
+  color: rgba(255,255,255,.8);
+  line-height: 1.4;
+  margin: 0 0 1rem;
+}
+.dp-puntos-card__login-link {
+  margin: .6rem 0 0;
+  font-size: .78rem;
+  color: rgba(255,255,255,.75);
+}
+.dp-puntos-card__login-link a {
+  color: #fff;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
 .dp-puntos-card__divider {
   height: 1px;
   background: rgba(255,255,255,.18);
