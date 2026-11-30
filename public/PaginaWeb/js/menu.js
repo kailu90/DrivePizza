@@ -158,7 +158,7 @@ initBottomNav({
     switchView('menu');
   },
   onCuenta:    () => switchView('cuenta'),
-  onFavoritos: () => switchView('favoritos'),
+  onFavoritos: () => switchView('cuenta'),
 });
 
 // Exponer altura real del nav como variable CSS
