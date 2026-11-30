@@ -4520,7 +4520,11 @@ input, textarea, select { font-family: var(--dp-font-ui); }
 /* ── Drive Puntos Card ───────────────────────────────────────── */
 .dp-puntos-card {
   position: relative;
-  background: url('../../Imagenes/banner-pizza-majestuosa-verde.png') center right / cover no-repeat;
+  background-color: #2a5c2e;
+  background-image: url('../../Imagenes/banner-pizza-majestuosa-verde.webp');
+  background-position: center right;
+  background-size: cover;
+  background-repeat: no-repeat;
   border-radius: 20px;
   overflow: hidden;
   margin-bottom: 1rem;
