@@ -265,7 +265,24 @@
 .ti-stat__val--ok    { color: #2e7d32; }
 .ti-stat__val--warn  { color: #795548; }
 .ti-stat__val--err   { color: #c0392b; }
-.ti-stat__label      { font-size: 1.1rem; color: #666; margin-top: 0.3rem; }
+.ti-stat__val--dinero { font-size: 1.8rem; color: #c0392b; }
+.ti-stat__label      { font-size: 1.1rem; color: #666; margin-top: 0.3rem; text-align: center; }
+
+/* IRA — card destacada */
+.ti-stat--ira   { border-color: #b0bec5; background: #f1f8e9; min-width: 100px; }
+.ti-stat--valor { border-color: #f5c6cb; background: #fff5f5; min-width: 140px; }
+
+/* Nota IRA */
+.ti-ira-nota {
+    font-size: 1.2rem;
+    color: #666;
+    margin: 0 0 1.2rem;
+    padding: 0.6rem 1rem;
+    background: #f8f9fa;
+    border-left: 3px solid #b0bec5;
+    border-radius: 0 4px 4px 0;
+    line-height: 1.5;
+}
 
 /* ── Modal ancho ── */
 .ti-modal-wide { max-width: 820px !important; width: 90vw; }

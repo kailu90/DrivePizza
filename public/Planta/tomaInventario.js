@@ -61,6 +61,10 @@ function redondear(n) {
     return Math.round(n * 1000) / 1000;
 }
 
+const formatCOP = new Intl.NumberFormat('es-CO', {
+    style: 'currency', currency: 'COP', minimumFractionDigits: 0,
+});
+
 // ── Init ──────────────────────────────────────────────────────────────────────
 async function init() {
     const { data: activa, error } = await supabase
@@ -123,6 +127,7 @@ async function iniciarToma() {
                 categoria:      categoriasMap[String(p.idCategory)] || '—',
                 unidad:         p.measurementUnit || '',
                 stockSistema:   p.stock ?? 0,
+                precio:         p.price ?? 0,
                 stockFisico:    null,
                 diferencia:     null,
                 observacion:    '',
@@ -177,6 +182,8 @@ async function cargarHistorial() {
                         <th class="col-num">Contados</th>
                         <th class="col-num">Sin contar</th>
                         <th class="col-num">Con diferencia</th>
+                        <th class="col-num">IRA</th>
+                        <th class="col-num">Valor diferencias</th>
                         <th>Ajustes</th>
                         <th></th>
                     </tr>
@@ -190,6 +197,12 @@ async function cargarHistorial() {
                         const ajBadge = r.ajustesAplicados
                             ? '<span class="ti-badge ti-badge--cerrado">Aplicados</span>'
                             : (t.estado === 'cerrado' ? '<span class="ti-badge" style="background:#f8f9fa;color:#666">No aplicados</span>' : '—');
+                        const ira = r.ira != null ? r.ira : null;
+                        const iraHtml = ira === null ? '—'
+                            : `<span style="font-weight:700;color:${ira >= 98 ? '#2e7d32' : ira >= 95 ? '#795548' : '#c0392b'}">${ira}%</span>`;
+                        const valorHtml = r.valorDiferencias != null
+                            ? formatCOP(r.valorDiferencias)
+                            : '—';
                         return `<tr>
                             <td>${t.id}</td>
                             <td>${formatFecha(t.fecha_inicio)}</td>
@@ -200,6 +213,8 @@ async function cargarHistorial() {
                             <td class="col-num">${r.contados ?? '—'}</td>
                             <td class="col-num">${r.sinContar ?? '—'}</td>
                             <td class="col-num">${r.conDiferencia ?? '—'}</td>
+                            <td class="col-num">${iraHtml}</td>
+                            <td class="col-num" style="white-space:nowrap">${valorHtml}</td>
                             <td>${ajBadge}</td>
                             <td>
                                 <button class="ap-btn ap-btn--ghost ti-btn-detalle"
@@ -529,14 +544,33 @@ document.getElementById('btn-aplicar-cerrar').addEventListener('click', async ()
 
 // ── Helpers de resumen ────────────────────────────────────────────────────────
 function calcularResumen() {
-    const prods = tomaActual.productos;
+    const prods    = tomaActual.productos;
     const contados = prods.filter(p => p.stockFisico !== null).length;
+    const sinDif   = prods.filter(p => p.stockFisico !== null && p.diferencia === 0).length;
+    const conDif   = prods.filter(p => p.stockFisico !== null && p.diferencia !== 0);
+
+    // IRA — Precisión de Inventario (inventory record accuracy)
+    const ira = contados > 0 ? Math.round((sinDif / contados) * 1000) / 10 : null;
+
+    // Valor monetario de las diferencias: suma de |diferencia| × precio
+    const valorDiferencias = conDif.reduce((sum, p) => {
+        return sum + Math.abs(p.diferencia ?? 0) * (p.precio ?? 0);
+    }, 0);
+
+    // Valor total del inventario contado (stock sistema × precio)
+    const valorTotalInventario = prods
+        .filter(p => p.stockFisico !== null && (p.precio ?? 0) > 0)
+        .reduce((sum, p) => sum + p.stockSistema * (p.precio ?? 0), 0);
+
     return {
-        totalProductos: prods.length,
+        totalProductos:      prods.length,
         contados,
-        sinContar:      prods.length - contados,
-        conDiferencia:  prods.filter(p => p.stockFisico !== null && p.diferencia !== 0).length,
-        sinDiferencia:  prods.filter(p => p.stockFisico !== null && p.diferencia === 0).length,
+        sinContar:           prods.length - contados,
+        conDiferencia:       conDif.length,
+        sinDiferencia:       sinDif,
+        ira,
+        valorDiferencias,
+        valorTotalInventario,
     };
 }
 
@@ -546,6 +580,18 @@ function renderResumenStats(r, productos) {
     const contados = r?.contados       ?? productos?.filter(p => p.stockFisico !== null).length ?? 0;
     const sinC     = r?.sinContar      ?? (total - contados);
     const conDif   = r?.conDiferencia  ?? productos?.filter(p => p.stockFisico !== null && p.diferencia !== 0).length ?? 0;
+    const ira      = r?.ira            ?? null;
+    const valorDif = r?.valorDiferencias ?? null;
+
+    // Color IRA segun meta estandar de inventarios
+    const iraColor = ira === null ? '' :
+        ira >= 98 ? 'ti-stat__val--ok' :
+        ira >= 95 ? 'ti-stat__val--warn' : 'ti-stat__val--err';
+    const iraLabel = ira === null ? '—' : `${ira}%`;
+
+    const valorLabel = valorDif === null || valorDif === 0
+        ? (valorDif === 0 ? formatCOP(0) : '—')
+        : formatCOP(valorDif);
 
     return `<div class="ti-stats-row">
         <div class="ti-stat">
@@ -564,7 +610,20 @@ function renderResumenStats(r, productos) {
             <span class="ti-stat__val ti-stat__val--err">${conDif}</span>
             <span class="ti-stat__label">Con diferencia</span>
         </div>
-    </div>`;
+        <div class="ti-stat ti-stat--ira">
+            <span class="ti-stat__val ${iraColor}">${iraLabel}</span>
+            <span class="ti-stat__label">IRA</span>
+        </div>
+        <div class="ti-stat ti-stat--valor">
+            <span class="ti-stat__val ti-stat__val--dinero">${valorLabel}</span>
+            <span class="ti-stat__label">Valor en diferencias</span>
+        </div>
+    </div>
+    <p class="ti-ira-nota">
+        <strong>IRA</strong> (Inventory Record Accuracy): porcentaje de productos contados que cuadran exactamente con el sistema.
+        Meta recomendada: <strong>&ge;98%</strong>.
+        ${ira !== null && ira < 98 ? `<span style="color:#c0392b">Esta toma: ${ira}% — revisar causas de diferencias.</span>` : ''}
+    </p>`;
 }
 
 function renderTablaResumen(productos, mostrarTodos) {
@@ -580,10 +639,19 @@ function renderTablaResumen(productos, mostrarTodos) {
         </p>`;
     }
 
+    // Total valor diferencias para el pie de tabla
+    const totalValorDif = items.reduce((sum, p) => {
+        return sum + Math.abs(p.diferencia ?? 0) * (p.precio ?? 0);
+    }, 0);
+    const hayPrecios = items.some(p => (p.precio ?? 0) > 0);
+
     const filas = items.map(p => {
-        const d   = p.diferencia ?? 0;
-        const cls = d > 0 ? 'ti-dif--pos' : (d < 0 ? 'ti-dif--neg' : 'ti-dif--zero');
-        const sig = d > 0 ? '+' : '';
+        const d        = p.diferencia ?? 0;
+        const cls      = d > 0 ? 'ti-dif--pos' : (d < 0 ? 'ti-dif--neg' : 'ti-dif--zero');
+        const sig      = d > 0 ? '+' : '';
+        const precio   = p.precio ?? 0;
+        const valDif   = precio > 0 ? formatCOP(Math.abs(d) * precio) : '—';
+        const valColor = precio > 0 && d !== 0 ? 'color:#c0392b;font-weight:600' : 'color:#999';
         return `<tr>
             <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2">${p.productoNombre}</td>
             <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;color:#666">${p.categoria}</td>
@@ -591,26 +659,35 @@ function renderTablaResumen(productos, mostrarTodos) {
             <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;text-align:center">${p.stockSistema}</td>
             <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;text-align:center;font-weight:600">${p.stockFisico}</td>
             <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;text-align:center">
-                <span class="ti-dif ${cls}" style="font-size:1.3rem">${sig}${d}</span>
+                <span class="ti-dif ${cls}" style="font-size:1.3rem">${sig}${d} ${p.unidad}</span>
             </td>
+            <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;text-align:right;${valColor}">${valDif}</td>
             <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;font-size:1.2rem;color:#666">${p.observacion || ''}</td>
         </tr>`;
     }).join('');
 
+    const filaPie = hayPrecios ? `
+        <tr style="background:#fdf0ef;border-top:2px solid #f5c6cb">
+            <td colspan="6" style="padding:8px 10px;font-weight:700;color:#721c24">Total valor en diferencias</td>
+            <td style="padding:8px 10px;text-align:right;font-weight:700;color:#721c24">${formatCOP(totalValorDif)}</td>
+            <td></td>
+        </tr>` : '';
+
     return `<div style="overflow-x:auto;margin-top:1.2rem;max-height:420px;overflow-y:auto">
-        <table style="width:100%;border-collapse:collapse;font-size:1.3rem;min-width:620px">
+        <table style="width:100%;border-collapse:collapse;font-size:1.3rem;min-width:700px">
             <thead>
-                <tr style="background:#f5f5f5;position:sticky;top:0">
+                <tr style="background:#f5f5f5;position:sticky;top:0;z-index:1">
                     <th style="padding:8px 10px;text-align:left;border-bottom:2px solid #ddd;white-space:nowrap">Producto</th>
                     <th style="padding:8px 10px;text-align:left;border-bottom:2px solid #ddd">Categoria</th>
                     <th style="padding:8px 10px;text-align:center;border-bottom:2px solid #ddd">Unidad</th>
                     <th style="padding:8px 10px;text-align:center;border-bottom:2px solid #ddd;white-space:nowrap">Stock Sistema</th>
                     <th style="padding:8px 10px;text-align:center;border-bottom:2px solid #ddd;white-space:nowrap">Conteo Fisico</th>
                     <th style="padding:8px 10px;text-align:center;border-bottom:2px solid #ddd">Diferencia</th>
+                    <th style="padding:8px 10px;text-align:right;border-bottom:2px solid #ddd;white-space:nowrap">Valor diferencia</th>
                     <th style="padding:8px 10px;text-align:left;border-bottom:2px solid #ddd">Observacion</th>
                 </tr>
             </thead>
-            <tbody>${filas}</tbody>
+            <tbody>${filas}${filaPie}</tbody>
         </table>
     </div>`;
 }
@@ -643,14 +720,9 @@ async function cerrarToma(aplicarAjustes) {
         }
 
         // 2. Calcular y guardar resumen final
-        const prods = tomaActual.productos;
-        const contados = prods.filter(p => p.stockFisico !== null).length;
+        const resumenCalc = calcularResumen();
         const resumen = {
-            totalProductos:   prods.length,
-            contados,
-            sinContar:        prods.length - contados,
-            conDiferencia:    prods.filter(p => p.stockFisico !== null && p.diferencia !== 0).length,
-            sinDiferencia:    prods.filter(p => p.stockFisico !== null && p.diferencia === 0).length,
+            ...resumenCalc,
             ajustesAplicados: aplicarAjustes,
         };
 
