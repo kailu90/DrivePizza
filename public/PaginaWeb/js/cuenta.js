@@ -113,15 +113,16 @@ function _syncLocalStorage(cliente) {
 function _renderNoSesion(wrap, cbs) {
   wrap.innerHTML = `
     <div class="pw-cuenta-inner">
-      <div class="pw-auth-panel">
-        <div class="pw-auth-panel-avatar">${AVATAR_LG_SVG}</div>
-        <h2 class="pw-cuenta-titulo">Mi cuenta</h2>
-        <p class="pw-auth-panel-desc">
-          Inicia sesión para ver tus pedidos, guardar tus direcciones favoritas
-          y acceder a beneficios exclusivos.
-        </p>
-        <button class="pw-btn-primary" id="btn-auth-login">Iniciar sesión</button>
-        <button class="pw-btn-outline" id="btn-auth-registro">Crear cuenta</button>
+      <div class="dp-home-promo-wrap" style="padding:0;margin-bottom:1.6rem">
+        <div class="dp-promo-banner">
+          <div class="dp-promo-banner__content">
+            <div class="dp-promo-banner__eyebrow">⭐ Drive Puntos</div>
+            <h2 class="dp-promo-banner__title">¡Tus compras ahora tienen premio!</h2>
+            <p class="dp-promo-banner__sub">Regístrate, acumula puntos con tus pedidos y conviértelos en deliciosos premios.</p>
+            <button class="dp-promo-banner__btn" id="btn-auth-registro">Registrarme</button>
+            <p class="dp-promo-banner__login">¿Ya tienes cuenta? <a id="btn-auth-login">Inicia sesión</a></p>
+          </div>
+        </div>
       </div>
     </div>
   `;
