@@ -3,7 +3,8 @@
    ============================================================ */
 
 import { getSession, getCliente, clearClienteCache, registrar, iniciarSesion, cerrarSesion } from './auth.js';
-import { initVerificacionView } from './verificacion.js';
+import { initVerificacionView }                from './verificacion.js';
+import { sincronizarAlLogin }                  from './syncService.js';
 
 /* ── SVGs ─────────────────────────────────────────────────── */
 const CHEVRON = `<svg class="pw-cuenta-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
@@ -26,7 +27,6 @@ const LIST_SVG     = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none
 const COUPON_SVG   = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V22H4V12"/><path d="M22 7H2v5h20V7z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z"/></svg>`;
 const MEGA_SVG     = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>`;
 const LOC_SVG      = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>`;
-const HEART_SVG    = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 000-7.78z"/></svg>`;
 const BELL_SVG     = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>`;
 const HELP_SVG     = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor" stroke="none"/></svg>`;
 const SETTINGS_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>`;
@@ -45,12 +45,6 @@ const MENU_ITEMS = [
     titulo: 'Mis direcciones',
     sub: 'Gestiona tus direcciones guardadas',
     icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>`,
-  },
-  {
-    id: 'favoritos',
-    titulo: 'Favoritos',
-    sub: 'Tus productos favoritos',
-    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 000-7.78z"/></svg>`,
   },
   {
     id: 'promos',
@@ -159,11 +153,6 @@ function _renderNoSesion(wrap, cbs) {
           <div><p class="dp-actividad-btn__titulo">Mis direcciones</p><p class="dp-actividad-btn__sub">Gestiona tus direcciones</p></div>
           ${CHEVRON}
         </button>
-        <button class="dp-actividad-btn dp-actividad-btn--disabled" disabled>
-          <span class="dp-actividad-btn__icon">${HEART_SVG}</span>
-          <div><p class="dp-actividad-btn__titulo">Favoritos</p><p class="dp-actividad-btn__sub">Tus productos preferidos</p></div>
-          ${CHEVRON}
-        </button>
       </div>
 
     </div>
@@ -233,6 +222,7 @@ function _renderFormLogin(wrap, cbs) {
       await iniciarSesion({ email, password });
       const cliente = await getCliente();
       _syncLocalStorage(cliente);
+      if (cliente?.id) sincronizarAlLogin(cliente.id).catch(() => {}); // migra LS → Supabase
       _renderPerfil(wrap, cliente, cbs);
     } catch (err) {
       _showError(errEl, _tradError(err.message));
@@ -312,6 +302,7 @@ function _renderFormRegistro(wrap, cbs) {
       localStorage.setItem('dp_telefono', telefono);
 
       const cliente = await getCliente();
+      if (cliente?.id) sincronizarAlLogin(cliente.id).catch(() => {}); // migra LS → Supabase
       _renderPerfil(wrap, cliente, cbs);
     } catch (err) {
       _showError(errEl, _tradError(err.message));
@@ -346,7 +337,7 @@ function _renderVerificacion(wrap, email, cbs) {
 }
 
 /* ── Render: perfil (sesión activa) ──────────────────────── */
-function _renderPerfil(wrap, cliente, { onMisPedidos, onMisDirecciones, onFavoritos, onIrAlMenu } = {}) {
+function _renderPerfil(wrap, cliente, { onMisPedidos, onMisDirecciones, onIrAlMenu } = {}) {
   const nombre     = cliente?.nombre     || localStorage.getItem('dp_nombre') || 'amigo';
   const email      = cliente?.email      || '';
   const telefono   = cliente?.telefono   || '';
@@ -448,11 +439,6 @@ function _renderPerfil(wrap, cliente, { onMisPedidos, onMisDirecciones, onFavori
           <div><p class="dp-actividad-btn__titulo">Mis direcciones</p><p class="dp-actividad-btn__sub">Gestiona tus direcciones</p></div>
           ${CHEVRON}
         </button>
-        <button class="dp-actividad-btn" data-cuenta-action="favoritos">
-          <span class="dp-actividad-btn__icon">${HEART_SVG}</span>
-          <div><p class="dp-actividad-btn__titulo">Favoritos</p><p class="dp-actividad-btn__sub">Tus productos preferidos</p></div>
-          ${CHEVRON}
-        </button>
         <button class="dp-actividad-btn dp-actividad-btn--disabled" disabled>
           <span class="dp-actividad-btn__icon">${BELL_SVG}</span>
           <div><p class="dp-actividad-btn__titulo">Notificaciones</p><p class="dp-actividad-btn__sub">Promos, puntos y pedidos</p></div>
@@ -485,10 +471,9 @@ function _renderPerfil(wrap, cliente, { onMisPedidos, onMisDirecciones, onFavori
   // Mi actividad — listeners existentes
   wrap.querySelector('[data-cuenta-action="pedidos"]')?.addEventListener('click', () => onMisPedidos?.());
   wrap.querySelector('[data-cuenta-action="direcciones"]')?.addEventListener('click', () => onMisDirecciones?.());
-  wrap.querySelector('[data-cuenta-action="favoritos"]')?.addEventListener('click', () => onFavoritos?.());
 
   // Accesos rápidos de fidelización
-  const cuentaCbs = { onMisPedidos, onMisDirecciones, onFavoritos, onIrAlMenu };
+  const cuentaCbs = { onMisPedidos, onMisDirecciones, onIrAlMenu };
   wrap.querySelectorAll('.dp-quick-btn').forEach(btn => {
     btn.addEventListener('click', async () => {
       const { initCatalogoView, initMovimientosView, initCuponesView } = await import('./beneficios.js');
@@ -506,10 +491,10 @@ function _renderPerfil(wrap, cliente, { onMisPedidos, onMisDirecciones, onFavori
     if (!tel) return;
     initVerificacionView(wrap, tel, {
       onVerificado: clienteActualizado => {
-        _renderPerfil(wrap, clienteActualizado, { onMisPedidos, onMisDirecciones, onFavoritos, onIrAlMenu });
+        _renderPerfil(wrap, clienteActualizado, { onMisPedidos, onMisDirecciones, onIrAlMenu });
       },
       onCancelar: () => {
-        _renderPerfil(wrap, cliente, { onMisPedidos, onMisDirecciones, onFavoritos, onIrAlMenu });
+        _renderPerfil(wrap, cliente, { onMisPedidos, onMisDirecciones, onIrAlMenu });
       },
     });
   });
@@ -518,7 +503,7 @@ function _renderPerfil(wrap, cliente, { onMisPedidos, onMisDirecciones, onFavori
   wrap.querySelector('#btn-cuenta-salir')?.addEventListener('click', async () => {
     await cerrarSesion();
     ['dp_sede', 'dp_direccion', 'dp_nombre', 'dp_telefono'].forEach(k => localStorage.removeItem(k));
-    _renderNoSesion(wrap, { onMisPedidos, onMisDirecciones, onFavoritos, onIrAlMenu });
+    _renderNoSesion(wrap, { onMisPedidos, onMisDirecciones, onIrAlMenu });
   });
 
   // Cargar extras async: puntos pendientes + próximo premio
@@ -612,6 +597,7 @@ function _renderCompletarPerfil(wrap, session, cbs) {
 
       clearClienteCache();
       const cliente = await getCliente();
+      if (cliente?.id) sincronizarAlLogin(cliente.id).catch(() => {}); // migra LS → Supabase
       _renderPerfil(wrap, cliente, cbs);
     } catch (err) {
       _showError(errEl, _tradError(err.message));
@@ -622,9 +608,9 @@ function _renderCompletarPerfil(wrap, session, cbs) {
 }
 
 /* ── Entrada principal ───────────────────────────────────── */
-export async function initCuentaView({ onMisPedidos, onMisDirecciones, onFavoritos, onIrAlMenu } = {}) {
+export async function initCuentaView({ onMisPedidos, onMisDirecciones, onIrAlMenu } = {}) {
   const wrap = document.getElementById('cuenta-wrap');
-  const cbs  = { onMisPedidos, onMisDirecciones, onFavoritos, onIrAlMenu };
+  const cbs  = { onMisPedidos, onMisDirecciones, onIrAlMenu };
 
   const session = await getSession();
   if (!session) {

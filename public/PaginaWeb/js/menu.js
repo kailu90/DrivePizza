@@ -13,10 +13,8 @@ import { initHomeView } from './home.js';
 import { initCuentaView }       from './cuenta.js';
 import { initMisPedidosView }   from './misPedidos.js';
 import { initMisDireccionesView } from './misDirecciones.js';
-import { initMisFavoritosView, isFavorito, toggleFavorito } from './misFavoritos.js';
-
 // ── CAMBIO DE VISTA (SPA) ─────────────────────────────────────
-const ALL_VIEWS = ['home', 'menu', 'cuenta', 'pedidos', 'direcciones', 'favoritos'];
+const ALL_VIEWS = ['home', 'menu', 'cuenta', 'pedidos', 'direcciones'];
 let currentView  = 'cuenta';
 let menuScrollY       = 0;
 let _pendingCatScroll = null;   // grupo a activar al llegar al menú desde home
@@ -71,7 +69,6 @@ function switchView(toView) {
           onIrAlMenu:       () => switchView('menu'),
           onMisPedidos:     () => switchView('pedidos'),
           onMisDirecciones: () => switchView('direcciones'),
-          onFavoritos:      () => switchView('favoritos'),
         });
       } else if (toView === 'pedidos') {
         await initMisPedidosView({
@@ -82,14 +79,6 @@ function switchView(toView) {
         initMisDireccionesView({
           onVolver: () => switchView(prev),
         });
-      } else if (toView === 'favoritos') {
-        initMisFavoritosView({
-          onVolver: () => switchView(prev),
-          onAgregarProducto: producto => {
-            switchView('menu');
-            setTimeout(() => abrirProductSheet(producto), 400);
-          },
-        });
       }
     }
 
@@ -98,7 +87,6 @@ function switchView(toView) {
     // Actualizar botón activo en bottom nav
     document.getElementById('bottom-nav-inicio')?.classList.toggle('pw-bottom-nav-btn--active', toHome);
     document.getElementById('bottom-nav-menu')?.classList.toggle('pw-bottom-nav-btn--active', toMenu);
-    document.getElementById('bottom-nav-favoritos')?.classList.toggle('pw-bottom-nav-btn--active', toView === 'favoritos');
     document.getElementById('bottom-nav-cuenta')?.classList.toggle('pw-bottom-nav-btn--active',
       ['cuenta', 'pedidos', 'direcciones'].includes(toView));
 
@@ -158,7 +146,7 @@ initBottomNav({
     switchView('menu');
   },
   onCuenta:    () => switchView('cuenta'),
-  onFavoritos: () => switchView('cuenta'),
+  onBeneficios: () => switchView('cuenta'),
 });
 
 // Exponer altura real del nav como variable CSS
@@ -297,7 +285,6 @@ function init() {
     onIrAlMenu:       () => { if (getSedeActual()) switchView('menu'); else switchView('home'); },
     onMisPedidos:     () => switchView('pedidos'),
     onMisDirecciones: () => switchView('direcciones'),
-    onFavoritos:      () => switchView('favoritos'),
   });
 }
 
@@ -484,7 +471,7 @@ function renderProductos() {
       return `
         <div class="pw-product-card" data-p="${dataP}" tabindex="0" role="button"
              aria-label="Agregar ${p.nombre}">
-          <div class="pw-product-img${imgSrc ? '' : ' pw-product-img--placeholder'}">${imgHTML}<button class="pw-product-fav-btn" tabindex="-1" aria-label="Agregar a favoritos"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 000-7.78z"/></svg></button></div>
+          <div class="pw-product-img${imgSrc ? '' : ' pw-product-img--placeholder'}">${imgHTML}</div>
           <div class="pw-product-info">
             <div class="pw-product-nombre">${p.nombre}</div>
             ${p.descripcion ? `<div class="pw-product-desc">${p.descripcion}</div>` : ''}
@@ -515,19 +502,6 @@ function renderProductos() {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); }
     });
 
-    // Corazon favorito
-    const favBtn = card.querySelector('.pw-product-fav-btn');
-    if (favBtn) {
-      const isFav = isFavorito(producto.nombre);
-      favBtn.classList.toggle('pw-product-fav-btn--active', isFav);
-      if (isFav) favBtn.setAttribute('aria-label', 'Quitar de favoritos');
-      favBtn.addEventListener('click', e => {
-        e.stopPropagation();
-        const isNowFav = toggleFavorito(producto, producto.categoria);
-        favBtn.classList.toggle('pw-product-fav-btn--active', isNowFav);
-        favBtn.setAttribute('aria-label', isNowFav ? 'Quitar de favoritos' : 'Agregar a favoritos');
-      });
-    }
   });
 
   const observer = new IntersectionObserver(entries => {

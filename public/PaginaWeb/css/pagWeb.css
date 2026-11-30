@@ -3356,7 +3356,7 @@ input, textarea, select { font-family: var(--dp-font-ui); }
 }
 #bottom-nav-inicio.pw-bottom-nav-btn--active .pw-bottom-nav-svg,
 #bottom-nav-menu.pw-bottom-nav-btn--active .pw-bottom-nav-svg,
-#bottom-nav-favoritos.pw-bottom-nav-btn--active .pw-bottom-nav-svg,
+#bottom-nav-beneficios.pw-bottom-nav-btn--active .pw-bottom-nav-svg,
 #bottom-nav-cuenta.pw-bottom-nav-btn--active .pw-bottom-nav-svg {
   fill: currentColor;
   stroke: none;
@@ -3837,8 +3837,14 @@ input, textarea, select { font-family: var(--dp-font-ui); }
 .pw-cuenta-chevron { color: rgba(45, 45, 45, .28); flex-shrink: 0; }
 .pw-cuenta-menu-separator { height: 6px; background: var(--dp-sand); }
 
-/* ── SHARED SUB-VIEWS (Pedidos / Direcciones / Favoritos) ─── */
+/* ── SHARED SUB-VIEWS (Pedidos / Direcciones) ───────────── */
 .pw-subview-wrap { padding-bottom: calc(var(--nav-height, 64px) + 1.5rem); }
+.pw-subview-loading {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--dp-text-muted, #888);
+  font-size: .9rem;
+}
 
 .pw-subview-header {
   position: sticky; top: 0; z-index: 100;
@@ -4133,62 +4139,6 @@ input, textarea, select { font-family: var(--dp-font-ui); }
   font-size: .8rem; color: rgba(45,45,45,.6);
   display: flex; flex-direction: column; gap: .75rem; align-items: center;
 }
-
-/* ── MIS FAVORITOS ───────────────────────────────────────── */
-.pw-favs-group { margin-bottom: 1.5rem; }
-.pw-favs-group-title {
-  font-size: .72rem; font-weight: 700;
-  text-transform: uppercase; letter-spacing: .04em;
-  color: rgba(45,45,45,.4); margin: 0 0 .6rem .1rem;
-}
-.pw-favs-card {
-  background: #fff; border-radius: 14px; padding: .75rem;
-  display: flex; gap: .75rem; align-items: flex-start;
-  box-shadow: 0 1px 4px rgba(0,0,0,.06); margin-bottom: .5rem;
-}
-.pw-favs-card-img {
-  width: 80px; height: 70px; flex-shrink: 0;
-  border-radius: 10px; overflow: hidden;
-  background: rgba(49,75,39,.06);
-  display: flex; align-items: center; justify-content: center;
-}
-.pw-favs-card-img img { width: 100%; height: 100%; object-fit: cover; }
-.pw-favs-card-info {
-  flex: 1; min-width: 0;
-  display: flex; flex-direction: column; gap: .15rem;
-}
-.pw-favs-cat    { font-size: .62rem; font-weight: 700; color: rgba(45,45,45,.4); text-transform: uppercase; letter-spacing: .03em; }
-.pw-favs-nombre { font-size: .85rem; font-weight: 700; color: var(--dp-dark); }
-.pw-favs-precio { font-size: .8rem;  font-weight: 700; color: var(--dp-orange); }
-.pw-favs-fecha  { font-size: .65rem; color: rgba(45,45,45,.4); }
-.pw-favs-card-actions { display: flex; flex-direction: column; gap: .4rem; align-items: flex-end; }
-.pw-favs-btn-quitar {
-  color: var(--dp-orange); width: 28px; height: 28px;
-  display: flex; align-items: center; justify-content: center;
-}
-.pw-favs-btn-agregar {
-  font-size: .75rem; font-weight: 700; color: #fff;
-  background: var(--dp-green); padding: .35rem .65rem;
-  border-radius: 8px; white-space: nowrap;
-}
-.pw-favs-btn-agregar:active { background: #3d5e30; }
-
-/* ── CORAZON EN PRODUCT CARDS ──────────────────────────────── */
-.pw-product-img { position: relative; }
-.pw-product-fav-btn {
-  position: absolute; top: 5px; right: 5px; z-index: 2;
-  width: 30px; height: 30px;
-  background: rgba(255,255,255,.85);
-  border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  color: rgba(45,45,45,.35);
-  box-shadow: 0 1px 4px rgba(0,0,0,.1);
-  transition: color .15s, background .15s;
-}
-.pw-product-fav-btn:active { background: #fff; }
-.pw-product-fav-btn--active { color: var(--dp-orange); background: rgba(255,255,255,.95); }
-.pw-product-fav-btn--active svg { fill: var(--dp-orange); stroke: var(--dp-orange); }
-.pw-product-fav-btn svg { transition: fill .2s, stroke .2s; }
 
 /* ── BOTÓN OUTLINE ────────────────────────────────────────── */
 .pw-btn-outline {

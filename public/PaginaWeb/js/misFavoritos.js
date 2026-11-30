@@ -1,8 +1,9 @@
 /* ============================================================
    Drive Pizza — Vista Mis Favoritos + helpers de toggle
    ============================================================ */
-import { PRODUCT_IMAGES } from './menuData.js';
-import { formatPrecio }   from './carrito.js';
+import { PRODUCT_IMAGES }                             from './menuData.js';
+import { formatPrecio }                              from './carrito.js';
+import { getFavoritos, sincAgregarFavorito, sincQuitarFavorito } from './syncService.js';
 
 const LS_KEY = 'dp_favoritos';
 
@@ -31,18 +32,20 @@ export function toggleFavorito(producto, categoria) {
   if (idx >= 0) {
     favs.splice(idx, 1);
     localStorage.setItem(LS_KEY, JSON.stringify(favs));
+    sincQuitarFavorito(producto.nombre).catch(() => {}); // sincroniza con Supabase si hay sesión
     return false;
   }
   const precios = Object.values(producto.opciones || {});
   favs.push({
-    nombre:       producto.nombre,
-    categoria:    categoria || producto.categoria || '',
-    descripcion:  producto.descripcion || '',
-    opciones:     producto.opciones || {},
-    precio:       precios.length ? Math.min(...precios) : 0,
+    nombre:        producto.nombre,
+    categoria:     categoria || producto.categoria || '',
+    descripcion:   producto.descripcion || '',
+    opciones:      producto.opciones || {},
+    precio:        precios.length ? Math.min(...precios) : 0,
     fechaAgregado: new Date().toISOString(),
   });
   localStorage.setItem(LS_KEY, JSON.stringify(favs));
+  sincAgregarFavorito(producto, categoria).catch(() => {}); // sincroniza con Supabase si hay sesión
   return true;
 }
 
@@ -95,16 +98,19 @@ export function initMisFavoritosView({ onVolver, onAgregarProducto } = {}) {
   wrap.querySelector('#btn-favs-back').addEventListener('click', () => onVolver?.());
   renderFavs();
 
-  function renderFavs() {
-    const favs  = getFavs();
+  async function renderFavs() {
     const inner = document.getElementById('favs-inner');
+    inner.innerHTML = '<p class="pw-subview-loading">Cargando...</p>';
+
+    // Carga desde Supabase si hay sesión, localStorage si no
+    const favs = await getFavoritos();
 
     if (!favs.length) {
       inner.innerHTML = `
         <div class="pw-subview-info-card">
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--dp-orange)"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 000-7.78z"/></svg>
           <h3>Tus productos favoritos</h3>
-          <p>Toca el coraz\u00f3n en cualquier producto del men\u00fa para guardarlo aqu\u00ed.</p>
+          <p>Toca el corazón en cualquier producto del menú para guardarlo aquí.</p>
         </div>`;
       return;
     }
@@ -124,8 +130,10 @@ export function initMisFavoritosView({ onVolver, onAgregarProducto } = {}) {
       btn.addEventListener('click', e => {
         e.stopPropagation();
         const nombre = decodeURIComponent(btn.dataset.nombre);
-        const rest   = getFavs().filter(f => f.nombre !== nombre);
+        // Actualiza localStorage y sincroniza con Supabase si hay sesión
+        const rest = getFavs().filter(f => f.nombre !== nombre);
         localStorage.setItem(LS_KEY, JSON.stringify(rest));
+        sincQuitarFavorito(nombre).catch(() => {});
         // Desactivar corazon en la card del menu si está renderizado
         document.querySelectorAll('.pw-product-fav-btn').forEach(b => {
           const card = b.closest('.pw-product-card');

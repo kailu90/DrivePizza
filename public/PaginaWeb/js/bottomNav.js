@@ -4,7 +4,7 @@
    conecta listeners y actualiza el badge del carrito.
    ============================================================ */
 
-export function initBottomNav({ onInicio, onMenu, onFavoritos, onCuenta } = {}) {
+export function initBottomNav({ onInicio, onMenu, onBeneficios, onCuenta } = {}) {
   document.getElementById('bottom-nav-inicio')?.addEventListener('click', () => {
     onInicio ? onInicio() : (window.location.href = 'index.html');
   });
@@ -13,8 +13,8 @@ export function initBottomNav({ onInicio, onMenu, onFavoritos, onCuenta } = {}) 
     onMenu ? onMenu() : (window.location.href = 'menu.html');
   });
 
-  document.getElementById('bottom-nav-favoritos')?.addEventListener('click', () => {
-    onFavoritos?.();
+  document.getElementById('bottom-nav-beneficios')?.addEventListener('click', () => {
+    onBeneficios?.();
   });
 
   document.getElementById('bottom-nav-cuenta')?.addEventListener('click', () => {

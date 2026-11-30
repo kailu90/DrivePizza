@@ -28,7 +28,7 @@ const APP_SHELL = [
   '/PaginaWeb/js/auth.js',
   '/PaginaWeb/js/misPedidos.js',
   '/PaginaWeb/js/misDirecciones.js',
-  '/PaginaWeb/js/misFavoritos.js',
+  '/PaginaWeb/js/syncService.js',
   '/PaginaWeb/js/verificacion.js',
   '/PaginaWeb/js/normalizarDir.js',
 ];
