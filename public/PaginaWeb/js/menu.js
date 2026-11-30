@@ -286,6 +286,7 @@ function init() {
   // Bottom nav: activar cuenta
   document.getElementById('bottom-nav-menu')?.classList.remove('pw-bottom-nav-btn--active');
   document.getElementById('bottom-nav-cuenta')?.classList.add('pw-bottom-nav-btn--active');
+  window.scrollTo(0, 0);
 
   if (sede) {
     // Inicializar el menú en background (disponible sin esperas al navegar)

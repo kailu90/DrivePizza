@@ -114,16 +114,7 @@ function _renderNoSesion(wrap, cbs) {
   wrap.innerHTML = `
     <div class="pw-cuenta-inner">
 
-      <!-- Perfil placeholder -->
-      <div class="pw-cuenta-perfil">
-        <div class="pw-cuenta-avatar">${AVATAR_SVG}</div>
-        <div class="pw-cuenta-perfil-info">
-          <p class="pw-cuenta-hola">Mi cuenta</p>
-          <span class="pw-cuenta-sub">Inicia sesión o regístrate</span>
-        </div>
-      </div>
-
-      <!-- Drive Puntos card — misma estructura que la versión autenticada -->
+      <!-- Drive Puntos card — lo primero visible al abrir la app -->
       <div class="dp-puntos-card">
         <div class="dp-puntos-card__content">
           <div class="dp-puntos-card__eyebrow">${GIFT_SVG} Mis Drive Puntos</div>
