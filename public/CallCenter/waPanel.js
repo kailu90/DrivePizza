@@ -217,6 +217,7 @@ let _wsRetry         = 0;
 let _asesorDdEl      = null;  // dropdown asesor singleton en <body> (escapa overflow:hidden del panel)
 let _qrNumero        = null;  // numero cuyo QR modal esta abierto
 let _waitingQrFor    = null;  // numero que este cliente esta esperando escanear (solo quien lo genero)
+let _qrImageShown    = false; // true solo cuando se renderizó imagen QR real (no spinner)
 let _qrStepTimers    = [];    // timers de animación de pasos del modal QR
 let _qrCountdownTimer = null; // intervalo del cronómetro del modal QR
 let _tmpMsgId        = 0;     // contador para identificar mensajes optimistas
@@ -4923,7 +4924,8 @@ function _onStatus({ numero, sede, status }) {
     if (_state.activeNum === numero) _updateOfflineBar();
 
     // QR escaneado — mostrar animación de confirmación en el modal
-    if (status === 'conectando' && _waitingQrFor === numero) {
+    // Solo si el usuario realmente escaneó el QR (imagen fue mostrada)
+    if (status === 'conectando' && _waitingQrFor === numero && _qrImageShown) {
         const modal = document.getElementById('wap-qr-modal');
         const imgEl = document.getElementById('wap-qr-img');
         const hintEl = document.getElementById('wap-qr-hint');
@@ -4948,6 +4950,12 @@ function _onStatus({ numero, sede, status }) {
         _closeQr();
         const sede2 = _state.sesiones.find(s => s.numero === numero)?.sede;
         _showToast(`WhatsApp ${_capitalizarSede(sede2) || _fmtPhone(numero)} conectado`);
+    }
+
+    // Cerrar QR modal si la conexión falló (desconectado/reconectando) mientras el modal estaba abierto
+    if ((status === 'desconectado' || status === 'reconectando') && _qrNumero === numero) {
+        const modal = document.getElementById('wap-qr-modal');
+        if (modal?.classList.contains('active')) _closeQr();
     }
 }
 
@@ -8396,6 +8404,7 @@ function _showQr(numero, qrData) {
         _stopQrSteps();
         imgEl.innerHTML = `<img src="${qrData}" alt="QR WhatsApp">`;
         if (hintEl) hintEl.style.display = '';
+        _qrImageShown = true;
         _startQrCountdown(180);
     } else {
         // Sin QR aún — mostrar loader animado con pasos
@@ -8425,8 +8434,9 @@ function _closeQr() {
     _stopQrSteps();
     _stopQrCountdown();
     document.getElementById('wap-qr-modal')?.classList.remove('active');
-    _qrNumero     = null;
-    _waitingQrFor = null;
+    _qrNumero      = null;
+    _waitingQrFor  = null;
+    _qrImageShown  = false;
 }
 
 function _startQrCountdown(totalSecs) {
