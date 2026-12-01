@@ -25,9 +25,8 @@ let barrioCoords    = {};
 
 // ── CONSTANTES ───────────────────────────────────────────────
 const BANNERS = [
-  { src: '../Imagenes/banners/banner1-desk.jpg',    srcMobile: '../Imagenes/banners/BannerPaginaWeb.jpeg',  alt: 'Drive Pizza' },
-  { src: '../Imagenes/banners/banner2-desk.jpg',    srcMobile: '../Imagenes/banners/BannerPaginaWeb2.jpeg', alt: 'Drive Pizza', objectPosition: 'center bottom' },
-  { src: '../Imagenes/banners/BannerBerrionda.png', srcMobile: '../Imagenes/banners/BannerBerrionda.png',   alt: 'Promo Berrionda' },
+  { src: '../Imagenes/banners/banner1-desk.jpg', srcMobile: '../Imagenes/banners/BannerPaginaWeb.jpeg',  alt: 'Drive Pizza' },
+  { src: '../Imagenes/banners/banner2-desk.jpg', srcMobile: '../Imagenes/banners/BannerPaginaWeb2.jpeg', alt: 'Drive Pizza', objectPosition: 'center bottom' },
 ];
 
 const SEDE_IMGS = {
@@ -73,7 +72,6 @@ function initBanner() {
         ${b.srcMobile ? `<source media="(max-width:599px)" srcset="${b.srcMobile}">` : ''}
         <img src="${b.src}" alt="${b.alt ?? ''}" ${b.objectPosition ? `style="object-position:${b.objectPosition}"` : ''}>
       </picture>
-      <div class="pw-banner-overlay"></div>
       ${b.href ? '</a>' : ''}
     </div>`).join('');
 

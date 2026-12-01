@@ -1,4 +1,8 @@
 import { randomBytes }              from 'node:crypto'
+import { writeFile, readFile, unlink } from 'node:fs/promises'
+import { execFile }                from 'node:child_process'
+import { promisify }               from 'node:util'
+const execFileAsync = promisify(execFile)
 import { supabase }                 from '../../config/supabase.js'
 import { redis }                    from '../../config/redis.js'
 import { encryptToken, decryptToken } from './ig-crypto.js'
@@ -769,6 +773,24 @@ export async function instagramRoutes(fastify, options) {
     const { accountId, igsid, asesor } = fields
     if (!accountId || !igsid || !fileBuffer)
       return reply.code(400).send({ ok: false, error: 'accountId, igsid y archivo requeridos' })
+
+    // Transcodificar audio/webm → audio/ogg (Instagram no acepta webm aunque tenga codec opus)
+    // ffmpeg copia el stream opus sin re-encodear — rápido y sin pérdida de calidad
+    if ((mimetype || '').startsWith('audio/webm')) {
+      const tmpIn  = `/tmp/ig-audio-${Date.now()}.webm`
+      const tmpOut = tmpIn.replace('.webm', '.ogg')
+      try {
+        await writeFile(tmpIn, fileBuffer)
+        await execFileAsync('ffmpeg', ['-y', '-i', tmpIn, '-c:a', 'copy', '-f', 'ogg', tmpOut])
+        fileBuffer = await readFile(tmpOut)
+        mimetype   = 'audio/ogg'
+      } catch (convErr) {
+        fastify.log.warn({ convErr: convErr.message }, 'ig/media/upload: fallo transcodificación webm→ogg, se envía webm original')
+      } finally {
+        await unlink(tmpIn).catch(() => {})
+        await unlink(tmpOut).catch(() => {})
+      }
+    }
 
     // Derivar tipo IG a partir del MIME
     const base = (mimetype || '').split(';')[0].trim()

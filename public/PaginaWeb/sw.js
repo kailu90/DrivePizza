@@ -3,7 +3,7 @@
    Estrategia: cache-first para /PaginaWeb/, network-first para APIs
    ============================================================ */
 
-const CACHE_VERSION = 'dp-v1';
+const CACHE_VERSION = 'dp-v2';
 
 // App shell: archivos core del SPA
 const APP_SHELL = [

@@ -2891,12 +2891,6 @@ input, textarea, select { font-family: var(--dp-font-ui); }
   object-position: center;
   display: block;
 }
-.pw-banner-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(160deg, rgba(40,76,34,.2) 0%, rgba(40,76,34,.05) 100%);
-  border-radius: var(--dp-radius-lg);
-}
 .pw-banner-content {
   position: absolute;
   bottom: 1.6rem;
