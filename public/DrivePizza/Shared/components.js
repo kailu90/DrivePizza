@@ -93,6 +93,7 @@ export function CargarHeader(nombreSede, homeUrl = null, mostrarSala = false) {
 
     headerContainer.innerHTML = `
         <header class="header">
+            <button id="hamburger-btn" class="hamburger-btn" aria-label="Menú">☰</button>
             <div class="sidebar_img">
                 <img src="../Imagenes/logo.png" alt="logo drive">
             </div>
@@ -194,18 +195,20 @@ export function CargarSidebar(onReady = null) {
                 document.body.appendChild(overlay);
             }
 
-            const toggleBtn = document.getElementById('toggle-btn');
-            const sidebar   = document.getElementById('sidebar');
-            const main      = document.querySelector('.dashboard__main, .inventory__main, .ap-main, .inf-main, .mc-main');
-            const footer    = document.querySelector('.dashboard__footer, .inventory__footer');
-            const sections  = document.querySelectorAll('.dashboard__section, .inventory__section');
-            const isMobile  = () => window.innerWidth <= 768;
+            const toggleBtn  = document.getElementById('toggle-btn');
+            const hamburger  = document.getElementById('hamburger-btn');
+            const sidebar    = document.getElementById('sidebar');
+            const main       = document.querySelector('.dashboard__main, .inventory__main, .ap-main, .inf-main, .mc-main');
+            const footer     = document.querySelector('.dashboard__footer, .inventory__footer');
+            const sections   = document.querySelectorAll('.dashboard__section, .inventory__section');
+            const isMobile   = () => window.innerWidth <= 768;
 
             function closeSidebar() {
                 sidebar?.classList.add('sidebar--collapsed');
                 overlay.classList.remove('active');
                 toggleBtn?.classList.add('rotate');
                 if (toggleBtn) toggleBtn.textContent = '>';
+                if (hamburger) hamburger.textContent = '☰';
                 if (!isMobile()) {
                     main?.classList.add('margin-hidden');
                     footer?.classList.add('margin-hidden');
@@ -218,6 +221,7 @@ export function CargarSidebar(onReady = null) {
                 sidebar?.classList.remove('sidebar--collapsed');
                 toggleBtn?.classList.remove('rotate');
                 if (toggleBtn) toggleBtn.textContent = '<';
+                if (hamburger) hamburger.textContent = '✕';
                 if (isMobile()) {
                     overlay.classList.add('active');
                 } else {
@@ -231,11 +235,17 @@ export function CargarSidebar(onReady = null) {
             // Auto-ocultar en mobile al cargar
             if (isMobile()) closeSidebar();
 
+            // Toggle desktop
             if (toggleBtn && sidebar) {
                 toggleBtn.addEventListener('click', () => {
                     sidebar.classList.contains('sidebar--collapsed') ? openSidebar() : closeSidebar();
                 });
             }
+
+            // Hamburger mobile (en el header)
+            hamburger?.addEventListener('click', () => {
+                sidebar.classList.contains('sidebar--collapsed') ? openSidebar() : closeSidebar();
+            });
 
             // Cerrar al tocar el overlay
             overlay.addEventListener('click', closeSidebar);

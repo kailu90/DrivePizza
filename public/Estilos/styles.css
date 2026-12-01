@@ -1427,10 +1427,11 @@ li.product.is-selected label {
   flex-direction: column;
   background-color: var(--color-primario);
   color: var(--color-secundario);
-  width: 220px;
-  padding: 14rem 0;
+  width: 240px;
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
   position: fixed;
-  top: 0px;
+  top: 80px;
   bottom: 0;
   left: 0;
 }
@@ -1506,6 +1507,11 @@ li.product.is-selected label {
 }
 
 
+/* Hamburger en header — solo visible en mobile */
+.hamburger-btn {
+    display: none;
+}
+
 .toggle-btn , .inventory-toggle {
   width: 50px;
   height: 50px;
@@ -1556,40 +1562,46 @@ li.product.is-selected label {
 /* Sidebar como drawer overlay full-width en mobile, arranca debajo del header */
 .sidebar {
     width: 100% !important;
-    top: 58px;
+    top: 58px !important;
     z-index: 1000;
+    padding: 0 0 2rem;
+}
+.sidebar__list > li:first-child { margin-top: 0; }
+.sidebar__nav {
+    flex: 1;
+    overflow-y: auto;       /* scroll cuando los ítems superan la pantalla */
+}
+.sidebar__link {
+    text-align: left;
+    padding: 1.2rem 2.4rem; /* tap target generoso (~24px) + alineación drawer */
+    font-size: 1.5rem;
+}
+.sidebar__section-label {
+    padding: 0.4rem 2.4rem 0.2rem;
 }
 .sidebar-overlay {
     top: 58px;
 }
 
-/* Toggle visible en mobile, alineado con el header */
-.toggle-btn {
-    display: flex !important;
+/* toggle-btn solo se usa en desktop — en mobile se oculta */
+.toggle-btn { display: none !important; }
+
+/* Hamburger en header mobile */
+.hamburger-btn {
+    display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     width: 38px;
     height: 38px;
-    font-size: 0;           /* oculta el < > que pone el JS */
-    top: 10px;
-    left: 10px !important;
-    z-index: 1100;
-    border-radius: 8px;
+    background: none;
+    border: none;
+    color: var(--color-secundario);
+    font-size: 2.2rem;
+    cursor: pointer;
+    padding: 0;
+    border-radius: 6px;
 }
-/* Hamburger cuando sidebar está cerrado */
-.toggle-btn.rotate::before {
-    content: '☰';
-    font-size: 22px;
-    line-height: 1;
-}
-/* X cuando sidebar está abierto */
-.toggle-btn::before {
-    content: '✕';
-    font-size: 20px;
-    line-height: 1;
-}
-/* En mobile el toggle no se mueve — siempre en la misma posición */
-.toggle-btn.left-hidden { left: 10px !important; }
 .sidebar--collapsed { width: 0 !important; overflow: hidden; transform: translateX(-100%); }
 .sidebar--collapsed * { opacity: 0; }
 
@@ -1809,6 +1821,11 @@ li.product.is-selected label {
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 0;
+}
+
+/* tabular-nums solo en columnas monetarias (Valor Neto, Valor con Servicio) */
+.inventory-management__cell:nth-child(5),
+.inventory-management__cell:nth-child(6) {
     font-variant-numeric: tabular-nums;
 }
 
@@ -2279,7 +2296,7 @@ dialog.ap-modal-dialog {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 3rem 2rem 0;
+  padding: 1rem 1rem 0;
 }
 
 /* título + tabla scrollean juntos; paginación queda fija al fondo */
@@ -2308,6 +2325,8 @@ dialog.ap-modal-dialog {
 .iframe-content {
     margin-top: 0 !important;
     margin-bottom: 0 !important;
+    margin-left: 0 !important;
+    padding-left: 0 !important;
 }
 
 /* Link activo en sidebar */
@@ -2689,14 +2708,17 @@ dialog.ap-modal-dialog {
 
 /* ── Layout principal ── */
 .dashboard__main, .inventory__main {
-    margin-left: 12px !important;
-    margin-top: 66px;
+    margin-left: 0 !important;
+    margin-top: 58px;
     margin-bottom: 20px;
-    padding: 0.8rem;
+    padding: 0.4rem 0;
     font-size: 1.2rem;
 }
 .dashboard__section, .inventory__section {
     margin-left: 0 !important;
+}
+.inventory-management {
+    padding: 0.5rem 0.6rem;
 }
 
 /* ── Título sección + botones ── */
@@ -2735,10 +2757,10 @@ dialog.ap-modal-dialog {
 #table-dashboard th:nth-child(n+5),
 #table-dashboard td:nth-child(n+5) { display: none; }
 #table-dashboard { table-layout: fixed; }
-#table-dashboard th:nth-child(1), #table-dashboard td:nth-child(1) { width: 12%; }
+#table-dashboard th:nth-child(1), #table-dashboard td:nth-child(1) { width: 16%; }
 #table-dashboard th:nth-child(2), #table-dashboard td:nth-child(2) { width: 28%; }
 #table-dashboard th:nth-child(3), #table-dashboard td:nth-child(3) { width: 28%; text-align: center; white-space: nowrap; overflow: hidden; }
-#table-dashboard th:nth-child(4), #table-dashboard td:nth-child(4) { width: 32%; }
+#table-dashboard th:nth-child(4), #table-dashboard td:nth-child(4) { width: 28%; }
 #table-dashboard td:nth-child(3) .sede-nombre {
     display: inline-block;
     max-width: calc(100% - 32px);
