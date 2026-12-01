@@ -1431,7 +1431,7 @@ li.product.is-selected label {
   padding-top: 1.5rem;
   padding-bottom: 1.5rem;
   position: fixed;
-  top: 80px;
+  top: 100px;
   bottom: 0;
   left: 0;
 }

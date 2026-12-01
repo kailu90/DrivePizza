@@ -8,20 +8,20 @@
     <link rel="stylesheet" href="../Estilos/pedidosPizzeria.css">
     <link rel="shortcut icon" href="../Imagenes/logo.png" type="image/x-icon">
     <style>
-        /* ── Sidebar: empieza bajo el header, sin padding de logo ── */
+        /* ── Sidebar: empieza bajo el header (logo = 100px) ── */
         .sidebar {
-            top: 80px !important;
+            top: 100px !important;
             padding-top: 1.5rem !important;
             padding-bottom: 1.5rem !important;
             width: 240px !important;
         }
-        /* ── Main: margen = ancho del sidebar ── */
+        /* ── Main: margen = altura header (100px) ── */
         .dashboard__main {
             padding: 0 !important;
             overflow: hidden;
             margin-bottom: 0 !important;
             margin-left: 240px;
-            margin-top: 80px;
+            margin-top: 100px;
             position: relative;
         }
         .dashboard__main.margin-hidden {
@@ -42,7 +42,7 @@
         #shell-nav-bar { left: 240px !important; }
         #planta-frame {
             width: 100%;
-            height: calc(100vh - 80px - 38px); /* 38px = altura footer fijo */
+            height: calc(100vh - 100px - 38px); /* 38px = altura footer fijo */
             border: none;
             display: block;
             background: #f4ecdf;
@@ -50,7 +50,7 @@
         /* Barra de progreso — fija debajo del header, a la derecha del sidebar */
         #shell-nav-bar {
             position: fixed;
-            top: 80px; /* sobreescrito por JS con altura real del header */
+            top: 100px; /* sobreescrito por JS con altura real del header */
             left: 240px; /* sobreescrito por regla de arriba */
             right: 0;
             height: 3px;
