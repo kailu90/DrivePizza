@@ -1471,9 +1471,9 @@ li.product.is-selected label {
   padding: 0.5rem;
   border-radius: 4px;
   font-size: 1.4rem;
+  line-height: 1;
   transition: background-color 0.3s;
   cursor: pointer;
-  justify-content: center;
 }
 
 .sidebar__link:hover {
