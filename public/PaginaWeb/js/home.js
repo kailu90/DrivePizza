@@ -24,11 +24,6 @@ let todosLosBarrios = [];
 let barrioCoords    = {};
 
 // ── CONSTANTES ───────────────────────────────────────────────
-const BANNERS = [
-  { src: '../Imagenes/banners/banner1-desk.jpg', srcMobile: '../Imagenes/banners/BannerPaginaWeb.jpeg',  alt: 'Drive Pizza' },
-  { src: '../Imagenes/banners/banner2-desk.jpg', srcMobile: '../Imagenes/banners/BannerPaginaWeb2.jpeg', alt: 'Drive Pizza', objectPosition: 'center bottom' },
-];
-
 const SEDE_IMGS = {
   'acropolis':   '../Imagenes/sedes/acropolis.png',
   'cabecera':    '../Imagenes/sedes/cabecera.png',
@@ -56,52 +51,6 @@ function _showPanels(...ids) {
     const el = document.getElementById(id);
     if (el) el.hidden = !ids.includes(id);
   });
-}
-
-// ── BANNER ───────────────────────────────────────────────────
-function initBanner() {
-  const wrapper = document.getElementById('pw-banner');
-  const track   = document.getElementById('pw-banner-track');
-  const dotsEl  = document.getElementById('pw-banner-dots');
-  if (!wrapper || !track || !dotsEl || !BANNERS.length) return;
-
-  track.innerHTML = BANNERS.map(b => `
-    <div class="pw-banner-slide">
-      ${b.href ? `<a href="${b.href}">` : ''}
-      <picture>
-        ${b.srcMobile ? `<source media="(max-width:599px)" srcset="${b.srcMobile}">` : ''}
-        <img src="${b.src}" alt="${b.alt ?? ''}" ${b.objectPosition ? `style="object-position:${b.objectPosition}"` : ''}>
-      </picture>
-      ${b.href ? '</a>' : ''}
-    </div>`).join('');
-
-  dotsEl.innerHTML = BANNERS.map((_, i) =>
-    `<button class="pw-banner-dot${i === 0 ? ' active' : ''}" data-i="${i}" aria-label="Ir a banner ${i + 1}"></button>`
-  ).join('');
-
-  wrapper.style.display = '';
-
-  let current = 0, timer = null;
-  const dots = dotsEl.querySelectorAll('.pw-banner-dot');
-
-  function goTo(idx) {
-    current = (idx + BANNERS.length) % BANNERS.length;
-    track.style.transform = `translateX(-${current * 100}%)`;
-    dots.forEach((d, i) => d.classList.toggle('active', i === current));
-  }
-  function startAuto() { timer = setInterval(() => goTo(current + 1), 4500); }
-  function resetAuto()  { clearInterval(timer); startAuto(); }
-
-  dots.forEach(d => d.addEventListener('click', () => { goTo(Number(d.dataset.i)); resetAuto(); }));
-
-  let touchX = 0;
-  track.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
-  track.addEventListener('touchend',   e => {
-    const delta = e.changedTouches[0].clientX - touchX;
-    if (Math.abs(delta) > 40) { goTo(current + (delta < 0 ? 1 : -1)); resetAuto(); }
-  }, { passive: true });
-
-  if (BANNERS.length > 1) startAuto();
 }
 
 // ── HAVERSINE ────────────────────────────────────────────────
@@ -744,7 +693,6 @@ export async function initHomeView({ onSedeSelected, onIrACuenta } = {}) {
 
   if (!initialized) {
     initialized = true;
-    initBanner();
     _setupTipoSelector();
     _setupGPS();
     _setupAddressSearch();
