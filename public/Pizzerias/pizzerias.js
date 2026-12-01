@@ -4,7 +4,14 @@ import { colFechaToUTC } from '../Shared/semanas.js';
 import { ESTADO_BADGE } from '../Shared/badges.js';
 import { normalizarPedido, poblarModal, cerrarModal } from '../Shared/modalDetalle.js';
 import { renderStepper, cambiarEstado as _cambiarEstado } from '../Shared/stepper.js';
+import { buildComandaCC, printViaIframe } from '../Shared/comanda.js';
 initVersionBanner();
+
+window.imprimirComanda = (id) => {
+    const p = _kbanCache.get(String(id));
+    if (!p) return;
+    printViaIframe(buildComandaCC(p));
+};
 
 let _pedidosDash = [];
 
@@ -495,10 +502,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         const card = e.target.closest('.piz-kanban__card[data-id]');
         if (!card) return;
         const row = _kbanCache.get(card.dataset.id);
-        if (row) {
-            const p = normalizarPedido(row);
-            poblarModal(p, { stepperHtml: renderStepper(p) });
-        }
+        if (!row) return;
+        const p = normalizarPedido(row);
+        const printHtml = `<button class="btn-imprimir-header with-tooltip" data-tooltip="Imprimir comanda" onclick="imprimirComanda('${p.id}')">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9"/>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+        </button>`;
+        poblarModal(p, { stepperHtml: renderStepper(p), printHtml });
     });
 
     // Modal detalle — cerrar

@@ -6,6 +6,7 @@ import { badgeEstado, badgeCanal } from '../Shared/badges.js';
 import { normalizarPedido, poblarModal, cerrarModal } from '../Shared/modalDetalle.js';
 import { calcularPageSize, crearPaginacion } from '../Shared/paginacion.js';
 import { renderStepper, cambiarEstado as _cambiarEstado } from '../Shared/stepper.js';
+import { buildComandaCC, printViaIframe } from '../Shared/comanda.js';
 initVersionBanner();
 const ESTADOS_ACTIVOS = new Set(['recibido', 'en preparacion', 'despachado']);
 
@@ -463,24 +464,10 @@ function _toastReimpresion(msg, color = '#2980b9') {
     setTimeout(() => t.remove(), 3500);
 }
 
-window.imprimirComanda = async (id) => {
+window.imprimirComanda = (id) => {
     const p = pedidosActuales[id];
     if (!p) return;
-    const btn = document.querySelector('#modal-print-btn button');
-    if (btn) { btn.disabled = true; btn.style.opacity = '0.4'; }
-
-    const { error } = await supabase
-        .from('pedidos_callcenter')
-        .update({ reprint_requested: true })
-        .eq('id', id);
-
-    if (btn) { btn.disabled = false; btn.style.opacity = '1'; }
-
-    if (error) {
-        alert('Error al enviar solicitud. Intenta de nuevo.');
-    } else {
-        _toastReimpresion(`Reimprimir #${p.nPedido} — solicitud enviada`);
-    }
+    printViaIframe(buildComandaCC(p));
 };
 
 // ── PANEL LATERAL — igual que historialPedidos.js ─────────────────

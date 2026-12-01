@@ -2,6 +2,7 @@ import { supabase } from '../Api/supabaseConfig.js';
 import { CargarHeader, CargarSidebar, capitalizarSede, revelarSplash, initVersionBanner } from '../DrivePizza/Shared/components.js';
 initVersionBanner();
 import { RECARGO_SERVICIO } from '../Planta/planta.config.js';
+import { buildComandaPlanta, printViaIframe } from '../Shared/comanda.js';
 import { registrarMovimiento } from '../Planta/inventoryService.js';
 import { getProductos } from '../DrivePizza/Shared/productosService.js';
 
@@ -26,7 +27,9 @@ const fmtCOP = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'CO
 // ── Estado ────────────────────────────────────────────────────────────────────
 let sedeUsuario            = null;
 let usuarioActual          = null;
+let rolUsuario             = null;
 let pedidoEnEdicion        = null;
+let pedidoActualData       = null;
 let productoAgregarSeleccionado = null;
 let productosDisponibles   = null;
 
@@ -46,12 +49,13 @@ const totalCount       = document.getElementById('total-orders');
     if (!user) { window.top.location.href = '../index.html'; return; }
 
     const { data } = await supabase.from('usuarios').select('*').eq('id', user.id).single();
-    if (!data || !['pizzeria', 'planta', 'admin', 'gastrofusion'].includes(data.rol)) {
+    if (!data || !['pizzeria', 'planta', 'planta-admin', 'admin', 'gastrofusion'].includes(data.rol)) {
         window.top.location.href = '../index.html'; return;
     }
 
     sedeUsuario   = data.sede;
     usuarioActual = data.username || data.sede;
+    rolUsuario    = data.rol;
 
     const enShell = window.self !== window.top;
     if (enShell) {
@@ -250,25 +254,53 @@ document.getElementById('btn-prev-page').addEventListener('click', () => {
 });
 
 // ── Modal detalle ─────────────────────────────────────────────────────────────
-const STEPS_PLANTA = [
-    { key: 'pendiente',  label: 'Pendiente' },
-    { key: 'entregado',  label: 'Entregado' },
-    { key: 'pagado',     label: 'Pagado'    }
-];
-
-const ICON_CHECK = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+const ICON_CHECK = `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24"
     fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
     <polyline points="20 6 9 17 4 12"/></svg>`;
 
+const STEPS_PLANTA = [
+    {
+        key: 'pendiente', label: 'Pendiente',
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`
+    },
+    {
+        key: 'entregado', label: 'Entregado',
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                <polyline points="9 22 9 12 15 12 15 22"/></svg>`
+    },
+    {
+        key: 'pagado', label: 'Pagado',
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="2"/>
+                <line x1="2" y1="10" x2="22" y2="10"/></svg>`
+    }
+];
+
+const ROLES_PUEDE_PAGAR = ['admin', 'planta-admin'];
+
 function renderStepper(status) {
-    const currentIdx = STEPS_PLANTA.findIndex(s => s.key === status);
+    const currentIdx  = STEPS_PLANTA.findIndex(s => s.key === status);
+    const puedeAvanzar = ROLES_PUEDE_PAGAR.includes(rolUsuario);
     let html = '<div class="stepper">';
     STEPS_PLANTA.forEach((step, i) => {
         let cls  = 'step-locked';
-        let icon = `<span style="font-size:18px;">⬤</span>`;
-        if (i < currentIdx)        { cls = 'step-done';   icon = ICON_CHECK; }
-        else if (i === currentIdx) { cls = 'step-active'; }
-        html += `<div class="step ${cls}">
+        let icon = step.icon;
+        let onclick = '';
+        if (i < currentIdx) {
+            cls  = 'step-done';
+            icon = ICON_CHECK;
+        } else if (i === currentIdx) {
+            cls = 'step-active';
+        } else if (i === currentIdx + 1 && puedeAvanzar) {
+            cls    = 'step-next';
+            onclick = `onclick="cambiarEstadoModal('${step.key}')"`;
+        }
+        html += `<div class="step ${cls}" ${onclick}>
             <div class="step-circle">${icon}</div>
             <span class="step-label">${step.label}</span>
         </div>`;
@@ -278,6 +310,47 @@ function renderStepper(status) {
     html += '</div>';
     document.getElementById('modal-stepper').innerHTML = html;
 }
+
+// ── Avance de estado (admin/planta) ───────────────────────────────────────────
+let _cambioEstadoEnProceso = false;
+
+window.cambiarEstadoModal = async function(nuevoEstado) {
+    if (!pedidoActualData || _cambioEstadoEnProceso) return;
+    if (!ROLES_PUEDE_PAGAR.includes(rolUsuario)) return;
+
+    _cambioEstadoEnProceso = true;
+    const btnNext = document.querySelector('#modal-stepper .step-next');
+    if (btnNext) { btnNext.style.opacity = '0.5'; btnNext.style.pointerEvents = 'none'; }
+
+    try {
+        const { error } = await supabase
+            .from('pedidos_planta')
+            .update({ status: nuevoEstado, updated_at: new Date().toISOString() })
+            .eq('id', pedidoActualData.id);
+        if (error) throw error;
+
+        pedidoActualData.status = nuevoEstado;
+        renderStepper(nuevoEstado);
+
+        // Actualizar badge en la fila de la tabla
+        const row = ordersContainer.querySelector(`tr[data-id="${pedidoActualData.id}"]`);
+        if (row) {
+            const badge = row.querySelector('.status-badge');
+            if (badge) {
+                const cls = { pendiente: 'badge-pendiente', entregado: 'badge-entregado', pagado: 'badge-pagado' }[nuevoEstado] || '';
+                badge.className = `status-badge ${cls}`;
+                badge.textContent = nuevoEstado;
+            }
+        }
+        mostrarToast(`✅ Estado actualizado a "${nuevoEstado}"`);
+    } catch (err) {
+        console.error('Error al cambiar estado:', err);
+        mostrarToast('❌ Error al actualizar estado.');
+        renderStepper(pedidoActualData.status);
+    } finally {
+        _cambioEstadoEnProceso = false;
+    }
+};
 
 // ── Edición ───────────────────────────────────────────────────────────────────
 function esEditable(pedido) {
@@ -481,6 +554,7 @@ async function abrirModal(docId) {
     if (error || !row) return;
 
     const pedido = normalizarPedido(row);
+    pedidoActualData = pedido;
     document.getElementById('modal-id-pedido').textContent = pedido.idPedido;
     document.getElementById('modal-sede').textContent      = pedido.user;
     document.getElementById('modal-fecha').textContent     = pedido.deliveryDate;
@@ -635,10 +709,31 @@ function cerrarModalDetalle() {
         if (!confirm('Tienes cambios sin guardar. ¿Deseas salir y perderlos?')) return;
     }
     document.getElementById('modal-detalle').style.display = 'none';
-    pedidoEnEdicion = null;
+    pedidoEnEdicion  = null;
+    pedidoActualData = null;
 }
 
 document.getElementById('btn-cerrar-modal').addEventListener('click', cerrarModalDetalle);
 document.getElementById('modal-detalle').addEventListener('click', (e) => {
     if (e.target === document.getElementById('modal-detalle')) cerrarModalDetalle();
 });
+
+// ── Imprimir comanda ──────────────────────────────────────────────────────────
+async function imprimirModal() {
+    if (!pedidoActualData) return;
+    try {
+        const logoResp   = await fetch(`${window.location.origin}/Imagenes/logo-comanda.png`);
+        const logoBlob   = await logoResp.blob();
+        const logoBase64 = await new Promise(resolve => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.readAsDataURL(logoBlob);
+        });
+        printViaIframe(buildComandaPlanta(pedidoActualData, logoBase64, RECARGO_SERVICIO));
+    } catch (err) {
+        console.error('Error al imprimir:', err);
+        alert('No se pudo generar la comanda.');
+    }
+}
+
+document.getElementById('btn-print-modal').addEventListener('click', imprimirModal);
