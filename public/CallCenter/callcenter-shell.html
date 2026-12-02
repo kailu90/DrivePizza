@@ -726,6 +726,15 @@
     let _ws = null;
     let _wsRetry = 0;
     let _sinAckFlashTimer = null;
+    const _disconnectTimers = new Map(); // numero → timer de 2 min
+
+    function _flashMonitorBtn() {
+        const btn = document.getElementById('btn-wa-monitor');
+        if (!btn) return;
+        btn.classList.add('sin-ack-alert');
+        clearTimeout(_sinAckFlashTimer);
+        _sinAckFlashTimer = setTimeout(() => btn.classList.remove('sin-ack-alert'), 30_000);
+    }
     function initShellWs() {
         _ws = new WebSocket(WS_URL);
         _ws.onopen = () => {
@@ -762,11 +771,21 @@
                     }
                 }
                 if (msg.tipo === 'wa:sin_ack_warning') {
-                    const btn = document.getElementById('btn-wa-monitor');
-                    if (btn) {
-                        btn.classList.add('sin-ack-alert');
-                        clearTimeout(_sinAckFlashTimer);
-                        _sinAckFlashTimer = setTimeout(() => btn.classList.remove('sin-ack-alert'), 30_000);
+                    _flashMonitorBtn();
+                }
+                // Timer de 2 min para desconexión sostenida
+                if (msg.tipo === 'wa:status') {
+                    if (msg.status === 'desconectado') {
+                        if (!_disconnectTimers.has(msg.numero)) {
+                            const t = setTimeout(() => {
+                                _disconnectTimers.delete(msg.numero);
+                                _flashMonitorBtn();
+                            }, 2 * 60_000);
+                            _disconnectTimers.set(msg.numero, t);
+                        }
+                    } else {
+                        const t = _disconnectTimers.get(msg.numero);
+                        if (t) { clearTimeout(t); _disconnectTimers.delete(msg.numero); }
                     }
                 }
             } catch {}
@@ -780,15 +799,9 @@
     initShellWs();
 
     // Escuchar test de alarma desde waMonitor (ventana hija)
+    // Recibir alertas desde waMonitor (ventana hija) → flash botón
     window.addEventListener('message', e => {
-        if (e.data?.type === 'test-sin-ack-flash') {
-            const btn = document.getElementById('btn-wa-monitor');
-            if (btn) {
-                btn.classList.add('sin-ack-alert');
-                clearTimeout(_sinAckFlashTimer);
-                _sinAckFlashTimer = setTimeout(() => btn.classList.remove('sin-ack-alert'), 30_000);
-            }
-        }
+        if (e.data?.type === 'wa-alert') _flashMonitorBtn();
     });
 
     // ── Estados del panel ─────────────────────────────────────────────────────

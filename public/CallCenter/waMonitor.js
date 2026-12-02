@@ -10,10 +10,15 @@ if (!['admin', 'callcenter-admin'].includes(perfil?.rol)) {
 }
 
 // ── State ─────────────────────────────────────────────────────────────────────
-const MAX_LOG  = 150
+const MAX_LOG      = 150
+const MAX_CARD_LOG = 5       // entradas por card
+const DISCONNECT_ALERT_MS = 2 * 60_000  // 2 minutos
+
 const sessions = new Map()   // numero → { numero, sede, status, ultima_conexion, msgs,
                               //            degraded, degradedAt, badSessions, decryptFails,
-                              //            recovering, recoveryAt }
+                              //            recovering, recoveryAt,
+                              //            sinAck, sinAckCount, sinAckOldestAge, sinAckAt,
+                              //            sessionLogs[], disconnectTimer, disconnectedSince, disconnectAlerted }
 const logEntries = []
 let _ws      = null
 let _wsRetry = 0
@@ -80,6 +85,32 @@ function nowTime() {
   return new Date().toLocaleTimeString('es-CO', { hour12: false })
 }
 
+// ── Log por sesión ────────────────────────────────────────────────────────────
+function addSessionLog(numero, tipo, msg) {
+  const s = sessions.get(numero)
+  if (!s) return
+  s.sessionLogs.push({ time: nowTime(), tipo, msg })
+  if (s.sessionLogs.length > MAX_CARD_LOG) s.sessionLogs.shift()
+}
+
+// ── Alerta desconexión sostenida (>2 min) ─────────────────────────────────────
+function _alertDisconnect(numero) {
+  const s = sessions.get(numero)
+  if (!s || s.status !== 'desconectado') return
+  s.disconnectAlerted = true
+  s.disconnectTimer   = null
+  renderCards()
+  _playAlarm()
+  addSessionLog(numero, 'alerta', '⚠ Sin conexión >2 min — requiere atención')
+  addLog('desconectado', s.sede, `ALERTA: ${s.sede} lleva >2 min desconectada`)
+  try { window.opener?.postMessage({ type: 'wa-alert' }, '*') } catch {}
+}
+
+// ── Notificar shell (flash botón) ─────────────────────────────────────────────
+function _notifyShell() {
+  try { window.opener?.postMessage({ type: 'wa-alert' }, '*') } catch {}
+}
+
 // ── Recovery action ───────────────────────────────────────────────────────────
 async function _recrearSocket(numero) {
   const s = sessions.get(numero)
@@ -118,30 +149,38 @@ function renderCards() {
   const order = { desconectado: 0, esperando_qr: 1, reconectando: 2, conectando: 2, conectado: 3 }
   el.innerHTML = [...sessions.values()]
     .sort((a, b) => {
-      // Degradadas primero dentro de su estado
+      // Alertas de desconexión siempre primero
+      const aAlert = a.disconnectAlerted ? -10 : 0
+      const bAlert = b.disconnectAlerted ? -10 : 0
+      if (aAlert !== bAlert) return aAlert - bAlert
       const da = a.degraded ? -1 : 0, db = b.degraded ? -1 : 0
       return (order[a.status] ?? 0) - (order[b.status] ?? 0) || db - da || a.sede.localeCompare(b.sede)
     })
     .map(s => {
-      const isDeg    = s.degraded && s.status === 'conectado'
+      const isDisc   = s.disconnectAlerted && s.status === 'desconectado'
+      const isDeg    = s.degraded && s.status === 'conectado' && !isDisc
       const isRec    = s.recovering
       const isSinAck = s.sinAck && s.status === 'conectado' && !isDeg && !isRec
-      const cardMod  = isRec ? ' mon-card--recovering'
+      const cardMod  = isDisc  ? ' mon-card--disconnect-alert'
+        : isRec    ? ' mon-card--recovering'
         : isDeg    ? ' mon-card--degraded'
         : isSinAck ? ' mon-card--sin-ack'
         : ''
-      const badge = isRec
-        ? '<span class="mon-badge mon-badge--recovering">Recreando...</span>'
-        : isDeg
-          ? '<span class="mon-badge mon-badge--degraded">Degradado</span>'
-          : isSinAck
-            ? '<span class="mon-badge mon-badge--sin-ack">Sin ACK</span>'
-            : ''
-      const statLabel = isRec ? 'Recreando conexión...'
+      const badge = isDisc
+        ? '<span class="mon-badge mon-badge--disconnect-alert">SIN CONEXIÓN</span>'
+        : isRec
+          ? '<span class="mon-badge mon-badge--recovering">Recreando...</span>'
+          : isDeg
+            ? '<span class="mon-badge mon-badge--degraded">Degradado</span>'
+            : isSinAck
+              ? '<span class="mon-badge mon-badge--sin-ack">Sin ACK</span>'
+              : ''
+      const statLabel = isDisc  ? `Desconectado >2 min — ${timeAgo(s.disconnectedSince)}`
+        : isRec    ? 'Recreando conexión...'
         : isDeg    ? `Conectado · Sin entrantes · ${s.badSessions ?? 0} bad sessions`
         : isSinAck ? `Sin ACK · ${s.sinAckCount} msg · +${s.sinAckOldestAge} min`
         : STATUS_LABEL[s.status] || s.status
-      const statMod = isRec ? 'recovering' : isDeg ? 'degraded' : isSinAck ? 'sin-ack' : s.status
+      const statMod = isDisc ? 'disconnect-alert' : isRec ? 'recovering' : isDeg ? 'degraded' : isSinAck ? 'sin-ack' : s.status
       const metaExtra = isDeg && !isRec
         ? `<br>Degradado: ${timeAgo(s.degradedAt)} · Decrypt fails: <b>${s.decryptFails ?? 0}</b>`
         : isRec
@@ -151,6 +190,13 @@ function renderCards() {
             : ''
       const btnRec = isDeg && !isRec
         ? `<button class="mon-btn-recrear" data-numero="${s.numero}">Recrear conexión</button>`
+        : ''
+      const miniLog = s.sessionLogs?.length
+        ? `<div class="mon-card-log">${[...s.sessionLogs].reverse().map(e =>
+            `<div class="mon-clog-entry mon-clog--${e.tipo}">
+              <span class="mon-clog-time">${e.time}</span>
+              <span class="mon-clog-msg">${e.msg}</span>
+            </div>`).join('')}</div>`
         : ''
       return `
         <div class="mon-card mon-card--${s.status}${cardMod}">
@@ -165,6 +211,7 @@ function renderCards() {
             Última actualización: ${timeAgo(s.ultima_conexion)}<br>
             Mensajes sesión: <b>${s.msgs}</b>${metaExtra}
           </div>
+          ${miniLog}
           ${btnRec}
         </div>
       `
@@ -213,15 +260,19 @@ async function loadSessions() {
   for (const s of data) {
     const prev = sessions.get(s.numero)
     sessions.set(s.numero, {
-      numero:          s.numero,
-      sede:            s.sede,
-      status:          s.status,
-      ultima_conexion: s.ultima_conexion,
-      msgs:            prev?.msgs ?? 0,
-      sinAck:          prev?.sinAck ?? false,
-      sinAckCount:     prev?.sinAckCount ?? 0,
-      sinAckOldestAge: prev?.sinAckOldestAge ?? 0,
-      sinAckAt:        prev?.sinAckAt ?? null,
+      numero:            s.numero,
+      sede:              s.sede,
+      status:            s.status,
+      ultima_conexion:   s.ultima_conexion,
+      msgs:              prev?.msgs ?? 0,
+      sinAck:            prev?.sinAck ?? false,
+      sinAckCount:       prev?.sinAckCount ?? 0,
+      sinAckOldestAge:   prev?.sinAckOldestAge ?? 0,
+      sinAckAt:          prev?.sinAckAt ?? null,
+      sessionLogs:       prev?.sessionLogs ?? [],
+      disconnectTimer:   prev?.disconnectTimer ?? null,
+      disconnectedSince: prev?.disconnectedSince ?? null,
+      disconnectAlerted: prev?.disconnectAlerted ?? false,
     })
   }
   renderCards()
@@ -255,29 +306,44 @@ function connectWs() {
           s.status          = msg.status
           s.sede            = sede
           s.ultima_conexion = new Date().toISOString()
-          // QR nuevo o reconexión limpia borra estados de alerta
           if (msg.status === 'conectado' && !s.recovering) {
             s.degraded = false; s.degradedAt = null
             s.sinAck = false; s.sinAckCount = 0; s.sinAckAt = null
+          }
+          // ── Timer desconexión ──
+          if (msg.status === 'desconectado') {
+            if (!s.disconnectTimer) {
+              s.disconnectedSince = new Date().toISOString()
+              s.disconnectTimer   = setTimeout(() => _alertDisconnect(msg.numero), DISCONNECT_ALERT_MS)
+            }
+          } else {
+            // Reconectando o conectado → cancelar timer
+            if (s.disconnectTimer) { clearTimeout(s.disconnectTimer); s.disconnectTimer = null }
+            s.disconnectedSince   = null
+            s.disconnectAlerted   = false
           }
         } else {
           sessions.set(msg.numero, { numero: msg.numero, sede, status: msg.status,
             ultima_conexion: new Date().toISOString(), msgs: 0,
             degraded: false, degradedAt: null, badSessions: 0, decryptFails: 0,
             recovering: false, recoveryAt: null,
-            sinAck: false, sinAckCount: 0, sinAckOldestAge: 0, sinAckAt: null })
+            sinAck: false, sinAckCount: 0, sinAckOldestAge: 0, sinAckAt: null,
+            sessionLogs: [], disconnectTimer: null, disconnectedSince: null, disconnectAlerted: false })
         }
         renderCards()
 
         const tipo  = { conectado: 'conectado', reconectando: 'reconectando', desconectado: 'desconectado' }[msg.status] || 'info'
         const razon = msg.codigo ? ` — ${DR_NAMES[msg.codigo] || 'desconocido'} (${msg.codigo})` : ''
+        const razonCorta = msg.codigo ? ` (${DR_NAMES[msg.codigo] || msg.codigo})` : ''
         addLog(tipo, sede, `${STATUS_LABEL[msg.status] || msg.status}${razon}`)
+        addSessionLog(msg.numero, tipo, `${STATUS_LABEL[msg.status] || msg.status}${razonCorta}`)
       }
 
       // ── wa:qr ──
       if (msg.tipo === 'wa:qr') {
         if (s) { s.status = 'esperando_qr'; s.ultima_conexion = new Date().toISOString(); renderCards() }
         addLog('qr', sede, 'QR generado — pendiente escaneo')
+        addSessionLog(msg.numero, 'qr', 'QR generado — pendiente escaneo')
       }
 
       // ── wa:mensaje — contar entrantes; limpiar degraded si llega tras recovery ──
@@ -308,6 +374,7 @@ function connectWs() {
           `decrypt fails=${msg.decryptFails ?? 0} · ` +
           `Hipótesis: disrupción Signal (sin confirmar)`
         )
+        addSessionLog(msg.numero, 'reconectando', `Degradado — ${msg.badSessions ?? '?'} bad sessions · decrypt fails=${msg.decryptFails ?? 0}`)
       }
 
       // ── wa:recovery_socket_open ── (fase 1: socket abierto)
@@ -319,6 +386,7 @@ function connectWs() {
         }
         const downStr = msg.downtime_ms != null ? `${(msg.downtime_ms / 1000).toFixed(1)}s` : '?'
         addLog('conectado', sede, `Socket recuperado — downtime=${downStr}${msg.is_proactive ? ' (proactivo)' : ''}`)
+        addSessionLog(msg.numero, 'conectado', `Socket recuperado — downtime=${downStr}`)
       }
 
       // ── wa:recovery_complete ── (fase 2: tráfico confirmado)
@@ -330,6 +398,7 @@ function connectWs() {
         }
         const ttf = msg.ttf_ms != null ? `${(msg.ttf_ms / 1000).toFixed(1)}s` : '?'
         addLog('conectado', sede, `Tráfico confirmado post-recovery — TTF=${ttf}${msg.is_proactive ? ' (proactivo)' : ''}`)
+        addSessionLog(msg.numero, 'conectado', `Tráfico confirmado — TTF=${ttf}`)
       }
       // ── wa:sin_ack_warning ──
       if (msg.tipo === 'wa:sin_ack_warning') {
@@ -341,8 +410,10 @@ function connectWs() {
           renderCards()
         }
         _playAlarm()
+        _notifyShell()
         addLog('warn', sede,
           `SIN ACK — ${msg.count} mensaje${msg.count !== 1 ? 's' : ''} sin confirmar · más antiguo: ${msg.oldestAgeMin} min`)
+        addSessionLog(msg.numero, 'warn', `Sin ACK: ${msg.count} msgs · más antiguo ${msg.oldestAgeMin} min`)
       }
     } catch {}
   }
@@ -360,8 +431,7 @@ function connectWs() {
 // Exponer para botón de prueba en el HTML
 window._testAlarm = () => {
   _playAlarm()
-  // Notificar al shell (si se abrió desde él) para disparar el destello
-  try { window.opener?.postMessage({ type: 'test-sin-ack-flash' }, '*') } catch {}
+  _notifyShell()
 }
 
 // ── Reloj ─────────────────────────────────────────────────────────────────────

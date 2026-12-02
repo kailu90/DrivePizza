@@ -91,6 +91,25 @@
     .mon-btn-recrear:hover   { background: #92400e; }
     .mon-btn-recrear:disabled{ opacity: .5; cursor: not-allowed; }
 
+    /* ── Disconnect alert (>2 min desconectado) ── */
+    .mon-card--disconnect-alert { border-color: #ef4444 !important; animation: disc-pulse 0.7s ease-in-out infinite; }
+    @keyframes disc-pulse { 0%,100%{ box-shadow: 0 0 0 1px #ef444444; } 50%{ box-shadow: 0 0 14px 3px #ef4444aa; } }
+    .mon-badge--disconnect-alert { background: #991b1b; color: #fecaca; letter-spacing: .04em; }
+    .mon-card-stat--disconnect-alert { color: #f87171; font-weight: 700; }
+
+    /* ── Mini-log por card ── */
+    .mon-card-log { margin-top: 8px; padding-top: 6px; border-top: 1px solid #0f172a; display: flex; flex-direction: column; gap: 1px; }
+    .mon-clog-entry { display: flex; gap: 5px; font-size: .62rem; line-height: 1.5; }
+    .mon-clog-time  { flex-shrink: 0; color: #334155; font-variant-numeric: tabular-nums; }
+    .mon-clog-msg   { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #475569; }
+    .mon-clog--conectado  .mon-clog-msg { color: #4ade80; }
+    .mon-clog--desconectado .mon-clog-msg,
+    .mon-clog--error        .mon-clog-msg { color: #f87171; }
+    .mon-clog--reconectando .mon-clog-msg,
+    .mon-clog--warn         .mon-clog-msg { color: #fbbf24; }
+    .mon-clog--alerta       .mon-clog-msg { color: #ef4444; font-weight: 700; }
+    .mon-clog--qr           .mon-clog-msg { color: #fb923c; }
+
     /* ── Sin ACK warning state ── */
     .mon-card--sin-ack { border-color: #ca8a04 !important; box-shadow: 0 0 0 1px #fbbf2444; animation: sin-ack-pulse 2s ease-in-out infinite; }
     @keyframes sin-ack-pulse { 0%,100%{ box-shadow: 0 0 0 1px #fbbf2444; } 50%{ box-shadow: 0 0 8px 2px #fbbf2466; } }
