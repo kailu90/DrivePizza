@@ -264,6 +264,35 @@
         </div>
     </section>
 
+    <section id="sec-dias-mes">
+        <div class="mc-chart-header" style="margin-bottom:16px;">
+            <div>
+                <p class="mc-section-title" style="margin:0 0 2px;">Pedidos por día del mes</p>
+                <div class="mc-chart-sub" id="dm-sub">Cargando...</div>
+            </div>
+            <div class="mc-toggle" id="dm-toggle-mode">
+                <button class="mc-toggle-btn active" data-mode="pedidos">Pedidos</button>
+                <button class="mc-toggle-btn" data-mode="ventas">Ventas ($)</button>
+            </div>
+        </div>
+
+        <div class="mc-chart-card mc-chart-full">
+            <canvas id="chart-dias-mes"></canvas>
+            <div class="mc-comp-empty" id="dm-empty" style="display:none">Sin datos para el período seleccionado.</div>
+        </div>
+
+        <div class="mc-dm-bottom">
+            <div class="mc-dm-panel">
+                <div class="mc-dm-panel-title">📅 Promedio por día</div>
+                <div class="mc-dm-promedios" id="dm-promedios"></div>
+            </div>
+            <div class="mc-dm-panel">
+                <div class="mc-dm-panel-title">🌿 Hallazgos</div>
+                <ul class="mc-dm-hallazgos" id="dm-hallazgos"></ul>
+            </div>
+        </div>
+    </section>
+
     <section id="sec-comparativo">
         <p class="mc-section-title">Comparativo por sede</p>
 

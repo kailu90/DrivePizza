@@ -587,6 +587,73 @@ section[id]          { display: none; }
 }
 
 /* ── Responsive ──────────────────────────────────────── */
+/* ── Pedidos por día del mes ─────────────────────────── */
+.mc-dm-bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.mc-dm-panel {
+    background: white;
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+}
+
+.mc-dm-panel-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #444;
+    margin-bottom: 12px;
+}
+
+.mc-dm-promedios {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 10px;
+}
+
+.mc-dm-prom-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 8px;
+    border-radius: 10px;
+    background: #f9f9f9;
+    text-align: center;
+}
+
+.mc-dm-prom-dia  { font-size: 0.85rem; font-weight: 700; color: #555; margin-bottom: 4px; }
+.mc-dm-prom-val  { font-size: 1.5rem; font-weight: 800; color: #3a6b35; line-height: 1.1; }
+.mc-dm-prom-lbl  { font-size: 0.75rem; color: #aaa; margin-top: 2px; }
+
+.mc-dm-hallazgos {
+    list-style: none;
+    padding: 0; margin: 0;
+    display: flex; flex-direction: column; gap: 10px;
+}
+
+.mc-dm-hallazgo {
+    display: flex;
+    gap: 8px;
+    font-size: 0.95rem;
+    color: #444;
+    line-height: 1.4;
+}
+
+.mc-dm-hallazgo::before {
+    content: '●';
+    color: #3a6b35;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+@media (max-width: 800px) {
+    .mc-dm-bottom { grid-template-columns: 1fr; }
+}
+
 /* ── Comparativo por sede ────────────────────────────── */
 .mc-comp-selector {
     display: flex;
