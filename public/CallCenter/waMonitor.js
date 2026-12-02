@@ -37,6 +37,26 @@ const STATUS_LABEL = {
   desconectado: 'Desconectado',
 }
 
+// ── Alarma de sonido (Web Audio API — sin archivo externo) ────────────────────
+function _playAlarm() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)()
+    const beep = (freq, start, dur) => {
+      const o = ctx.createOscillator()
+      const g = ctx.createGain()
+      o.connect(g); g.connect(ctx.destination)
+      o.type = 'sine'; o.frequency.value = freq
+      g.gain.setValueAtTime(0.25, ctx.currentTime + start)
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur)
+      o.start(ctx.currentTime + start)
+      o.stop(ctx.currentTime + start + dur)
+    }
+    beep(880, 0,    0.18)
+    beep(660, 0.22, 0.18)
+    beep(880, 0.44, 0.18)
+  } catch {}
+}
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function timeAgo(iso) {
   if (!iso) return '—'
@@ -93,23 +113,32 @@ function renderCards() {
       return (order[a.status] ?? 0) - (order[b.status] ?? 0) || db - da || a.sede.localeCompare(b.sede)
     })
     .map(s => {
-      const isDeg  = s.degraded && s.status === 'conectado'
-      const isRec  = s.recovering
-      const cardMod = isDeg ? (isRec ? ' mon-card--recovering' : ' mon-card--degraded') : ''
-      const badge   = isRec
+      const isDeg    = s.degraded && s.status === 'conectado'
+      const isRec    = s.recovering
+      const isSinAck = s.sinAck && s.status === 'conectado' && !isDeg && !isRec
+      const cardMod  = isRec ? ' mon-card--recovering'
+        : isDeg    ? ' mon-card--degraded'
+        : isSinAck ? ' mon-card--sin-ack'
+        : ''
+      const badge = isRec
         ? '<span class="mon-badge mon-badge--recovering">Recreando...</span>'
         : isDeg
           ? '<span class="mon-badge mon-badge--degraded">Degradado</span>'
-          : ''
+          : isSinAck
+            ? '<span class="mon-badge mon-badge--sin-ack">Sin ACK</span>'
+            : ''
       const statLabel = isRec ? 'Recreando conexión...'
-        : isDeg ? `Conectado · Sin entrantes · ${s.badSessions ?? 0} bad sessions`
+        : isDeg    ? `Conectado · Sin entrantes · ${s.badSessions ?? 0} bad sessions`
+        : isSinAck ? `Sin ACK · ${s.sinAckCount} msg · +${s.sinAckOldestAge} min`
         : STATUS_LABEL[s.status] || s.status
-      const statMod = isRec ? 'recovering' : isDeg ? 'degraded' : s.status
+      const statMod = isRec ? 'recovering' : isDeg ? 'degraded' : isSinAck ? 'sin-ack' : s.status
       const metaExtra = isDeg && !isRec
         ? `<br>Degradado: ${timeAgo(s.degradedAt)} · Decrypt fails: <b>${s.decryptFails ?? 0}</b>`
         : isRec
           ? `<br>Recovery iniciado: ${timeAgo(s.recoveryAt)}`
-          : ''
+          : isSinAck
+            ? `<br>Sin ACK desde: ${timeAgo(s.sinAckAt)}`
+            : ''
       const btnRec = isDeg && !isRec
         ? `<button class="mon-btn-recrear" data-numero="${s.numero}">Recrear conexión</button>`
         : ''
@@ -179,6 +208,10 @@ async function loadSessions() {
       status:          s.status,
       ultima_conexion: s.ultima_conexion,
       msgs:            prev?.msgs ?? 0,
+      sinAck:          prev?.sinAck ?? false,
+      sinAckCount:     prev?.sinAckCount ?? 0,
+      sinAckOldestAge: prev?.sinAckOldestAge ?? 0,
+      sinAckAt:        prev?.sinAckAt ?? null,
     })
   }
   renderCards()
@@ -212,15 +245,17 @@ function connectWs() {
           s.status          = msg.status
           s.sede            = sede
           s.ultima_conexion = new Date().toISOString()
-          // QR nuevo o reconexión limpia borra el estado degraded
+          // QR nuevo o reconexión limpia borra estados de alerta
           if (msg.status === 'conectado' && !s.recovering) {
             s.degraded = false; s.degradedAt = null
+            s.sinAck = false; s.sinAckCount = 0; s.sinAckAt = null
           }
         } else {
           sessions.set(msg.numero, { numero: msg.numero, sede, status: msg.status,
             ultima_conexion: new Date().toISOString(), msgs: 0,
             degraded: false, degradedAt: null, badSessions: 0, decryptFails: 0,
-            recovering: false, recoveryAt: null })
+            recovering: false, recoveryAt: null,
+            sinAck: false, sinAckCount: 0, sinAckOldestAge: 0, sinAckAt: null })
         }
         renderCards()
 
@@ -285,6 +320,19 @@ function connectWs() {
         }
         const ttf = msg.ttf_ms != null ? `${(msg.ttf_ms / 1000).toFixed(1)}s` : '?'
         addLog('conectado', sede, `Tráfico confirmado post-recovery — TTF=${ttf}${msg.is_proactive ? ' (proactivo)' : ''}`)
+      }
+      // ── wa:sin_ack_warning ──
+      if (msg.tipo === 'wa:sin_ack_warning') {
+        if (s) {
+          s.sinAck         = true
+          s.sinAckCount    = msg.count
+          s.sinAckOldestAge = msg.oldestAgeMin
+          s.sinAckAt       = new Date().toISOString()
+          renderCards()
+        }
+        _playAlarm()
+        addLog('warn', sede,
+          `SIN ACK — ${msg.count} mensaje${msg.count !== 1 ? 's' : ''} sin confirmar · más antiguo: ${msg.oldestAgeMin} min`)
       }
     } catch {}
   }

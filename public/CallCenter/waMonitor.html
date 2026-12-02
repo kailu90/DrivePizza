@@ -91,6 +91,13 @@
     .mon-btn-recrear:hover   { background: #92400e; }
     .mon-btn-recrear:disabled{ opacity: .5; cursor: not-allowed; }
 
+    /* ── Sin ACK warning state ── */
+    .mon-card--sin-ack { border-color: #ca8a04 !important; box-shadow: 0 0 0 1px #fbbf2444; animation: sin-ack-pulse 2s ease-in-out infinite; }
+    @keyframes sin-ack-pulse { 0%,100%{ box-shadow: 0 0 0 1px #fbbf2444; } 50%{ box-shadow: 0 0 8px 2px #fbbf2466; } }
+
+    .mon-badge--sin-ack { background: #854d0e; color: #fef08a; }
+    .mon-card-stat--sin-ack { color: #fde047; }
+
     /* ── Log ── */
     .mon-log-wrap { flex: 1; overflow: hidden; display: flex; flex-direction: column; border-top: 1px solid #1e293b; }
     .mon-log-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 20px 4px; flex-shrink: 0; }
@@ -117,6 +124,7 @@
     .mon-entry--desconectado .mon-entry-sede { color: #f87171; }
     .mon-entry--qr           .mon-entry-sede { color: #fb923c; }
     .mon-entry--info         .mon-entry-sede { color: #60a5fa; }
+    .mon-entry--warn         .mon-entry-sede { color: #fde047; }
 
     .mon-empty { color: #475569; font-size: .82rem; padding: 20px; text-align: center; }
   </style>
