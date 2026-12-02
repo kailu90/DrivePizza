@@ -13,12 +13,50 @@ if (!['admin', 'callcenter-admin'].includes(perfil?.rol)) {
 const MAX_LOG             = 150
 const MAX_CARD_LOG        = 5
 const DISCONNECT_ALERT_MS = 2 * 60_000
+const STORAGE_KEY         = 'wamon_sess_v1'
 
 const sessions   = new Map()
 const logEntries = []
 let _ws          = null
 let _wsRetry     = 0
 let _sedeFilter  = 'all'
+
+// ── Persistencia localStorage ─────────────────────────────────────────────────
+function _saveToStorage() {
+  try {
+    const data = {}
+    for (const [num, s] of sessions) {
+      data[num] = {
+        lastMsgInAt:  s.lastMsgInAt,
+        lastMsgOutAt: s.lastMsgOutAt,
+        reconexiones: s.reconexiones,
+        msgs:         s.msgs,
+        sessionLogs:  s.sessionLogs,
+      }
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+  } catch {}
+}
+
+function _loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return
+    const data = JSON.parse(raw)
+    for (const [num, fields] of Object.entries(data)) {
+      // Pre-poblar con los campos persistentes; loadSessions() completará el resto
+      sessions.set(num, {
+        numero: num, sede: '', status: 'desconectado', ultima_conexion: null,
+        disconnectTimer: null, sinAck: false, sinAckCount: 0, sinAckOldestAge: 0,
+        sinAckAt: null, streamDegraded: false, streamDegradedAt: null,
+        streamSilentMin: 0, degraded: false, degradedAt: null,
+        badSessions: 0, decryptFails: 0, recovering: false, recoveryAt: null,
+        disconnectedSince: null, disconnectAlerted: false,
+        ...fields,
+      })
+    }
+  } catch {}
+}
 
 const DR_NAMES = {
   401: 'loggedOut', 403: 'forbidden', 408: 'connectionLost',
@@ -316,6 +354,7 @@ function renderCards() {
 
   renderSummaryBadges()
   renderAlertasPanel()
+  _saveToStorage()
 }
 
 // Delegación de eventos para recrear socket
@@ -580,5 +619,6 @@ document.getElementById('btn-refresh').addEventListener('click', async () => {
 })
 
 document.getElementById('mon-clock').textContent = nowTime()
+_loadFromStorage()
 await loadSessions()
 connectWs()
