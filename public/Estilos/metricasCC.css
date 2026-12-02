@@ -587,6 +587,117 @@ section[id]          { display: none; }
 }
 
 /* ── Responsive ──────────────────────────────────────── */
+/* ── Comparativo por sede ────────────────────────────── */
+.mc-comp-selector {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: white;
+    border-radius: 12px;
+    padding: 12px 16px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.mc-comp-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex: 1;
+    align-items: center;
+    min-height: 34px;
+}
+
+.mc-comp-hint { font-size: 1rem; color: #bbb; }
+
+.mc-comp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px 4px 8px;
+    border-radius: 20px;
+    background: #f8f8f8;
+    border: 1.5px solid #e0e0e0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #333;
+    text-transform: capitalize;
+}
+
+.mc-comp-chip-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.mc-comp-chip-remove {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #bbb;
+    font-size: 1rem;
+    line-height: 1;
+    padding: 0 2px;
+    transition: color 0.1s;
+}
+.mc-comp-chip-remove:hover { color: #e74c3c; }
+
+.mc-comp-add-sel { min-width: 180px; }
+
+.mc-comp-empty {
+    text-align: center;
+    color: #bbb;
+    font-size: 1rem;
+    padding: 32px 0;
+}
+
+.mc-comp-cards {
+    display: grid;
+    gap: 12px;
+    margin-top: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.mc-comp-card {
+    background: white;
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+    border-left: 4px solid #e0e0e0;
+}
+
+.mc-comp-card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.mc-comp-card-sede {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #222;
+    text-transform: capitalize;
+}
+
+.mc-comp-card-ciudad { font-size: 0.9rem; color: #aaa; }
+
+.mc-comp-card-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.mc-comp-stat-label { font-size: 0.85rem; color: #888; margin-bottom: 2px; }
+.mc-comp-stat-val   { font-size: 1.1rem; font-weight: 700; color: #222; }
+
+.mc-comp-stat-crec          { font-size: 0.85rem; font-weight: 600; margin-top: 2px; }
+.mc-comp-stat-crec.positive { color: #27ae60; }
+.mc-comp-stat-crec.negative { color: #e74c3c; }
+.mc-comp-stat-crec.neutral  { color: #aaa; }
+
 @media (max-width: 1100px) {
     .mc-kpis {
         grid-template-columns: repeat(3, 1fr);

@@ -307,6 +307,9 @@ async function cargar() {
 
     } else if (_seccionActiva === 'sec-promos') {
         await cargarPromos(ini, fin, sedeP);
+
+    } else if (_seccionActiva === 'sec-comparativo') {
+        await cargarComparativo(ini, fin);
     }
 }
 
@@ -1526,6 +1529,182 @@ function _initCardExpand() {
         } catch (_) { /* chart data no serializable — mostrar solo HTML clonado */ }
     });
 }
+
+// ── Comparativo por sede ───────────────────────────────────────
+const COMP_COLORS = ['#3a6b35', '#e67e22', '#2980b9', '#8e44ad', '#c0392b', '#16a085'];
+let _sedesComp  = [];
+let _compMode   = 'ventas';
+let _chartComp  = null;
+
+function _renderCompChips() {
+    const container = document.getElementById('comp-chips');
+    const addSel    = document.getElementById('comp-add-sede');
+    if (!container || !addSel) return;
+
+    container.innerHTML = _sedesComp.length
+        ? _sedesComp.map((s, i) => `
+            <span class="mc-comp-chip">
+                <span class="mc-comp-chip-dot" style="background:${COMP_COLORS[i % COMP_COLORS.length]}"></span>
+                ${s}
+                <button class="mc-comp-chip-remove" data-sede="${s}" title="Quitar">✕</button>
+            </span>`).join('')
+        : '<span class="mc-comp-hint">Agrega sedes para comparar</span>';
+
+    const disponibles = _sedesFiltradas
+        .filter(s => !_ciudad || getCiudadDeSede(s.name) === _ciudad)
+        .filter(s => !_sedesComp.includes(s.name.toLowerCase()))
+        .map(s => s.name.toLowerCase());
+
+    addSel.innerHTML = '<option value="">+ Agregar sede</option>' +
+        disponibles.map(s => `<option value="${s}">${s}</option>`).join('');
+}
+
+async function cargarComparativo(ini, fin) {
+    _renderCompChips();
+    const cards    = document.getElementById('comp-cards');
+    const sub      = document.getElementById('comp-chart-sub');
+    const canvas   = document.getElementById('chart-comparativo');
+    const emptyMsg = document.getElementById('comp-empty');
+
+    if (!_sedesComp.length) {
+        cards.innerHTML = '';
+        sub.textContent = 'Selecciona al menos una sede';
+        canvas.style.display = 'none';
+        emptyMsg.style.display = '';
+        _chartComp?.destroy(); _chartComp = null;
+        return;
+    }
+
+    canvas.style.display = '';
+    emptyMsg.style.display = 'none';
+
+    const agrupacion = getAgrupacion(_periodo);
+    const anioAct    = _anioDeIso(ini);
+
+    const results = await Promise.all(_sedesComp.map(sede => Promise.all([
+        supabase.rpc('metricas_cc_evolucion', { p_fecha_ini: ini, p_fecha_fin: fin, p_sede: sede, p_agrupacion: agrupacion }),
+        supabase.rpc('metricas_cc_resumen',   { p_fecha_ini: ini, p_fecha_fin: fin, p_sede: sede }),
+    ])));
+
+    const sedeData = results.map(([evolRes, kpiRes], i) => ({
+        sede:  _sedesComp[i],
+        color: COMP_COLORS[i % COMP_COLORS.length],
+        evol:  evolRes.data || [],
+        kpi:   kpiRes.data,
+    }));
+
+    // Eje X: unión de períodos de todas las sedes, ordenado
+    const allPeriodos = [...new Set(sedeData.flatMap(d => d.evol.map(r => r.periodo)))].sort();
+    const labels = allPeriodos.map(p => fmtLabel(p, agrupacion));
+
+    const campo      = _compMode === 'ventas' ? 'ventas' : 'pedidos';
+    const fmtCompact = v => '$' + Intl.NumberFormat('es-CO', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+
+    document.getElementById('comp-chart-title').textContent =
+        _compMode === 'ventas' ? 'Ventas mensuales por sede' : 'Pedidos mensuales por sede';
+    sub.textContent = `${anioAct} · ${_sedesComp.join(' vs. ')}`;
+
+    _chartComp?.destroy();
+    _chartComp = new Chart(canvas, {
+        type: 'line',
+        data: {
+            labels,
+            datasets: sedeData.map(d => {
+                const map = Object.fromEntries(d.evol.map(r => [r.periodo, r[campo]]));
+                return {
+                    label:                d.sede,
+                    data:                 allPeriodos.map(p => map[p] ?? 0),
+                    borderColor:          d.color,
+                    backgroundColor:      d.color + '15',
+                    borderWidth:          2.5,
+                    pointRadius:          agrupacion === 'dia' ? 0 : 4,
+                    pointHoverRadius:     5,
+                    pointBackgroundColor: d.color,
+                    tension:              0.4,
+                    fill:                 false,
+                };
+            }),
+        },
+        options: {
+            ...CHART_DEFAULTS,
+            layout: { padding: { top: 24 } },
+            plugins: {
+                legend: { ...LEGEND_OPTS, display: true },
+                datalabels: { display: false },
+            },
+            scales: {
+                ...CHART_DEFAULTS.scales,
+                y: {
+                    ...CHART_DEFAULTS.scales.y,
+                    ticks: {
+                        font: { size: 11 }, color: '#aaa',
+                        callback: _compMode === 'ventas' ? fmtCompact : v => v,
+                    },
+                },
+                x: { ...CHART_DEFAULTS.scales.x, ticks: { font: { size: 10 }, color: '#888', maxRotation: 45 } },
+            },
+        },
+    });
+
+    // Tarjetas resumen
+    cards.innerHTML = sedeData.map(d => {
+        const a       = d.kpi?.actual;
+        const p       = d.kpi?.anterior;
+        const ventas  = a?.ventas_total  ?? 0;
+        const pedidos = a?.pedidos_total ?? 0;
+        const pvVentas = p?.ventas_total ?? 0;
+        const pct     = pvVentas > 0 ? ((ventas - pvVentas) / pvVentas * 100) : null;
+        const cls     = pct === null ? 'neutral' : pct >= 0 ? 'positive' : 'negative';
+        const lbl     = pct === null ? '— sin datos previos' : `${pct > 0 ? '+' : ''}${pct.toFixed(1)}% vs. anterior`;
+        return `
+            <div class="mc-comp-card" style="border-left-color:${d.color}">
+                <div class="mc-comp-card-head">
+                    <span class="mc-comp-chip-dot" style="background:${d.color}"></span>
+                    <div>
+                        <div class="mc-comp-card-sede">${d.sede}</div>
+                        <div class="mc-comp-card-ciudad">${getCiudadDeSede(d.sede)}</div>
+                    </div>
+                </div>
+                <div class="mc-comp-card-stats">
+                    <div>
+                        <div class="mc-comp-stat-label">Total ventas</div>
+                        <div class="mc-comp-stat-val">${fmtPeso(ventas)}</div>
+                        <div class="mc-comp-stat-crec ${cls}">${lbl}</div>
+                    </div>
+                    <div>
+                        <div class="mc-comp-stat-label">Total pedidos</div>
+                        <div class="mc-comp-stat-val">${fmtNum(pedidos)}</div>
+                    </div>
+                </div>
+            </div>`;
+    }).join('');
+}
+
+document.getElementById('comp-chips').addEventListener('click', e => {
+    const btn = e.target.closest('.mc-comp-chip-remove');
+    if (!btn) return;
+    _sedesComp = _sedesComp.filter(s => s !== btn.dataset.sede);
+    if (_seccionActiva === 'sec-comparativo') cargar();
+    else _renderCompChips();
+});
+
+document.getElementById('comp-add-sede').addEventListener('change', e => {
+    const val = e.target.value;
+    if (!val || _sedesComp.includes(val) || _sedesComp.length >= COMP_COLORS.length) return;
+    _sedesComp.push(val);
+    e.target.value = '';
+    if (_seccionActiva === 'sec-comparativo') cargar();
+    else _renderCompChips();
+});
+
+document.getElementById('comp-toggle-mode').addEventListener('click', e => {
+    const btn = e.target.closest('.mc-toggle-btn');
+    if (!btn) return;
+    document.querySelectorAll('#comp-toggle-mode .mc-toggle-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    _compMode = btn.dataset.mode;
+    if (_seccionActiva === 'sec-comparativo') cargar();
+});
 
 // ── Nav por tabs (inicializado tras CargarSidebar) ────────────
 function _initNavSwitch() {

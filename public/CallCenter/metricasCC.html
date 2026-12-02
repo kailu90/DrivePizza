@@ -264,6 +264,36 @@
         </div>
     </section>
 
+    <section id="sec-comparativo">
+        <p class="mc-section-title">Comparativo por sede</p>
+
+        <div class="mc-comp-selector">
+            <div class="mc-comp-chips" id="comp-chips">
+                <span class="mc-comp-hint">Agrega sedes para comparar</span>
+            </div>
+            <select id="comp-add-sede" class="mc-sede-sel mc-comp-add-sel">
+                <option value="">+ Agregar sede</option>
+            </select>
+        </div>
+
+        <div class="mc-chart-card mc-chart-full">
+            <div class="mc-chart-header">
+                <div>
+                    <div class="mc-chart-title" id="comp-chart-title">Ventas mensuales por sede</div>
+                    <div class="mc-chart-sub" id="comp-chart-sub">Selecciona al menos una sede</div>
+                </div>
+                <div class="mc-toggle" id="comp-toggle-mode">
+                    <button class="mc-toggle-btn active" data-mode="ventas">Ventas ($)</button>
+                    <button class="mc-toggle-btn" data-mode="pedidos">Pedidos</button>
+                </div>
+            </div>
+            <canvas id="chart-comparativo" style="display:none"></canvas>
+            <div class="mc-comp-empty" id="comp-empty">Agrega al menos una sede para ver la gráfica.</div>
+        </div>
+
+        <div class="mc-comp-cards" id="comp-cards"></div>
+    </section>
+
 </main>
 
 <footer class="panel__footer">
