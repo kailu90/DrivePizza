@@ -267,6 +267,27 @@ async function _fetchKpisCiudad(ini, fin) {
     };
 }
 
+function _mergeHeatmap(datasets) {
+    const map = new Map();
+    for (const rows of datasets) {
+        for (const r of (rows || [])) {
+            const key = `${r.dow}-${r.hora}`;
+            const e = map.get(key) ?? { dow: r.dow, hora: r.hora, pedidos: 0 };
+            e.pedidos += +(r.pedidos || 0);
+            map.set(key, e);
+        }
+    }
+    return [...map.values()];
+}
+
+async function _fetchHeatmapCiudad(ini, fin) {
+    const sedes = _sedesDeciudad(_ciudad);
+    const res = await Promise.all(sedes.map(s =>
+        supabase.rpc('metricas_cc_heatmap', { p_fecha_ini: ini, p_fecha_fin: fin, p_sede: s })
+    ));
+    return _mergeHeatmap(res.map(r => r.data || []));
+}
+
 // ── Carga (selectiva por sección activa) ──────────────────────
 async function cargar() {
     const { ini, fin } = getRango(_periodo);
@@ -785,15 +806,15 @@ function _updateHmNavLabels() {
 async function _recargarHeatmap() {
     const { ini, fin } = getRango(_periodo);
     const sedeP = _sedeParam();
-    const rng = _hmRango(ini, fin);
-    const { data, error } = await supabase.rpc('metricas_cc_heatmap', {
-        p_fecha_ini: rng.ini, p_fecha_fin: rng.fin, p_sede: sedeP,
-    });
-    if (error) { console.error(error); return; }
+    const rng   = _hmRango(ini, fin);
+    const usaCiudad = _ciudad && !_sede;
+    const data = usaCiudad
+        ? await _fetchHeatmapCiudad(rng.ini, rng.fin)
+        : await supabase.rpc('metricas_cc_heatmap', { p_fecha_ini: rng.ini, p_fecha_fin: rng.fin, p_sede: sedeP }).then(r => r.data || []);
     if (_seccionActiva === 'sec-geo') {
-        renderHeatmap(data || [], rng.ini, rng.fin);
+        renderHeatmap(data, rng.ini, rng.fin);
     } else if (_seccionActiva === 'sec-kpis') {
-        _renderResHeatmap(data || [], rng.ini, rng.fin);
+        _renderResHeatmap(data, rng.ini, rng.fin);
     }
 }
 const HORAS_HM = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0];
@@ -801,11 +822,11 @@ const HORAS_HM = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0];
 async function cargarHeatmap(ini, fin, sedeP) {
     document.getElementById('sub-heatmap').textContent = 'Cargando…';
     const rng = _hmRango(ini, fin);
-    const { data, error } = await supabase.rpc('metricas_cc_heatmap', {
-        p_fecha_ini: rng.ini, p_fecha_fin: rng.fin, p_sede: sedeP,
-    });
-    if (error) { console.error(error); return; }
-    renderHeatmap(data || [], rng.ini, rng.fin);
+    const usaCiudad = _ciudad && !_sede;
+    const data = usaCiudad
+        ? await _fetchHeatmapCiudad(rng.ini, rng.fin)
+        : await supabase.rpc('metricas_cc_heatmap', { p_fecha_ini: rng.ini, p_fecha_fin: rng.fin, p_sede: sedeP }).then(r => r.data || []);
+    renderHeatmap(data, rng.ini, rng.fin);
 }
 
 function renderHeatmap(data, ini, fin) {
@@ -1107,43 +1128,50 @@ async function cargarResumen(ini, fin, sedeP) {
 
     const hmRng = _hmRango(ini, fin);
 
-    // Promesas independientes de ciudad
-    const promesasBase = [
+    // Heatmap: ciudad-aware, siempre resuelve a array
+    const hmPromise = usaCiudad
+        ? _fetchHeatmapCiudad(hmRng.ini, hmRng.fin)
+        : supabase.rpc('metricas_cc_heatmap', { p_fecha_ini: hmRng.ini, p_fecha_fin: hmRng.fin, p_sede: sedeP })
+            .then(r => r.data || []);
+
+    // Promesas geo (independientes de ciudad)
+    const promesasGeo = [
         supabase.rpc('metricas_cc_por_sede', { p_fecha_ini: ini,         p_fecha_fin: fin }),
         supabase.rpc('metricas_cc_por_sede', { p_fecha_ini: prevRng.ini, p_fecha_fin: prevRng.fin }),
-        supabase.rpc('metricas_cc_heatmap',  { p_fecha_ini: hmRng.ini,   p_fecha_fin: hmRng.fin, p_sede: sedeP }),
     ];
 
-    let kpiData, dataEvol, dataEvolPv, geoResData, geoPrevResData, hmResData;
+    let kpiData, dataEvol, dataEvolPv, geoResData, geoPrevResData, hmData;
 
     if (usaCiudad) {
-        [[kpiData, dataEvol, dataEvolPv], [geoResData, geoPrevResData, hmResData]] = await Promise.all([
+        [[kpiData, dataEvol, dataEvolPv], [geoResData, geoPrevResData], hmData] = await Promise.all([
             Promise.all([
                 _fetchKpisCiudad(ini, fin),
                 _fetchEvolCiudad(ini, fin, agrupacion),
                 _vsAnio ? _fetchEvolCiudad(prevRng.ini, prevRng.fin, agrupacion) : Promise.resolve([]),
             ]),
-            Promise.all(promesasBase),
+            Promise.all(promesasGeo),
+            hmPromise,
         ]);
     } else {
         const promesas = [
             supabase.rpc('metricas_cc_resumen',   { p_fecha_ini: ini,         p_fecha_fin: fin,           p_sede: sedeP }),
             supabase.rpc('metricas_cc_evolucion', { p_fecha_ini: ini,         p_fecha_fin: fin,           p_sede: sedeP, p_agrupacion: agrupacion }),
-            ...promesasBase,
+            ...promesasGeo,
+            hmPromise,
         ];
         if (_vsAnio) {
             promesas.push(supabase.rpc('metricas_cc_evolucion', {
                 p_fecha_ini: prevRng.ini, p_fecha_fin: prevRng.fin, p_sede: sedeP, p_agrupacion: agrupacion,
             }));
         }
-        const results = await Promise.all(promesas);
+        const results  = await Promise.all(promesas);
         const [kpiRes, evolRes, geoR, geoPrevR, hmR, evolPvR] = results;
-        kpiData       = kpiRes.error ? null : kpiRes.data;
-        dataEvol      = evolRes.data;
-        dataEvolPv    = _vsAnio ? (evolPvR?.data ?? []) : [];
-        geoResData    = geoR;
+        kpiData        = kpiRes.error ? null : kpiRes.data;
+        dataEvol       = evolRes.data;
+        dataEvolPv     = _vsAnio ? (evolPvR?.data ?? []) : [];
+        geoResData     = geoR;
         geoPrevResData = geoPrevR;
-        hmResData     = hmR;
+        hmData         = hmR; // ya es array por el .then()
     }
 
     if (!kpiData) { console.error('Error cargando KPIs'); }
@@ -1284,7 +1312,7 @@ async function cargarResumen(ini, fin, sedeP) {
     const filtrada     = (geoResData.data     ?? []).filter(_excluir2).filter(r => !_ciudad || getCiudadDeSede(r.sede) === _ciudad);
     const filtradaPrev = (geoPrevResData.data ?? []).filter(_excluir2).filter(r => !_ciudad || getCiudadDeSede(r.sede) === _ciudad);
     _renderResCrec(filtrada ?? [], filtradaPrev ?? [], ini);
-    _renderResHeatmap(hmResData.data || [], hmRng.ini, hmRng.fin);
+    _renderResHeatmap(hmData || [], hmRng.ini, hmRng.fin);
 }
 
 function _renderResCrec(dataAct, dataPrev, ini) {
