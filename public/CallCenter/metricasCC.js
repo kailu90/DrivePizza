@@ -1800,7 +1800,7 @@ function _renderEvolDia() {
                 ...CHART_DEFAULTS.scales,
                 y: {
                     ...CHART_DEFAULTS.scales.y,
-                    ticks: { font: { size: 11 }, color: '#aaa', callback: _dmEvolMode === 'ventas' ? fmtCompact : v => v },
+                    ticks: { font: { size: 11 }, color: '#aaa', callback: _dmEvolMode === 'ventas' ? fmtCompact : v => Number.isInteger(v) ? v : '' },
                 },
                 x: { ...CHART_DEFAULTS.scales.x, ticks: { font: { size: 11 }, color: '#555' } },
             },
