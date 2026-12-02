@@ -7,40 +7,88 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { height: 100%; overflow: hidden; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; display: flex; flex-direction: column; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0a0f1e; color: #e2e8f0; display: flex; flex-direction: column; }
 
-    /* ── Header ── */
+    /* ── HEADER ───────────────────────────────────────────── */
     .mon-header {
-      display: flex; align-items: center; gap: 12px;
-      padding: 12px 20px; background: #1e293b;
-      border-bottom: 1px solid #334155; flex-shrink: 0;
+      display: flex; align-items: center; gap: 16px;
+      padding: 10px 20px; background: #0f172a;
+      border-bottom: 1px solid #1e293b; flex-shrink: 0;
     }
-    .mon-header h1 { font-size: 1rem; font-weight: 600; color: #f8fafc; flex: 1; }
-    .mon-ws-dot { width: 10px; height: 10px; border-radius: 50%; background: #64748b; flex-shrink: 0; transition: background .3s; }
-    .mon-ws-dot--ok          { background: #22c55e; box-shadow: 0 0 6px #22c55e88; }
-    .mon-ws-dot--reconectando{ background: #f59e0b; animation: blink 1s infinite; }
-    .mon-ws-dot--desconectado{ background: #ef4444; }
+    .mon-header-brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .mon-header-brand-logo {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: linear-gradient(135deg, #f97316, #ef4444);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+    }
+    .mon-header-brand-text { line-height: 1.2; }
+    .mon-header-title { font-size: .95rem; font-weight: 700; color: #f8fafc; }
+    .mon-header-sub { font-size: .68rem; color: #64748b; }
+
+    .mon-header-badges { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+    .mon-badge-sum {
+      display: flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 20px; font-size: .72rem; font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .mon-badge-sum::before { content: ''; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .mon-badge-sum--total  { background: #1e293b; color: #94a3b8; border-color: #334155; }
+    .mon-badge-sum--total::before { background: #94a3b8; }
+    .mon-badge-sum--ok     { background: #052e16; color: #4ade80; border-color: #166534; }
+    .mon-badge-sum--ok::before { background: #22c55e; }
+    .mon-badge-sum--warn   { background: #422006; color: #fbbf24; border-color: #92400e; }
+    .mon-badge-sum--warn::before { background: #f59e0b; }
+    .mon-badge-sum--crit   { background: #450a0a; color: #f87171; border-color: #7f1d1d; }
+    .mon-badge-sum--crit::before { background: #ef4444; }
+
+    .mon-header-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .mon-clock-wrap { text-align: right; }
+    .mon-clock { font-size: 1.1rem; font-weight: 700; color: #f8fafc; font-variant-numeric: tabular-nums; letter-spacing: .03em; }
+    .mon-last-update { font-size: .62rem; color: #475569; }
+
+    .mon-btn {
+      padding: 5px 12px; background: #1e293b; border: 1px solid #334155;
+      border-radius: 6px; color: #94a3b8; cursor: pointer; font-size: .75rem;
+      display: flex; align-items: center; gap: 5px; transition: all .15s;
+    }
+    .mon-btn:hover { background: #334155; color: #f1f5f9; border-color: #475569; }
+    .mon-btn--alert { border-color: #92400e; color: #fbbf24; background: #422006; }
+    .mon-btn--alert:hover { background: #78350f; color: #fde68a; }
+
+    .mon-ws-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; flex-shrink: 0; transition: background .3s; }
+    .mon-ws-dot--ok           { background: #22c55e; box-shadow: 0 0 6px #22c55e88; }
+    .mon-ws-dot--reconectando { background: #f59e0b; animation: blink 1s infinite; }
+    .mon-ws-dot--desconectado { background: #ef4444; }
     @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
 
-    .mon-clock { font-size: .8rem; color: #64748b; font-variant-numeric: tabular-nums; }
-    .mon-btn { padding: 5px 14px; background: #334155; border: none; border-radius: 6px; color: #94a3b8; cursor: pointer; font-size: .78rem; }
-    .mon-btn:hover { background: #475569; color: #f1f5f9; }
-
-    /* ── Main layout ── */
-    .mon-main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
-
-    /* ── Cards ── */
-    .mon-section-label {
-      font-size: .68rem; font-weight: 700; letter-spacing: .1em;
-      text-transform: uppercase; color: #475569;
-      padding: 12px 20px 8px;
+    /* ── TOOLBAR (filtro + leyenda) ───────────────────────── */
+    .mon-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 20px; background: #0f172a;
+      border-bottom: 1px solid #1e293b; flex-shrink: 0; gap: 12px;
     }
-    .mon-cards { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 20px 14px; flex-shrink: 0; }
+    .mon-sede-filter { display: flex; gap: 6px; flex-wrap: wrap; }
+    .mon-sede-btn {
+      padding: 4px 12px; border-radius: 20px; font-size: .72rem; font-weight: 600;
+      border: 1px solid #334155; background: none; color: #64748b; cursor: pointer;
+      transition: all .15s;
+    }
+    .mon-sede-btn:hover { border-color: #475569; color: #94a3b8; }
+    .mon-sede-btn.active { background: #1e3a5f; border-color: #3b82f6; color: #93c5fd; }
+
+    .mon-legend { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+    .mon-legend-item { display: flex; align-items: center; gap: 5px; font-size: .67rem; color: #64748b; }
+
+    /* ── CARDS ────────────────────────────────────────────── */
+    .mon-cards-wrap { flex-shrink: 0; overflow-y: auto; padding: 12px 20px; max-height: 50vh; }
+    .mon-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 1100px) { .mon-cards { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 800px)  { .mon-cards { grid-template-columns: repeat(2, 1fr); } }
 
     .mon-card {
-      background: #1e293b; border: 1px solid #334155; border-radius: 10px;
-      padding: 12px 15px; min-width: 180px; flex: 1; max-width: 240px;
-      transition: border-color .4s;
+      background: #0f172a; border: 1px solid #1e293b; border-radius: 12px;
+      padding: 12px 14px; transition: border-color .3s;
     }
     .mon-card--conectado    { border-color: #16653488; }
     .mon-card--reconectando,
@@ -48,102 +96,141 @@
     .mon-card--esperando_qr { border-color: #9a341288; }
     .mon-card--desconectado { border-color: #7f1d1d88; }
 
-    .mon-card-head { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; }
-    .mon-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    /* Card header row */
+    .mon-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .mon-card-title { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .mon-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
     .mon-dot--conectado    { background: #22c55e; box-shadow: 0 0 5px #22c55e66; }
     .mon-dot--reconectando,
     .mon-dot--conectando   { background: #f59e0b; animation: blink 1s infinite; }
     .mon-dot--esperando_qr { background: #f97316; animation: blink 1s infinite; }
     .mon-dot--desconectado { background: #ef4444; }
+    .mon-dot--warn         { background: #f59e0b; }
 
-    .mon-card-num   { font-size: .7rem; color: #64748b; font-variant-numeric: tabular-nums; }
-    .mon-card-sede  { font-size: .95rem; font-weight: 700; color: #f1f5f9; text-transform: capitalize; margin-bottom: 3px; }
-    .mon-card-stat  { font-size: .73rem; }
-    .mon-card-stat--conectado    { color: #4ade80; }
-    .mon-card-stat--reconectando,
-    .mon-card-stat--conectando   { color: #fbbf24; }
-    .mon-card-stat--esperando_qr { color: #fb923c; }
-    .mon-card-stat--desconectado { color: #f87171; }
-
-    .mon-card-meta { font-size: .68rem; color: #475569; margin-top: 6px; line-height: 1.6; }
-    .mon-card-meta b { color: #60a5fa; }
-
-    /* ── Degraded state ── */
-    .mon-card--degraded   { border-color: #92400e !important; box-shadow: 0 0 0 1px #f59e0b44; }
-    .mon-card--recovering { border-color: #1d4ed844 !important; }
-
-    .mon-badge {
-      font-size: .58rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-      padding: 1px 6px; border-radius: 9999px; margin-left: auto; flex-shrink: 0;
+    .mon-card-sede-name { font-size: .95rem; font-weight: 700; color: #f1f5f9; text-transform: capitalize; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mon-card-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .mon-card-icon-btn {
+      background: none; border: none; color: #475569; cursor: pointer;
+      font-size: .78rem; padding: 2px 5px; border-radius: 5px; transition: all .15s;
     }
-    .mon-badge--degraded   { background: #92400e; color: #fde68a; }
-    .mon-badge--recovering { background: #1e40af; color: #bfdbfe; animation: blink 1.2s infinite; }
+    .mon-card-icon-btn:hover { background: #1e293b; color: #94a3b8; }
 
-    .mon-card-stat--degraded   { color: #fbbf24; }
-    .mon-card-stat--recovering { color: #60a5fa; }
-
-    .mon-btn-recrear {
-      margin-top: 9px; width: 100%; padding: 5px 0;
-      background: #78350f; border: 1px solid #b45309; border-radius: 6px;
-      color: #fde68a; font-size: .72rem; font-weight: 600; cursor: pointer;
-      transition: background .15s;
+    /* Number + status badge row */
+    .mon-card-num-row { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+    .mon-wa-icon { font-size: .75rem; color: #25d366; flex-shrink: 0; }
+    .mon-card-num { font-size: .67rem; color: #64748b; font-variant-numeric: tabular-nums; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .mon-status-badge {
+      flex-shrink: 0; font-size: .6rem; font-weight: 700; padding: 2px 7px;
+      border-radius: 20px; letter-spacing: .03em; text-transform: uppercase;
     }
-    .mon-btn-recrear:hover   { background: #92400e; }
-    .mon-btn-recrear:disabled{ opacity: .5; cursor: not-allowed; }
+    .mon-status-badge--ok   { background: #052e16; color: #4ade80; border: 1px solid #166534; }
+    .mon-status-badge--warn { background: #422006; color: #fbbf24; border: 1px solid #92400e; }
+    .mon-status-badge--disc { background: #450a0a; color: #f87171; border: 1px solid #7f1d1d; }
 
-    /* ── Disconnect alert (>2 min desconectado) ── */
+    /* Quality row */
+    .mon-card-quality-row {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: .67rem; color: #475569; margin-bottom: 8px;
+    }
+    .mon-card-quality-left { display: flex; align-items: center; gap: 4px; }
+    .mon-card-quality-right { display: flex; align-items: center; gap: 5px; }
+    .mon-quality-label { font-weight: 600; }
+    .mon-quality-label--excellent { color: #4ade80; }
+    .mon-quality-label--stable    { color: #60a5fa; }
+    .mon-quality-label--degraded  { color: #fbbf24; }
+    .mon-quality-label--disc      { color: #f87171; }
+
+    /* Signal bars */
+    .mon-bars { display: flex; align-items: flex-end; gap: 2px; height: 13px; }
+    .mon-bar { width: 3px; border-radius: 1px; background: #1e293b; }
+    .mon-bar:nth-child(1) { height: 4px; }
+    .mon-bar:nth-child(2) { height: 7px; }
+    .mon-bar:nth-child(3) { height: 10px; }
+    .mon-bar:nth-child(4) { height: 13px; }
+    .mon-bar--on-excellent { background: #22c55e; }
+    .mon-bar--on-stable    { background: #3b82f6; }
+    .mon-bar--on-degraded  { background: #f59e0b; }
+    .mon-bar--on-disc      { background: #ef4444; }
+
+    /* Stats row */
+    .mon-card-stats {
+      display: grid; grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 4px; padding-top: 8px; border-top: 1px solid #1e293b;
+    }
+    .mon-stat { display: flex; flex-direction: column; gap: 2px; }
+    .mon-stat-label { font-size: .58rem; color: #475569; line-height: 1.2; }
+    .mon-stat-val { font-size: .72rem; font-weight: 700; color: #94a3b8; font-variant-numeric: tabular-nums; }
+    .mon-stat-val--alert { color: #f87171; }
+
+    /* Alert states */
     .mon-card--disconnect-alert { border-color: #ef4444 !important; animation: disc-pulse 0.7s ease-in-out infinite; }
-    @keyframes disc-pulse { 0%,100%{ box-shadow: 0 0 0 1px #ef444444; } 50%{ box-shadow: 0 0 14px 3px #ef4444aa; } }
-    .mon-badge--disconnect-alert { background: #991b1b; color: #fecaca; letter-spacing: .04em; }
-    .mon-card-stat--disconnect-alert { color: #f87171; font-weight: 700; }
+    @keyframes disc-pulse { 0%,100%{ box-shadow: 0 0 0 1px #ef444433; } 50%{ box-shadow: 0 0 14px 3px #ef444488; } }
+    .mon-card--stream-degraded  { border-color: #7c3aed !important; animation: stream-pulse 1s ease-in-out infinite; }
+    @keyframes stream-pulse { 0%,100%{ box-shadow: 0 0 0 1px #7c3aed33; } 50%{ box-shadow: 0 0 12px 2px #7c3aed88; } }
+    .mon-card--degraded   { border-color: #92400e !important; box-shadow: 0 0 0 1px #f59e0b33; }
+    .mon-card--recovering { border-color: #1d4ed844 !important; }
+    .mon-card--sin-ack    { border-color: #ca8a04 !important; animation: sinack-pulse 2s ease-in-out infinite; }
+    @keyframes sinack-pulse { 0%,100%{ box-shadow: 0 0 0 1px #fbbf2433; } 50%{ box-shadow: 0 0 8px 2px #fbbf2466; } }
 
-    /* ── Mini-log por card ── */
-    .mon-card-log { margin-top: 8px; padding-top: 6px; border-top: 1px solid #0f172a; display: flex; flex-direction: column; gap: 1px; }
-    .mon-clog-entry { display: flex; gap: 5px; font-size: .62rem; line-height: 1.5; }
+    /* Mini log in card */
+    .mon-card-log { margin-top: 7px; padding-top: 6px; border-top: 1px solid #0a0f1e; display: flex; flex-direction: column; gap: 1px; }
+    .mon-clog-entry { display: flex; gap: 5px; font-size: .6rem; line-height: 1.5; }
     .mon-clog-time  { flex-shrink: 0; color: #334155; font-variant-numeric: tabular-nums; }
     .mon-clog-msg   { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #475569; }
     .mon-clog--conectado  .mon-clog-msg { color: #4ade80; }
     .mon-clog--desconectado .mon-clog-msg,
-    .mon-clog--error        .mon-clog-msg { color: #f87171; }
+    .mon-clog--error .mon-clog-msg { color: #f87171; }
     .mon-clog--reconectando .mon-clog-msg,
-    .mon-clog--warn         .mon-clog-msg { color: #fbbf24; }
-    .mon-clog--alerta       .mon-clog-msg { color: #ef4444; font-weight: 700; }
-    .mon-clog--qr           .mon-clog-msg { color: #fb923c; }
+    .mon-clog--warn .mon-clog-msg { color: #fbbf24; }
+    .mon-clog--alerta .mon-clog-msg { color: #ef4444; font-weight: 700; }
+    .mon-clog--qr .mon-clog-msg { color: #fb923c; }
 
-    /* ── Stream degradado (conectado pero sordo) ── */
-    .mon-card--stream-degraded { border-color: #7c3aed !important; box-shadow: 0 0 0 1px #7c3aed44; animation: stream-pulse 1s ease-in-out infinite; }
-    @keyframes stream-pulse { 0%,100%{ box-shadow: 0 0 0 1px #7c3aed44; } 50%{ box-shadow: 0 0 12px 2px #7c3aed88; } }
-    .mon-badge--stream-degraded { background: #4c1d95; color: #ddd6fe; }
-    .mon-card-stat--stream-degraded { color: #a78bfa; font-weight: 700; }
+    /* Recrear btn */
+    .mon-btn-recrear {
+      margin-top: 8px; width: 100%; padding: 4px 0;
+      background: #78350f; border: 1px solid #b45309; border-radius: 6px;
+      color: #fde68a; font-size: .68rem; font-weight: 600; cursor: pointer;
+      transition: background .15s;
+    }
+    .mon-btn-recrear:hover { background: #92400e; }
 
-    /* ── Sin ACK warning state ── */
-    .mon-card--sin-ack { border-color: #ca8a04 !important; box-shadow: 0 0 0 1px #fbbf2444; animation: sin-ack-pulse 2s ease-in-out infinite; }
-    @keyframes sin-ack-pulse { 0%,100%{ box-shadow: 0 0 0 1px #fbbf2444; } 50%{ box-shadow: 0 0 8px 2px #fbbf2466; } }
+    /* ── BOTTOM SECTION ───────────────────────────────────── */
+    .mon-bottom {
+      flex: 1; min-height: 0; display: flex; gap: 0;
+      border-top: 1px solid #1e293b;
+    }
+    .mon-panel {
+      flex: 1; min-width: 0; display: flex; flex-direction: column;
+      border-right: 1px solid #1e293b;
+    }
+    .mon-panel:last-child { border-right: none; }
+    .mon-panel-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid #1e293b; flex-shrink: 0;
+      background: #0f172a;
+    }
+    .mon-panel-title { font-size: .72rem; font-weight: 700; color: #94a3b8; display: flex; align-items: center; gap: 6px; }
+    .mon-panel-count { font-size: .65rem; color: #475569; }
+    .mon-alertas-badge {
+      background: #ef4444; color: #fff; font-size: .58rem; font-weight: 700;
+      border-radius: 20px; padding: 1px 6px; min-width: 18px; text-align: center;
+    }
 
-    .mon-badge--sin-ack { background: #854d0e; color: #fef08a; }
-    .mon-card-stat--sin-ack { color: #fde047; }
-
-    /* ── Log ── */
-    .mon-log-wrap { flex: 1; overflow: hidden; display: flex; flex-direction: column; border-top: 1px solid #1e293b; }
-    .mon-log-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 20px 4px; flex-shrink: 0; }
-    .mon-log-count { font-size: .7rem; color: #475569; }
+    /* Log entries */
     .mon-log {
-      flex: 1; overflow-y: auto; padding: 4px 12px 16px;
+      flex: 1; overflow-y: auto; padding: 4px 8px 12px;
       display: flex; flex-direction: column; gap: 1px;
     }
     .mon-log::-webkit-scrollbar { width: 4px; }
-    .mon-log::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
-
+    .mon-log::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 2px; }
     .mon-entry {
-      display: grid; grid-template-columns: 62px 100px 1fr;
-      gap: 8px; align-items: baseline;
-      padding: 3px 8px; border-radius: 4px; font-size: .77rem;
+      display: grid; grid-template-columns: 58px 90px 1fr;
+      gap: 6px; align-items: baseline; padding: 3px 8px; border-radius: 4px; font-size: .73rem;
     }
-    .mon-entry:hover { background: #1e293b; }
-    .mon-entry-time { color: #475569; font-variant-numeric: tabular-nums; font-size: .7rem; white-space: nowrap; }
+    .mon-entry:hover { background: #0f172a; }
+    .mon-entry-time { color: #334155; font-variant-numeric: tabular-nums; font-size: .67rem; white-space: nowrap; }
     .mon-entry-sede { font-weight: 600; text-transform: capitalize; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mon-entry-msg  { color: #94a3b8; }
-
+    .mon-entry-msg  { color: #64748b; }
     .mon-entry--conectado    .mon-entry-sede { color: #4ade80; }
     .mon-entry--reconectando .mon-entry-sede { color: #fbbf24; }
     .mon-entry--desconectado .mon-entry-sede { color: #f87171; }
@@ -151,39 +238,115 @@
     .mon-entry--info         .mon-entry-sede { color: #60a5fa; }
     .mon-entry--warn         .mon-entry-sede { color: #fde047; }
 
-    .mon-empty { color: #475569; font-size: .82rem; padding: 20px; text-align: center; }
+    /* Alertas panel */
+    .mon-alertas-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .mon-alerta-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 8px; border: 1px solid;
+    }
+    .mon-alerta-item--alta   { background: #450a0a22; border-color: #7f1d1d; }
+    .mon-alerta-item--media  { background: #42200622; border-color: #92400e; }
+    .mon-alerta-icon { font-size: .85rem; flex-shrink: 0; }
+    .mon-alerta-sede { font-size: .75rem; font-weight: 700; color: #f1f5f9; flex-shrink: 0; min-width: 70px; text-transform: capitalize; }
+    .mon-alerta-desc { font-size: .7rem; color: #94a3b8; flex: 1; }
+    .mon-alerta-pri {
+      flex-shrink: 0; font-size: .6rem; font-weight: 700; padding: 2px 7px;
+      border-radius: 20px; text-transform: uppercase;
+    }
+    .mon-alerta-pri--alta  { background: #7f1d1d; color: #fca5a5; }
+    .mon-alerta-pri--media { background: #78350f; color: #fde68a; }
+
+    .mon-no-alertas {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 6px; padding: 24px; color: #4ade80;
+      text-align: center; flex: 1;
+    }
+    .mon-no-alertas span { font-size: 1.5rem; }
+    .mon-no-alertas p { font-size: .75rem; font-weight: 700; }
+    .mon-no-alertas small { font-size: .67rem; color: #475569; }
+
+    .mon-empty { color: #334155; font-size: .78rem; padding: 16px; text-align: center; }
   </style>
 </head>
 <body>
 
+  <!-- HEADER -->
   <header class="mon-header">
-    <span class="mon-ws-dot mon-ws-dot--reconectando" id="ws-dot"></span>
-    <h1>WA Monitor</h1>
-    <span class="mon-clock" id="mon-clock">--:--:--</span>
-    <button class="mon-btn" id="btn-refresh">Actualizar</button>
-    <button class="mon-btn" onclick="window._testAlarm && window._testAlarm()" title="Probar sonido de alerta">🔔 Test</button>
-  </header>
-
-  <main class="mon-main">
-
-    <div>
-      <div class="mon-section-label">Estado de conexiones</div>
-      <div class="mon-cards" id="mon-cards">
-        <div class="mon-empty">Cargando...</div>
+    <div class="mon-header-brand">
+      <div class="mon-header-brand-logo">🍕</div>
+      <div class="mon-header-brand-text">
+        <div class="mon-header-title">WA Monitor</div>
+        <div class="mon-header-sub">Everest-Central · Monitoreo de líneas WhatsApp</div>
       </div>
     </div>
 
-    <div class="mon-log-wrap">
-      <div class="mon-log-head">
-        <div class="mon-section-label" style="padding:0">Log de eventos</div>
-        <span class="mon-log-count" id="log-count">0 eventos</span>
+    <div class="mon-header-badges">
+      <span class="mon-badge-sum mon-badge-sum--total" id="sum-total">0 líneas</span>
+      <span class="mon-badge-sum mon-badge-sum--ok"   id="sum-ok">0 saludables</span>
+      <span class="mon-badge-sum mon-badge-sum--warn" id="sum-warn">0 en advertencia</span>
+      <span class="mon-badge-sum mon-badge-sum--crit" id="sum-crit">0 críticas</span>
+    </div>
+
+    <div class="mon-header-right">
+      <div class="mon-clock-wrap">
+        <div class="mon-clock" id="mon-clock">--:--:--</div>
+        <div class="mon-last-update" id="mon-last-update">Última actualización: --:--:--</div>
+      </div>
+      <button class="mon-btn" id="btn-refresh">↺ Actualizar</button>
+      <button class="mon-btn mon-btn--alert" onclick="window._testAlarm && window._testAlarm()">🔔 Test de alertas</button>
+      <span class="mon-ws-dot mon-ws-dot--reconectando" id="ws-dot"></span>
+    </div>
+  </header>
+
+  <!-- TOOLBAR -->
+  <div class="mon-toolbar">
+    <div class="mon-sede-filter" id="mon-sede-filter">
+      <button class="mon-sede-btn active" data-sede="all">Todas las sedes</button>
+    </div>
+    <div class="mon-legend">
+      <span class="mon-legend-item"><span class="mon-dot mon-dot--conectado"></span> Saludable (Conectado)</span>
+      <span class="mon-legend-item"><span class="mon-dot mon-dot--warn"></span> Degradado (Rendimiento bajo)</span>
+      <span class="mon-legend-item"><span class="mon-dot mon-dot--desconectado"></span> Desconectado (Sin conexión)</span>
+    </div>
+  </div>
+
+  <!-- CARDS -->
+  <div class="mon-cards-wrap">
+    <div class="mon-cards" id="mon-cards">
+      <div class="mon-empty">Cargando...</div>
+    </div>
+  </div>
+
+  <!-- BOTTOM: log + alertas -->
+  <div class="mon-bottom">
+
+    <div class="mon-panel">
+      <div class="mon-panel-head">
+        <span class="mon-panel-title">☰ Actividad y eventos</span>
+        <span class="mon-panel-count" id="log-count">0 eventos</span>
       </div>
       <div class="mon-log" id="mon-log">
         <div class="mon-empty">Esperando eventos...</div>
       </div>
     </div>
 
-  </main>
+    <div class="mon-panel">
+      <div class="mon-panel-head">
+        <span class="mon-panel-title">
+          🔔 Alertas activas
+          <span class="mon-alertas-badge" id="alertas-count" style="display:none;">0</span>
+        </span>
+      </div>
+      <div class="mon-alertas-list" id="mon-alertas">
+        <div class="mon-no-alertas">
+          <span>✓</span>
+          <p>Sin incidencias activas</p>
+          <small>Todas las líneas operan con normalidad.</small>
+        </div>
+      </div>
+    </div>
+
+  </div>
 
   <script type="module" src="waMonitor.js"></script>
 </body>
