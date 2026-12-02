@@ -204,14 +204,67 @@ function fmtCambio(actual, anterior, invertir = false) {
 }
 
 // ── Filtro sede efectivo ───────────────────────────────────────
-// Si hay ciudad seleccionada y no sede específica, devuelve la primera
-// sede de esa ciudad para usarla como filtro de ciudad en los RPCs
-// que solo aceptan p_sede. Para el donut usamos dataSede completa.
 function _sedeParam() {
-    // Si hay sede específica, úsala directamente
     if (_sede) return _sede;
-    // Si hay ciudad, no filtramos por sede (el RPC devuelve todo y el JS agrupa)
     return null;
+}
+
+// ── Helpers agregación por ciudad ─────────────────────────────
+// Cuando hay ciudad pero no sede específica, llamamos al RPC por
+// cada sede de la ciudad y sumamos los resultados en JS.
+
+function _sedesDeciudad(ciudad) {
+    return _sedesFiltradas
+        .filter(s => getCiudadDeSede(s.name) === ciudad)
+        .map(s => s.name.toLowerCase());
+}
+
+function _mergeEvol(datasets) {
+    const map = new Map();
+    for (const rows of datasets) {
+        for (const r of (rows || [])) {
+            const e = map.get(r.periodo) ?? { periodo: r.periodo, pedidos: 0, ventas: 0 };
+            e.pedidos += +(r.pedidos || 0);
+            e.ventas  += +(r.ventas  || 0);
+            map.set(r.periodo, e);
+        }
+    }
+    return [...map.values()].sort((a, b) => a.periodo.localeCompare(b.periodo));
+}
+
+function _mergeKpis(arr) {
+    const s = { ventas_total: 0, pedidos_total: 0, domicilios: 0,
+                valor_domicilios: 0, cancelados: 0, total_con_cancelados: 0 };
+    for (const d of (arr || [])) {
+        if (!d) continue;
+        s.ventas_total         += +(d.ventas_total         || 0);
+        s.pedidos_total        += +(d.pedidos_total        || 0);
+        s.domicilios           += +(d.domicilios           || 0);
+        s.valor_domicilios     += +(d.valor_domicilios     || 0);
+        s.cancelados           += +(d.cancelados           || 0);
+        s.total_con_cancelados += +(d.total_con_cancelados || 0);
+    }
+    s.ticket_promedio = s.pedidos_total > 0 ? s.ventas_total / s.pedidos_total : 0;
+    return s;
+}
+
+async function _fetchEvolCiudad(ini, fin, agrupacion) {
+    const sedes = _sedesDeciudad(_ciudad);
+    const res = await Promise.all(sedes.map(s =>
+        supabase.rpc('metricas_cc_evolucion', { p_fecha_ini: ini, p_fecha_fin: fin, p_sede: s, p_agrupacion: agrupacion })
+    ));
+    return _mergeEvol(res.map(r => r.data || []));
+}
+
+async function _fetchKpisCiudad(ini, fin) {
+    const sedes = _sedesDeciudad(_ciudad);
+    const res = await Promise.all(sedes.map(s =>
+        supabase.rpc('metricas_cc_resumen', { p_fecha_ini: ini, p_fecha_fin: fin, p_sede: s })
+    ));
+    return {
+        actual:   _mergeKpis(res.map(r => r.data?.actual)),
+        anterior: _mergeKpis(res.map(r => r.data?.anterior)),
+    };
 }
 
 // ── Carga (selectiva por sección activa) ──────────────────────
@@ -428,25 +481,32 @@ const CHART_DEFAULTS = {
 };
 
 async function cargarGraficas(ini, fin, sedeP) {
-    const agrupacion = getAgrupacion(_periodo);
-    const anioAct    = _anioDeIso(ini);
-    const anioPrev   = anioAct - 1;
+    const agrupacion  = getAgrupacion(_periodo);
+    const anioAct     = _anioDeIso(ini);
+    const anioPrev    = anioAct - 1;
+    const usaCiudad   = _ciudad && !_sede;
 
-    // Pedimos evolución actual; si _vsAnio, también la del año anterior
-    const promesas = [
-        supabase.rpc('metricas_cc_evolucion', { p_fecha_ini: ini, p_fecha_fin: fin, p_sede: sedeP, p_agrupacion: agrupacion }),
-    ];
-
-    if (_vsAnio) {
+    let dataEvol, dataEvolPv;
+    if (usaCiudad) {
         const prev = _rangoPrevAnio(ini, fin);
-        promesas.push(supabase.rpc('metricas_cc_evolucion', {
-            p_fecha_ini: prev.ini, p_fecha_fin: prev.fin, p_sede: sedeP, p_agrupacion: agrupacion,
-        }));
+        [dataEvol, dataEvolPv] = await Promise.all([
+            _fetchEvolCiudad(ini, fin, agrupacion),
+            _vsAnio ? _fetchEvolCiudad(prev.ini, prev.fin, agrupacion) : Promise.resolve([]),
+        ]);
+    } else {
+        const promesas = [
+            supabase.rpc('metricas_cc_evolucion', { p_fecha_ini: ini, p_fecha_fin: fin, p_sede: sedeP, p_agrupacion: agrupacion }),
+        ];
+        if (_vsAnio) {
+            const prev = _rangoPrevAnio(ini, fin);
+            promesas.push(supabase.rpc('metricas_cc_evolucion', {
+                p_fecha_ini: prev.ini, p_fecha_fin: prev.fin, p_sede: sedeP, p_agrupacion: agrupacion,
+            }));
+        }
+        const results = await Promise.all(promesas);
+        dataEvol   = results[0].data;
+        dataEvolPv = _vsAnio ? (results[1]?.data ?? []) : [];
     }
-
-    const results    = await Promise.all(promesas);
-    const dataEvol   = results[0].data;
-    const dataEvolPv = _vsAnio ? (results[1]?.data ?? []) : [];
 
     destroyCharts();
 
@@ -1043,32 +1103,54 @@ async function cargarResumen(ini, fin, sedeP) {
     const anioAct    = _anioDeIso(ini);
     const anioPrev   = anioAct - 1;
     const prevRng    = _rangoPrevAnio(ini, fin);
+    const usaCiudad  = _ciudad && !_sede;
 
     const hmRng = _hmRango(ini, fin);
-    const promesas = [
-        supabase.rpc('metricas_cc_resumen',   { p_fecha_ini: ini,         p_fecha_fin: fin,           p_sede: sedeP }),
-        supabase.rpc('metricas_cc_evolucion', { p_fecha_ini: ini,         p_fecha_fin: fin,           p_sede: sedeP, p_agrupacion: agrupacion }),
-        supabase.rpc('metricas_cc_por_sede',  { p_fecha_ini: ini,         p_fecha_fin: fin }),
-        supabase.rpc('metricas_cc_por_sede',  { p_fecha_ini: prevRng.ini, p_fecha_fin: prevRng.fin }),
-        supabase.rpc('metricas_cc_heatmap',   { p_fecha_ini: hmRng.ini,   p_fecha_fin: hmRng.fin,     p_sede: sedeP }),
+
+    // Promesas independientes de ciudad
+    const promesasBase = [
+        supabase.rpc('metricas_cc_por_sede', { p_fecha_ini: ini,         p_fecha_fin: fin }),
+        supabase.rpc('metricas_cc_por_sede', { p_fecha_ini: prevRng.ini, p_fecha_fin: prevRng.fin }),
+        supabase.rpc('metricas_cc_heatmap',  { p_fecha_ini: hmRng.ini,   p_fecha_fin: hmRng.fin, p_sede: sedeP }),
     ];
-    if (_vsAnio) {
-        promesas.push(supabase.rpc('metricas_cc_evolucion', {
-            p_fecha_ini: prevRng.ini, p_fecha_fin: prevRng.fin, p_sede: sedeP, p_agrupacion: agrupacion,
-        }));
+
+    let kpiData, dataEvol, dataEvolPv, geoResData, geoPrevResData, hmResData;
+
+    if (usaCiudad) {
+        [[kpiData, dataEvol, dataEvolPv], [geoResData, geoPrevResData, hmResData]] = await Promise.all([
+            Promise.all([
+                _fetchKpisCiudad(ini, fin),
+                _fetchEvolCiudad(ini, fin, agrupacion),
+                _vsAnio ? _fetchEvolCiudad(prevRng.ini, prevRng.fin, agrupacion) : Promise.resolve([]),
+            ]),
+            Promise.all(promesasBase),
+        ]);
+    } else {
+        const promesas = [
+            supabase.rpc('metricas_cc_resumen',   { p_fecha_ini: ini,         p_fecha_fin: fin,           p_sede: sedeP }),
+            supabase.rpc('metricas_cc_evolucion', { p_fecha_ini: ini,         p_fecha_fin: fin,           p_sede: sedeP, p_agrupacion: agrupacion }),
+            ...promesasBase,
+        ];
+        if (_vsAnio) {
+            promesas.push(supabase.rpc('metricas_cc_evolucion', {
+                p_fecha_ini: prevRng.ini, p_fecha_fin: prevRng.fin, p_sede: sedeP, p_agrupacion: agrupacion,
+            }));
+        }
+        const results = await Promise.all(promesas);
+        const [kpiRes, evolRes, geoR, geoPrevR, hmR, evolPvR] = results;
+        kpiData       = kpiRes.error ? null : kpiRes.data;
+        dataEvol      = evolRes.data;
+        dataEvolPv    = _vsAnio ? (evolPvR?.data ?? []) : [];
+        geoResData    = geoR;
+        geoPrevResData = geoPrevR;
+        hmResData     = hmR;
     }
 
-    const results = await Promise.all(promesas);
-    const [kpiRes, evolRes, geoRes, geoPrevRes, hmRes] = results;
-    const evolPvRes = _vsAnio ? results[5] : null;
-
-    if (kpiRes.error) { console.error(kpiRes.error); }
-    else              { renderKpis(kpiRes.data); }
+    if (!kpiData) { console.error('Error cargando KPIs'); }
+    else          { renderKpis(kpiData); }
 
     destroyResCharts();
 
-    const dataEvol   = evolRes.data;
-    const dataEvolPv = _vsAnio ? (evolPvRes?.data ?? []) : [];
     if (!dataEvol?.length) return;
 
     const labels = dataEvol.map(r => fmtLabel(r.periodo, agrupacion));
@@ -1199,10 +1281,10 @@ async function cargarResumen(ini, fin, sedeP) {
 
     // ── Crecimiento y heatmap ──────────────────────────────
     const _excluir2 = r => !SEDES_EXCLUIDAS.includes(r.sede.toLowerCase());
-    const filtrada     = (geoRes.data     ?? []).filter(_excluir2).filter(r => !_ciudad || getCiudadDeSede(r.sede) === _ciudad);
-    const filtradaPrev = (geoPrevRes.data ?? []).filter(_excluir2).filter(r => !_ciudad || getCiudadDeSede(r.sede) === _ciudad);
+    const filtrada     = (geoResData.data     ?? []).filter(_excluir2).filter(r => !_ciudad || getCiudadDeSede(r.sede) === _ciudad);
+    const filtradaPrev = (geoPrevResData.data ?? []).filter(_excluir2).filter(r => !_ciudad || getCiudadDeSede(r.sede) === _ciudad);
     _renderResCrec(filtrada ?? [], filtradaPrev ?? [], ini);
-    _renderResHeatmap(hmRes.data || [], hmRng.ini, hmRng.fin);
+    _renderResHeatmap(hmResData.data || [], hmRng.ini, hmRng.fin);
 }
 
 function _renderResCrec(dataAct, dataPrev, ini) {
