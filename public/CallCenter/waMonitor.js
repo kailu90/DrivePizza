@@ -41,19 +41,29 @@ const STATUS_LABEL = {
 function _playAlarm() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)()
+    // Compresor para maximizar volumen percibido
+    const comp = ctx.createDynamicsCompressor()
+    comp.threshold.value = -6
+    comp.ratio.value = 4
+    comp.connect(ctx.destination)
+
     const beep = (freq, start, dur) => {
       const o = ctx.createOscillator()
       const g = ctx.createGain()
-      o.connect(g); g.connect(ctx.destination)
-      o.type = 'sine'; o.frequency.value = freq
-      g.gain.setValueAtTime(0.25, ctx.currentTime + start)
+      o.connect(g); g.connect(comp)
+      o.type = 'square'; o.frequency.value = freq
+      g.gain.setValueAtTime(0.8, ctx.currentTime + start)
       g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur)
       o.start(ctx.currentTime + start)
       o.stop(ctx.currentTime + start + dur)
     }
-    beep(880, 0,    0.18)
-    beep(660, 0.22, 0.18)
-    beep(880, 0.44, 0.18)
+    // Tres beeps rápidos × 2 ráfagas
+    beep(960, 0.00, 0.14)
+    beep(960, 0.18, 0.14)
+    beep(960, 0.36, 0.14)
+    beep(760, 0.60, 0.14)
+    beep(960, 0.78, 0.14)
+    beep(760, 0.96, 0.14)
   } catch {}
 }
 
