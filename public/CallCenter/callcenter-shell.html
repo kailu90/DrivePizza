@@ -159,6 +159,11 @@
             transition: color .2s, background .2s;
         }
         #btn-wa-monitor:hover { color: #f1f5f9; background: rgba(255,255,255,0.08); }
+        @keyframes sinack-flash {
+            0%,100% { background: rgba(239,68,68,0.18); color: #ef4444; box-shadow: 0 0 6px #ef444466; }
+            50%     { background: rgba(239,68,68,0.45); color: #fca5a5; box-shadow: 0 0 14px #ef4444aa; }
+        }
+        #btn-wa-monitor.sin-ack-alert { animation: sinack-flash 0.55s ease-in-out infinite; }
         #wa-badge-hdr {
             position: absolute; top: 6px; right: 6px;
             background: #ef4444; color: #fff; font-size: 10px;
@@ -720,6 +725,7 @@
     let _wsShellFirst = true;
     let _ws = null;
     let _wsRetry = 0;
+    let _sinAckFlashTimer = null;
     function initShellWs() {
         _ws = new WebSocket(WS_URL);
         _ws.onopen = () => {
@@ -753,6 +759,14 @@
                     const s = msg.scope
                     if (!s || s === 'all' || s === 'drivepizza') {
                         document.getElementById('banner-nueva-version').style.display = 'block';
+                    }
+                }
+                if (msg.tipo === 'wa:sin_ack_warning') {
+                    const btn = document.getElementById('btn-wa-monitor');
+                    if (btn) {
+                        btn.classList.add('sin-ack-alert');
+                        clearTimeout(_sinAckFlashTimer);
+                        _sinAckFlashTimer = setTimeout(() => btn.classList.remove('sin-ack-alert'), 30_000);
                     }
                 }
             } catch {}
