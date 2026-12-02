@@ -358,7 +358,11 @@ function connectWs() {
 }
 
 // Exponer para botón de prueba en el HTML
-window._testAlarm = _playAlarm
+window._testAlarm = () => {
+  _playAlarm()
+  // Notificar al shell (si se abrió desde él) para disparar el destello
+  try { window.opener?.postMessage({ type: 'test-sin-ack-flash' }, '*') } catch {}
+}
 
 // ── Reloj ─────────────────────────────────────────────────────────────────────
 setInterval(() => {

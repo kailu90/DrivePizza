@@ -779,6 +779,18 @@
     }
     initShellWs();
 
+    // Escuchar test de alarma desde waMonitor (ventana hija)
+    window.addEventListener('message', e => {
+        if (e.data?.type === 'test-sin-ack-flash') {
+            const btn = document.getElementById('btn-wa-monitor');
+            if (btn) {
+                btn.classList.add('sin-ack-alert');
+                clearTimeout(_sinAckFlashTimer);
+                _sinAckFlashTimer = setTimeout(() => btn.classList.remove('sin-ack-alert'), 30_000);
+            }
+        }
+    });
+
     // ── Estados del panel ─────────────────────────────────────────────────────
     function showRinging(caller) {
         startRing();
