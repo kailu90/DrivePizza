@@ -6,8 +6,9 @@
   <title>WA Monitor — Everest Central</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; overflow: hidden; }
+    html, body { height: 100vh; overflow: hidden; }
     body { font-family: system-ui, -apple-system, sans-serif; background: #0a0f1e; color: #e2e8f0; display: flex; flex-direction: column; }
+    .mon-main { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 
     /* ── HEADER ───────────────────────────────────────────── */
     .mon-header {
@@ -311,43 +312,48 @@
     </div>
   </div>
 
-  <!-- CARDS -->
-  <div class="mon-cards-wrap">
-    <div class="mon-cards" id="mon-cards">
-      <div class="mon-empty">Cargando...</div>
-    </div>
-  </div>
+  <!-- MAIN: cards + bottom -->
+  <main class="mon-main">
 
-  <!-- BOTTOM: log + alertas -->
-  <div class="mon-bottom">
-
-    <div class="mon-panel">
-      <div class="mon-panel-head">
-        <span class="mon-panel-title">☰ Actividad y eventos</span>
-        <span class="mon-panel-count" id="log-count">0 eventos</span>
-      </div>
-      <div class="mon-log" id="mon-log">
-        <div class="mon-empty">Esperando eventos...</div>
+    <!-- CARDS -->
+    <div class="mon-cards-wrap">
+      <div class="mon-cards" id="mon-cards">
+        <div class="mon-empty">Cargando...</div>
       </div>
     </div>
 
-    <div class="mon-panel">
-      <div class="mon-panel-head">
-        <span class="mon-panel-title">
-          🔔 Alertas activas
-          <span class="mon-alertas-badge" id="alertas-count" style="display:none;">0</span>
-        </span>
-      </div>
-      <div class="mon-alertas-list" id="mon-alertas">
-        <div class="mon-no-alertas">
-          <span>✓</span>
-          <p>Sin incidencias activas</p>
-          <small>Todas las líneas operan con normalidad.</small>
+    <!-- BOTTOM: log + alertas -->
+    <div class="mon-bottom">
+
+      <div class="mon-panel">
+        <div class="mon-panel-head">
+          <span class="mon-panel-title">☰ Actividad y eventos</span>
+          <span class="mon-panel-count" id="log-count">0 eventos</span>
+        </div>
+        <div class="mon-log" id="mon-log">
+          <div class="mon-empty">Esperando eventos...</div>
         </div>
       </div>
+
+      <div class="mon-panel">
+        <div class="mon-panel-head">
+          <span class="mon-panel-title">
+            🔔 Alertas activas
+            <span class="mon-alertas-badge" id="alertas-count" style="display:none;">0</span>
+          </span>
+        </div>
+        <div class="mon-alertas-list" id="mon-alertas">
+          <div class="mon-no-alertas">
+            <span>✓</span>
+            <p>Sin incidencias activas</p>
+            <small>Todas las líneas operan con normalidad.</small>
+          </div>
+        </div>
+      </div>
+
     </div>
 
-  </div>
+  </main>
 
   <script type="module" src="waMonitor.js"></script>
 </body>
