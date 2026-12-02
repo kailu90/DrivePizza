@@ -110,6 +110,12 @@
     .mon-clog--alerta       .mon-clog-msg { color: #ef4444; font-weight: 700; }
     .mon-clog--qr           .mon-clog-msg { color: #fb923c; }
 
+    /* ── Stream degradado (conectado pero sordo) ── */
+    .mon-card--stream-degraded { border-color: #7c3aed !important; box-shadow: 0 0 0 1px #7c3aed44; animation: stream-pulse 1s ease-in-out infinite; }
+    @keyframes stream-pulse { 0%,100%{ box-shadow: 0 0 0 1px #7c3aed44; } 50%{ box-shadow: 0 0 12px 2px #7c3aed88; } }
+    .mon-badge--stream-degraded { background: #4c1d95; color: #ddd6fe; }
+    .mon-card-stat--stream-degraded { color: #a78bfa; font-weight: 700; }
+
     /* ── Sin ACK warning state ── */
     .mon-card--sin-ack { border-color: #ca8a04 !important; box-shadow: 0 0 0 1px #fbbf2444; animation: sin-ack-pulse 2s ease-in-out infinite; }
     @keyframes sin-ack-pulse { 0%,100%{ box-shadow: 0 0 0 1px #fbbf2444; } 50%{ box-shadow: 0 0 8px 2px #fbbf2466; } }

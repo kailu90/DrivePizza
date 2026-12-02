@@ -157,37 +157,44 @@ function renderCards() {
       return (order[a.status] ?? 0) - (order[b.status] ?? 0) || db - da || a.sede.localeCompare(b.sede)
     })
     .map(s => {
-      const isDisc   = s.disconnectAlerted && s.status === 'desconectado'
-      const isDeg    = s.degraded && s.status === 'conectado' && !isDisc
-      const isRec    = s.recovering
-      const isSinAck = s.sinAck && s.status === 'conectado' && !isDeg && !isRec
-      const cardMod  = isDisc  ? ' mon-card--disconnect-alert'
+      const isDisc    = s.disconnectAlerted && s.status === 'desconectado'
+      const isDeg     = s.degraded && s.status === 'conectado' && !isDisc
+      const isRec     = s.recovering
+      const isStream  = s.streamDegraded && s.status === 'conectado' && !isDeg && !isRec
+      const isSinAck  = s.sinAck && s.status === 'conectado' && !isDeg && !isRec && !isStream
+      const cardMod   = isDisc   ? ' mon-card--disconnect-alert'
+        : isStream ? ' mon-card--stream-degraded'
         : isRec    ? ' mon-card--recovering'
         : isDeg    ? ' mon-card--degraded'
         : isSinAck ? ' mon-card--sin-ack'
         : ''
       const badge = isDisc
         ? '<span class="mon-badge mon-badge--disconnect-alert">SIN CONEXIÓN</span>'
-        : isRec
-          ? '<span class="mon-badge mon-badge--recovering">Recreando...</span>'
-          : isDeg
-            ? '<span class="mon-badge mon-badge--degraded">Degradado</span>'
-            : isSinAck
-              ? '<span class="mon-badge mon-badge--sin-ack">Sin ACK</span>'
-              : ''
-      const statLabel = isDisc  ? `Desconectado >2 min — ${timeAgo(s.disconnectedSince)}`
+        : isStream
+          ? '<span class="mon-badge mon-badge--stream-degraded">STREAM SORDO</span>'
+          : isRec
+            ? '<span class="mon-badge mon-badge--recovering">Recreando...</span>'
+            : isDeg
+              ? '<span class="mon-badge mon-badge--degraded">Degradado</span>'
+              : isSinAck
+                ? '<span class="mon-badge mon-badge--sin-ack">Sin ACK</span>'
+                : ''
+      const statLabel = isDisc   ? `Desconectado >2 min — ${timeAgo(s.disconnectedSince)}`
+        : isStream ? `Sordo ${s.streamSilentMin} min · ping sin respuesta`
         : isRec    ? 'Recreando conexión...'
         : isDeg    ? `Conectado · Sin entrantes · ${s.badSessions ?? 0} bad sessions`
         : isSinAck ? `Sin ACK · ${s.sinAckCount} msg · +${s.sinAckOldestAge} min`
         : STATUS_LABEL[s.status] || s.status
-      const statMod = isDisc ? 'disconnect-alert' : isRec ? 'recovering' : isDeg ? 'degraded' : isSinAck ? 'sin-ack' : s.status
+      const statMod = isDisc ? 'disconnect-alert' : isStream ? 'stream-degraded' : isRec ? 'recovering' : isDeg ? 'degraded' : isSinAck ? 'sin-ack' : s.status
       const metaExtra = isDeg && !isRec
         ? `<br>Degradado: ${timeAgo(s.degradedAt)} · Decrypt fails: <b>${s.decryptFails ?? 0}</b>`
         : isRec
           ? `<br>Recovery iniciado: ${timeAgo(s.recoveryAt)}`
-          : isSinAck
-            ? `<br>Sin ACK desde: ${timeAgo(s.sinAckAt)}`
-            : ''
+          : isStream
+            ? `<br>Sin entrantes desde: ${timeAgo(s.streamDegradedAt)}`
+            : isSinAck
+              ? `<br>Sin ACK desde: ${timeAgo(s.sinAckAt)}`
+              : ''
       const btnRec = isDeg && !isRec
         ? `<button class="mon-btn-recrear" data-numero="${s.numero}">Recrear conexión</button>`
         : ''
@@ -309,6 +316,7 @@ function connectWs() {
           if (msg.status === 'conectado' && !s.recovering) {
             s.degraded = false; s.degradedAt = null
             s.sinAck = false; s.sinAckCount = 0; s.sinAckAt = null
+            s.streamDegraded = false; s.streamDegradedAt = null; s.streamSilentMin = 0
           }
           // ── Timer desconexión ──
           if (msg.status === 'desconectado') {
@@ -328,6 +336,7 @@ function connectWs() {
             degraded: false, degradedAt: null, badSessions: 0, decryptFails: 0,
             recovering: false, recoveryAt: null,
             sinAck: false, sinAckCount: 0, sinAckOldestAge: 0, sinAckAt: null,
+            streamDegraded: false, streamDegradedAt: null, streamSilentMin: 0,
             sessionLogs: [], disconnectTimer: null, disconnectedSince: null, disconnectAlerted: false })
         }
         renderCards()
@@ -400,6 +409,20 @@ function connectWs() {
         addLog('conectado', sede, `Tráfico confirmado post-recovery — TTF=${ttf}${msg.is_proactive ? ' (proactivo)' : ''}`)
         addSessionLog(msg.numero, 'conectado', `Tráfico confirmado — TTF=${ttf}`)
       }
+      // ── wa:stream_incoming_degraded ──
+      if (msg.tipo === 'wa:stream_incoming_degraded') {
+        if (s) {
+          s.streamDegraded    = true
+          s.streamDegradedAt  = new Date().toISOString()
+          s.streamSilentMin   = msg.silentMin
+          renderCards()
+        }
+        _playAlarm()
+        _notifyShell()
+        addLog('warn', sede, `STREAM SORDO — ${msg.silentMin} min sin mensajes entrantes · ping sin respuesta`)
+        addSessionLog(msg.numero, 'alerta', `Stream sordo ${msg.silentMin} min — ping sin respuesta`)
+      }
+
       // ── wa:sin_ack_warning ──
       if (msg.tipo === 'wa:sin_ack_warning') {
         if (s) {
