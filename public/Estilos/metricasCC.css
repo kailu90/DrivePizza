@@ -650,8 +650,54 @@ section[id]          { display: none; }
     margin-top: 1px;
 }
 
+/* ── Día selector + controles header ─────────────────── */
+.mc-dm-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.mc-dm-dia-sel {
+    min-width: 148px;
+}
+
+/* ── Stats evolución por día ─────────────────────────── */
+.mc-dm-evol-stats {
+    display: flex;
+    gap: 32px;
+    background: white;
+    border-radius: 12px;
+    padding: 14px 20px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+
+.mc-dm-evol-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.mc-dm-evol-lbl {
+    font-size: 0.9rem;
+    color: #aaa;
+    text-transform: capitalize;
+}
+
+.mc-dm-evol-val {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #222;
+    line-height: 1.1;
+}
+
 @media (max-width: 800px) {
     .mc-dm-bottom { grid-template-columns: 1fr; }
+    .mc-dm-evol-stats { gap: 20px; }
+    .mc-dm-evol-val { font-size: 1.6rem; }
+    .mc-dm-controls { gap: 8px; }
 }
 
 /* ── Comparativo por sede ────────────────────────────── */

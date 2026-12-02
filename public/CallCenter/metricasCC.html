@@ -270,18 +270,34 @@
                 <p class="mc-section-title" style="margin:0 0 2px;">Pedidos por día del mes</p>
                 <div class="mc-chart-sub" id="dm-sub">Cargando...</div>
             </div>
-            <div class="mc-toggle" id="dm-toggle-mode">
-                <button class="mc-toggle-btn active" data-mode="pedidos">Pedidos</button>
-                <button class="mc-toggle-btn" data-mode="ventas">Ventas ($)</button>
+            <div class="mc-dm-controls">
+                <select id="dm-dia" class="mc-sede-sel mc-dm-dia-sel">
+                    <option value="">Todos los días</option>
+                    <option value="1">Lunes</option>
+                    <option value="2">Martes</option>
+                    <option value="3">Miércoles</option>
+                    <option value="4">Jueves</option>
+                    <option value="5">Viernes</option>
+                    <option value="6">Sábado</option>
+                    <option value="0">Domingo</option>
+                </select>
+                <div class="mc-toggle" id="dm-toggle-mode">
+                    <button class="mc-toggle-btn active" data-mode="pedidos">Pedidos</button>
+                    <button class="mc-toggle-btn" data-mode="ventas">Ventas ($)</button>
+                </div>
             </div>
         </div>
+
+        <!-- Vista evolución por día (visible cuando hay día seleccionado) -->
+        <div id="dm-evol-stats" class="mc-dm-evol-stats" style="display:none"></div>
 
         <div class="mc-chart-card mc-chart-full">
             <canvas id="chart-dias-mes"></canvas>
             <div class="mc-comp-empty" id="dm-empty" style="display:none">Sin datos para el período seleccionado.</div>
         </div>
 
-        <div class="mc-dm-bottom">
+        <!-- Vista por semanas (visible cuando NO hay día seleccionado) -->
+        <div class="mc-dm-bottom" id="dm-bottom">
             <div class="mc-dm-panel">
                 <div class="mc-dm-panel-title">📅 Promedio por día</div>
                 <div class="mc-dm-promedios" id="dm-promedios"></div>

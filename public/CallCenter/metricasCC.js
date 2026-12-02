@@ -1540,6 +1540,7 @@ const SEM_COLORS = ['#c5dfc5', '#8cbf8b', '#4a9647', '#3a6b35']; // Sem1→Sem4
 
 let _chartDiasMes = null;
 let _dmMode       = 'pedidos';
+let _dmDia        = '';   // '' = todos los días (vista Sem1-4); valor = DOW filtrado (vista evolución mensual)
 
 function _semanaDelMes(isoDate) {
     const d = new Date(isoDate + 'T12:00:00');
@@ -1555,16 +1556,125 @@ async function cargarDiasMes(ini, fin, sedeP) {
     const canvas   = document.getElementById('chart-dias-mes');
     const emptyMsg = document.getElementById('dm-empty');
 
+    const iniCol = toColDateStr(ini);
+    const finCol = toColDateStr(fin);
+
     if (!dataEvol?.length) {
         canvas.style.display = 'none';
         emptyMsg.style.display = '';
         document.getElementById('dm-promedios').innerHTML = '';
         document.getElementById('dm-hallazgos').innerHTML = '';
+        document.getElementById('dm-evol-stats').style.display = 'none';
+        document.getElementById('dm-bottom').style.display = '';
         return;
     }
 
     canvas.style.display = '';
     emptyMsg.style.display = 'none';
+
+    const campo = _dmMode === 'ventas' ? 'ventas' : 'pedidos';
+
+    // ── Modo evolución por día ─────────────────────────────────
+    if (_dmDia !== '') {
+        const dowFiltrado = +_dmDia;  // 0=Dom, 1=Lun…6=Sáb
+        const diaNombre   = DOW_LABELS[DOW_ORDER.indexOf(dowFiltrado)] || '';
+
+        document.getElementById('dm-sub').textContent =
+            `Promedio de ${_dmMode} del día ${diaNombre} · ${iniCol} – ${finCol}`;
+        document.getElementById('dm-bottom').style.display = 'none';
+
+        // Agrupar por mes: { 'YYYY-MM': { total, dias } }
+        const porMes = {};
+        for (const r of dataEvol) {
+            const colDate = new Date(new Date(r.periodo + 'T12:00:00Z').getTime() - 5 * 3600_000);
+            if (colDate.getDay() !== dowFiltrado) continue;
+            const mes = r.periodo.slice(0, 7); // 'YYYY-MM'
+            if (!porMes[mes]) porMes[mes] = { total: 0, dias: 0 };
+            porMes[mes].total += +(r[campo] || 0);
+            porMes[mes].dias++;
+        }
+
+        const meses  = Object.keys(porMes).sort();
+        const labels = meses.map(m => {
+            const [y, mo] = m.split('-');
+            return new Date(+y, +mo - 1, 1).toLocaleDateString('es-CO', { month: 'short', year: '2-digit' });
+        });
+        const valores = meses.map(m => porMes[m].dias > 0 ? porMes[m].total / porMes[m].dias : 0);
+
+        // Stats: primer mes / último mes / crecimiento
+        const statsEl = document.getElementById('dm-evol-stats');
+        if (meses.length >= 2) {
+            const vIni  = valores[0];
+            const vFin  = valores[valores.length - 1];
+            const pct   = vIni > 0 ? ((vFin - vIni) / vIni * 100) : null;
+            const fmtV  = v => _dmMode === 'ventas' ? fmtPeso(v) : fmtNum(Math.round(v));
+            const color = pct !== null ? (pct >= 0 ? '#27ae60' : '#e74c3c') : '#aaa';
+            const pctTxt = pct !== null ? `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%` : '—';
+            statsEl.style.display = '';
+            statsEl.innerHTML = `
+                <div class="mc-dm-evol-stat">
+                    <div class="mc-dm-evol-lbl">${labels[0]}</div>
+                    <div class="mc-dm-evol-val">${fmtV(vIni)}</div>
+                </div>
+                <div class="mc-dm-evol-stat">
+                    <div class="mc-dm-evol-lbl">${labels[labels.length - 1]}</div>
+                    <div class="mc-dm-evol-val">${fmtV(vFin)}</div>
+                </div>
+                <div class="mc-dm-evol-stat">
+                    <div class="mc-dm-evol-lbl">Crecimiento</div>
+                    <div class="mc-dm-evol-val" style="color:${color}">${pctTxt}</div>
+                </div>`;
+        } else {
+            statsEl.style.display = 'none';
+        }
+
+        // Colores: todas verdes salvo la última (naranja)
+        const bgColors = valores.map((_, i) => i === valores.length - 1 ? '#e67e22' : '#3a6b35');
+
+        const fmtCompact = v => '$' + Intl.NumberFormat('es-CO', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+
+        _chartDiasMes?.destroy();
+        _chartDiasMes = new Chart(canvas, {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [{
+                    label: diaNombre,
+                    data: valores,
+                    backgroundColor: bgColors,
+                    borderRadius: 4,
+                    borderSkipped: false,
+                }],
+            },
+            options: {
+                ...CHART_DEFAULTS,
+                layout: { padding: { top: 28 } },
+                plugins: {
+                    legend: { display: false },
+                    datalabels: {
+                        display: true,
+                        anchor: 'end', align: 'top', offset: 2,
+                        font: { size: 10, weight: '700' },
+                        color: ctx => ctx.dataIndex === valores.length - 1 ? '#e67e22' : '#3a6b35',
+                        formatter: v => v > 0 ? (_dmMode === 'ventas' ? '$' + fmtLbl(v) : fmtLbl(v)) : null,
+                    },
+                },
+                scales: {
+                    ...CHART_DEFAULTS.scales,
+                    y: {
+                        ...CHART_DEFAULTS.scales.y,
+                        ticks: { font: { size: 11 }, color: '#aaa', callback: _dmMode === 'ventas' ? fmtCompact : v => v },
+                    },
+                    x: { ...CHART_DEFAULTS.scales.x, ticks: { font: { size: 11 }, color: '#555' } },
+                },
+            },
+        });
+        return;
+    }
+
+    // ── Modo vista Sem1-4 (todos los días) ─────────────────────
+    document.getElementById('dm-evol-stats').style.display = 'none';
+    document.getElementById('dm-bottom').style.display = '';
 
     // Construir matriz [semana 0-3][dow 0-6] = {pedidos, ventas, dias}
     const matrix = Array.from({ length: 4 }, () =>
@@ -1582,11 +1692,6 @@ async function cargarDiasMes(ini, fin, sedeP) {
         matrix[sem][dowIdx].dias++;
     }
 
-    const campo = _dmMode === 'ventas' ? 'ventas' : 'pedidos';
-
-    // Subtítulo con rango del período
-    const iniCol = toColDateStr(ini);
-    const finCol = toColDateStr(fin);
     document.getElementById('dm-sub').textContent =
         `Cantidad de ${_dmMode} agrupados por día de la semana · ${iniCol} – ${finCol}`;
 
@@ -1630,7 +1735,6 @@ async function cargarDiasMes(ini, fin, sedeP) {
     });
 
     // ── Promedios por día ──────────────────────────────────────
-    // Suma total de días únicos con datos por dow
     const promedios = DOW_ORDER.map((_, di) => {
         const totalPed  = [0,1,2,3].reduce((s, si) => s + matrix[si][di][campo], 0);
         const totalDias = [0,1,2,3].reduce((s, si) => s + matrix[si][di].dias, 0);
@@ -1682,6 +1786,11 @@ document.getElementById('dm-toggle-mode').addEventListener('click', e => {
     document.querySelectorAll('#dm-toggle-mode .mc-toggle-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     _dmMode = btn.dataset.mode;
+    if (_seccionActiva === 'sec-dias-mes') cargar();
+});
+
+document.getElementById('dm-dia').addEventListener('change', e => {
+    _dmDia = e.target.value;
     if (_seccionActiva === 'sec-dias-mes') cargar();
 });
 
