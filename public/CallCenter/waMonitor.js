@@ -610,7 +610,7 @@ setInterval(() => {
     new Date().toLocaleTimeString('es-CO', { hour12: false })
 }, 1000)
 
-setInterval(() => { if (sessions.size) renderCards() }, 30_000)
+setInterval(() => { if (sessions.size) renderCards() }, 10_000)
 
 // ── Init ──────────────────────────────────────────────────────────────────────
 document.getElementById('btn-refresh').addEventListener('click', async () => {
