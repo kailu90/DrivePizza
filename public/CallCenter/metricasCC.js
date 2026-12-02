@@ -4,7 +4,7 @@ import { initVersionBanner, CargarHeader, CargarSidebar } from '../DrivePizza/Sh
 import { initCardExpand }              from '../Shared/cardExpand.js';
 
 const ROLES_OK        = ['callcenter-admin', 'admin'];
-const SEDES_EXCLUIDAS = ['planta produccion', 'gastrofusion'];
+const SEDES_EXCLUIDAS = ['planta producción', 'gastrofusion'];
 
 // Mapeo sede → ciudad. Todo lo que no esté aquí = Bucaramanga.
 // Para agregar una ciudad nueva: añadir las sedes correspondientes.
@@ -641,8 +641,9 @@ async function cargarGeo(ini, fin, sedeP) {
     ]);
     if (error) { console.error(error); return; }
 
-    const filtrada     = !_ciudad ? data      : data.filter(r => getCiudadDeSede(r.sede) === _ciudad);
-    const filtradaPrev = !_ciudad ? dataPrev  : (dataPrev ?? []).filter(r => getCiudadDeSede(r.sede) === _ciudad);
+    const _excluir = r => !SEDES_EXCLUIDAS.includes(r.sede.toLowerCase());
+    const filtrada     = (data     ?? []).filter(_excluir).filter(r => !_ciudad || getCiudadDeSede(r.sede) === _ciudad);
+    const filtradaPrev = (dataPrev ?? []).filter(_excluir).filter(r => !_ciudad || getCiudadDeSede(r.sede) === _ciudad);
 
     renderTablaSede(filtrada);
     renderCiudades(filtrada);
@@ -1197,8 +1198,9 @@ async function cargarResumen(ini, fin, sedeP) {
     });
 
     // ── Crecimiento y heatmap ──────────────────────────────
-    const filtrada     = !_ciudad ? geoRes.data     : (geoRes.data     ?? []).filter(r => getCiudadDeSede(r.sede) === _ciudad);
-    const filtradaPrev = !_ciudad ? geoPrevRes.data : (geoPrevRes.data ?? []).filter(r => getCiudadDeSede(r.sede) === _ciudad);
+    const _excluir2 = r => !SEDES_EXCLUIDAS.includes(r.sede.toLowerCase());
+    const filtrada     = (geoRes.data     ?? []).filter(_excluir2).filter(r => !_ciudad || getCiudadDeSede(r.sede) === _ciudad);
+    const filtradaPrev = (geoPrevRes.data ?? []).filter(_excluir2).filter(r => !_ciudad || getCiudadDeSede(r.sede) === _ciudad);
     _renderResCrec(filtrada ?? [], filtradaPrev ?? [], ini);
     _renderResHeatmap(hmRes.data || [], hmRng.ini, hmRng.fin);
 }
