@@ -347,6 +347,9 @@ function connectWs() {
   _ws.onerror = () => setDot('desconectado')
 }
 
+// Exponer para botón de prueba en el HTML
+window._testAlarm = _playAlarm
+
 // ── Reloj ─────────────────────────────────────────────────────────────────────
 setInterval(() => {
   document.getElementById('mon-clock').textContent =
