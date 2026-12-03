@@ -115,7 +115,7 @@ async function iniciarToma() {
 
         // 2. Construir snapshot ordenado por categoria → nombre
         const snap = productos
-            .filter(p => p.active !== false)
+            .filter(p => p.active !== false && !p.excluirInventario)
             .sort((a, b) => {
                 const catA = (categoriasMap[String(a.idCategory)] || '').localeCompare(
                               categoriasMap[String(b.idCategory)] || '', 'es');
