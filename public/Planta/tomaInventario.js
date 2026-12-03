@@ -515,6 +515,13 @@ document.getElementById('btn-ver-resumen').addEventListener('click', () => {
     document.getElementById('modal-ti-resumen').showModal();
 });
 
+document.getElementById('btn-resumen-actualizar').addEventListener('click', () => {
+    if (!tomaActual) return;
+    const r = calcularResumen();
+    document.getElementById('ti-resumen-stats').innerHTML = renderResumenStats(r, null);
+    document.getElementById('ti-resumen-tabla-wrap').innerHTML = renderTablaResumen(tomaActual.productos, false);
+});
+
 document.getElementById('btn-resumen-seguir').addEventListener('click', () => {
     document.getElementById('modal-ti-resumen').close();
 });
