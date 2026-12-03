@@ -506,6 +506,7 @@ document.getElementById('btn-cancelar-toma').addEventListener('click', async () 
 
 // ── Abrir modal de resumen ────────────────────────────────────────────────────
 document.getElementById('btn-ver-resumen').addEventListener('click', () => {
+    if (!tomaActual) return;
     const r = calcularResumen();
     document.getElementById('ti-resumen-stats').innerHTML =
         renderResumenStats(r, null);
@@ -706,11 +707,26 @@ async function cerrarToma(aplicarAjustes) {
             const conDif = tomaActual.productos.filter(
                 p => p.stockFisico !== null && p.diferencia !== 0
             );
+
+            // Leer stocks actuales desde BD — pueden diferir del snapshot
+            // por movimientos legítimos ocurridos después de iniciar la toma
+            const ids = conDif.map(p => p.productoId);
+            const { data: stocksActuales, error: errStocks } = await supabase
+                .from('productos').select('id, stock').in('id', ids);
+            if (errStocks) throw errStocks;
+            const mapaStock = Object.fromEntries(
+                stocksActuales.map(p => [p.id, p.stock ?? 0])
+            );
+
             for (const p of conDif) {
+                // stockNuevo = stock actual en BD + diferencia detectada en el conteo
+                // Así los movimientos posteriores al inventario no se pierden
+                const stockActualBD = mapaStock[p.productoId] ?? p.stockSistema;
+                const stockNuevo    = redondear(stockActualBD + p.diferencia);
                 await ejecutarAjusteStock({
                     productId:  p.productoId,
                     name:       p.productoNombre,
-                    stockNuevo: p.stockFisico,
+                    stockNuevo,
                     motivo:     `Toma de Inventario #${tomaActual.id}`,
                     notas:      p.observacion || '',
                     usuario:    usuarioActual,
@@ -732,7 +748,7 @@ async function cerrarToma(aplicarAjustes) {
             .update({
                 estado:       'cerrado',
                 fecha_cierre: new Date().toISOString(),
-                productos:    prods,
+                productos:    tomaActual.productos,
                 resumen,
             })
             .eq('id', tomaActual.id);
