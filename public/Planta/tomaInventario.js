@@ -661,21 +661,18 @@ function renderTablaResumen(productos, mostrarTodos) {
             : `<td class="col-val--vacio">—</td>`;
         return `<tr>
             <td class="col-prod" title="${p.productoNombre}">${p.productoNombre}</td>
-            <td class="col-cat">${p.categoria}</td>
-            <td class="col-num">${p.unidad}</td>
             <td class="col-num">${p.stockSistema}</td>
             <td class="col-num" style="font-weight:600">${p.stockFisico}</td>
-            <td class="col-num"><span class="ti-dif ${cls}">${sig}${d} ${p.unidad}</span></td>
+            <td class="col-num"><span class="ti-dif ${cls}">${sig}${d}</span></td>
             ${valDif}
-            <td class="col-obs">${p.observacion || ''}</td>
         </tr>`;
     }).join('');
 
     const filaPie = hayPrecios ? `
         <tr class="ti-resumen-foot">
-            <td colspan="6">Total valor en diferencias</td>
+            <td>Total valor en diferencias</td>
+            <td colspan="3"></td>
             <td class="col-right">${formatCOP.format(totalValorDif)}</td>
-            <td></td>
         </tr>` : '';
 
     return `<div class="ti-resumen-wrap">
@@ -683,13 +680,10 @@ function renderTablaResumen(productos, mostrarTodos) {
             <thead>
                 <tr>
                     <th>Producto</th>
-                    <th>Categoria</th>
-                    <th class="col-num">Unidad</th>
                     <th class="col-num">Stock Sistema</th>
                     <th class="col-num">Conteo Fisico</th>
                     <th class="col-num">Diferencia</th>
-                    <th class="col-right">Valor diferencia</th>
-                    <th>Observacion</th>
+                    <th class="col-right">Valor</th>
                 </tr>
             </thead>
             <tbody>${filas}${filaPie}</tbody>

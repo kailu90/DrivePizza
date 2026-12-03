@@ -300,7 +300,6 @@
     width: 100%;
     border-collapse: collapse;
     font-size: 1.3rem;
-    min-width: 720px;
 }
 .ti-resumen-table thead th {
     background: var(--color-primario, #8B0000);
