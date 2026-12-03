@@ -285,7 +285,7 @@
 }
 
 /* ── Modal ancho ── */
-.ti-modal-wide { max-width: 1100px !important; width: 98vw; }
+dialog.ap-modal-dialog.ti-modal-wide { width: min(1100px, 98vw); }
 
 /* ── Tabla del modal de resumen ── */
 .ti-resumen-wrap {
