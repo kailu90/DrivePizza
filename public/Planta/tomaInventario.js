@@ -487,6 +487,49 @@ document.getElementById('btn-actualizar-stock').addEventListener('click', async 
     }
 });
 
+// ── Sincronizar exclusiones ───────────────────────────────────────────────────
+document.getElementById('btn-sync-exclusiones').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-sync-exclusiones');
+    btn.disabled    = true;
+    btn.textContent = 'Sincronizando...';
+
+    try {
+        const productos = await getProductos(true);
+        const excluidos = new Set(
+            productos.filter(p => p.excluirInventario).map(p => String(p.id))
+        );
+
+        const antes = tomaActual.productos.length;
+        tomaActual.productos = tomaActual.productos.filter(
+            p => !excluidos.has(String(p.productoId))
+        );
+        const eliminados = antes - tomaActual.productos.length;
+
+        if (eliminados === 0) {
+            btn.textContent = 'Sin cambios';
+            setTimeout(() => { btn.textContent = 'Sincronizar exclusiones'; btn.disabled = false; }, 2000);
+            return;
+        }
+
+        const { error } = await supabase
+            .from('inventarios')
+            .update({ productos: tomaActual.productos })
+            .eq('id', tomaActual.id);
+        if (error) throw error;
+
+        renderTabla();
+        actualizarProgreso();
+        btn.textContent = `${eliminados} producto${eliminados !== 1 ? 's' : ''} eliminado${eliminados !== 1 ? 's' : ''}`;
+    } catch (e) {
+        console.error('Error sincronizando exclusiones:', e);
+        alert('Error: ' + e.message);
+        btn.textContent = 'Sincronizar exclusiones';
+    } finally {
+        btn.disabled = false;
+        setTimeout(() => { btn.textContent = 'Sincronizar exclusiones'; }, 3000);
+    }
+});
+
 // ── Cancelar toma ─────────────────────────────────────────────────────────────
 document.getElementById('btn-cancelar-toma').addEventListener('click', async () => {
     if (!confirm('Seguro que deseas cancelar esta toma? Se perdera el progreso actual.')) return;
