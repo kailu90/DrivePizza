@@ -2322,12 +2322,11 @@ dialog.ap-modal-dialog {
   font-size: 1.2rem;
 }
 
-/* Dentro de iframe: sin márgenes del shell */
+/* Dentro de iframe: sin márgenes del shell (padding lo maneja cada clase) */
 .iframe-content {
     margin-top: 0 !important;
     margin-bottom: 0 !important;
     margin-left: 0 !important;
-    padding-left: 0 !important;
 }
 
 /* Link activo en sidebar */
