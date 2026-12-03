@@ -647,52 +647,49 @@ function renderTablaResumen(productos, mostrarTodos) {
         </p>`;
     }
 
-    // Total valor diferencias para el pie de tabla
-    const totalValorDif = items.reduce((sum, p) => {
-        return sum + Math.abs(p.diferencia ?? 0) * (p.precio ?? 0);
-    }, 0);
     const hayPrecios = items.some(p => (p.precio ?? 0) > 0);
+    const totalValorDif = items.reduce((sum, p) =>
+        sum + Math.abs(p.diferencia ?? 0) * (p.precio ?? 0), 0);
 
     const filas = items.map(p => {
-        const d        = p.diferencia ?? 0;
-        const cls      = d > 0 ? 'ti-dif--pos' : (d < 0 ? 'ti-dif--neg' : 'ti-dif--zero');
-        const sig      = d > 0 ? '+' : '';
-        const precio   = p.precio ?? 0;
-        const valDif   = precio > 0 ? formatCOP.format(Math.abs(d) * precio) : '—';
-        const valColor = precio > 0 && d !== 0 ? 'color:#c0392b;font-weight:600' : 'color:#999';
+        const d   = p.diferencia ?? 0;
+        const cls = d > 0 ? 'ti-dif--pos' : (d < 0 ? 'ti-dif--neg' : 'ti-dif--zero');
+        const sig = d > 0 ? '+' : '';
+        const precio = p.precio ?? 0;
+        const valDif = precio > 0
+            ? `<td class="col-val">${formatCOP.format(Math.abs(d) * precio)}</td>`
+            : `<td class="col-val--vacio">—</td>`;
         return `<tr>
-            <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2">${p.productoNombre}</td>
-            <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;color:#666">${p.categoria}</td>
-            <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;text-align:center">${p.unidad}</td>
-            <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;text-align:center">${p.stockSistema}</td>
-            <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;text-align:center;font-weight:600">${p.stockFisico}</td>
-            <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;text-align:center">
-                <span class="ti-dif ${cls}" style="font-size:1.3rem">${sig}${d} ${p.unidad}</span>
-            </td>
-            <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;text-align:right;${valColor}">${valDif}</td>
-            <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2;font-size:1.2rem;color:#666">${p.observacion || ''}</td>
+            <td class="col-prod" title="${p.productoNombre}">${p.productoNombre}</td>
+            <td class="col-cat">${p.categoria}</td>
+            <td class="col-num">${p.unidad}</td>
+            <td class="col-num">${p.stockSistema}</td>
+            <td class="col-num" style="font-weight:600">${p.stockFisico}</td>
+            <td class="col-num"><span class="ti-dif ${cls}">${sig}${d} ${p.unidad}</span></td>
+            ${valDif}
+            <td class="col-obs">${p.observacion || ''}</td>
         </tr>`;
     }).join('');
 
     const filaPie = hayPrecios ? `
-        <tr style="background:#fdf0ef;border-top:2px solid #f5c6cb">
-            <td colspan="6" style="padding:8px 10px;font-weight:700;color:#721c24">Total valor en diferencias</td>
-            <td style="padding:8px 10px;text-align:right;font-weight:700;color:#721c24">${formatCOP.format(totalValorDif)}</td>
+        <tr class="ti-resumen-foot">
+            <td colspan="6">Total valor en diferencias</td>
+            <td class="col-right">${formatCOP.format(totalValorDif)}</td>
             <td></td>
         </tr>` : '';
 
-    return `<div style="overflow-x:auto;margin-top:1.2rem;max-height:420px;overflow-y:auto">
-        <table style="width:100%;border-collapse:collapse;font-size:1.3rem;min-width:700px">
+    return `<div class="ti-resumen-wrap">
+        <table class="ti-resumen-table">
             <thead>
-                <tr style="background:#f5f5f5;position:sticky;top:0;z-index:1">
-                    <th style="padding:8px 10px;text-align:left;border-bottom:2px solid #ddd;white-space:nowrap">Producto</th>
-                    <th style="padding:8px 10px;text-align:left;border-bottom:2px solid #ddd">Categoria</th>
-                    <th style="padding:8px 10px;text-align:center;border-bottom:2px solid #ddd">Unidad</th>
-                    <th style="padding:8px 10px;text-align:center;border-bottom:2px solid #ddd;white-space:nowrap">Stock Sistema</th>
-                    <th style="padding:8px 10px;text-align:center;border-bottom:2px solid #ddd;white-space:nowrap">Conteo Fisico</th>
-                    <th style="padding:8px 10px;text-align:center;border-bottom:2px solid #ddd">Diferencia</th>
-                    <th style="padding:8px 10px;text-align:right;border-bottom:2px solid #ddd;white-space:nowrap">Valor diferencia</th>
-                    <th style="padding:8px 10px;text-align:left;border-bottom:2px solid #ddd">Observacion</th>
+                <tr>
+                    <th>Producto</th>
+                    <th>Categoria</th>
+                    <th class="col-num">Unidad</th>
+                    <th class="col-num">Stock Sistema</th>
+                    <th class="col-num">Conteo Fisico</th>
+                    <th class="col-num">Diferencia</th>
+                    <th class="col-right">Valor diferencia</th>
+                    <th>Observacion</th>
                 </tr>
             </thead>
             <tbody>${filas}${filaPie}</tbody>
