@@ -201,7 +201,7 @@ async function cargarHistorial() {
                         const iraHtml = ira === null ? '—'
                             : `<span style="font-weight:700;color:${ira >= 98 ? '#2e7d32' : ira >= 95 ? '#795548' : '#c0392b'}">${ira}%</span>`;
                         const valorHtml = r.valorDiferencias != null
-                            ? formatCOP(r.valorDiferencias)
+                            ? formatCOP.format(r.valorDiferencias)
                             : '—';
                         return `<tr>
                             <td>${t.id}</td>
@@ -591,8 +591,8 @@ function renderResumenStats(r, productos) {
     const iraLabel = ira === null ? '—' : `${ira}%`;
 
     const valorLabel = valorDif === null || valorDif === 0
-        ? (valorDif === 0 ? formatCOP(0) : '—')
-        : formatCOP(valorDif);
+        ? (valorDif === 0 ? formatCOP.format(0) : '—')
+        : formatCOP.format(valorDif);
 
     return `<div class="ti-stats-row">
         <div class="ti-stat">
@@ -651,7 +651,7 @@ function renderTablaResumen(productos, mostrarTodos) {
         const cls      = d > 0 ? 'ti-dif--pos' : (d < 0 ? 'ti-dif--neg' : 'ti-dif--zero');
         const sig      = d > 0 ? '+' : '';
         const precio   = p.precio ?? 0;
-        const valDif   = precio > 0 ? formatCOP(Math.abs(d) * precio) : '—';
+        const valDif   = precio > 0 ? formatCOP.format(Math.abs(d) * precio) : '—';
         const valColor = precio > 0 && d !== 0 ? 'color:#c0392b;font-weight:600' : 'color:#999';
         return `<tr>
             <td style="padding:7px 10px;border-bottom:1px solid #f2f2f2">${p.productoNombre}</td>
@@ -670,7 +670,7 @@ function renderTablaResumen(productos, mostrarTodos) {
     const filaPie = hayPrecios ? `
         <tr style="background:#fdf0ef;border-top:2px solid #f5c6cb">
             <td colspan="6" style="padding:8px 10px;font-weight:700;color:#721c24">Total valor en diferencias</td>
-            <td style="padding:8px 10px;text-align:right;font-weight:700;color:#721c24">${formatCOP(totalValorDif)}</td>
+            <td style="padding:8px 10px;text-align:right;font-weight:700;color:#721c24">${formatCOP.format(totalValorDif)}</td>
             <td></td>
         </tr>` : '';
 
