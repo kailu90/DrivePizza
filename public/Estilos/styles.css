@@ -1624,7 +1624,7 @@ li.product.is-selected label {
   margin-left: 170px;
   margin-top: 100px;
   margin-bottom: 50px;
-  padding: 3rem 2rem 2rem;
+  padding: 2.4rem 2.4rem 2.4rem;
   flex: 1;
   font-size: 1.4rem;
   transition: margin-left 0.3s ease;
@@ -2712,7 +2712,7 @@ dialog.ap-modal-dialog {
     margin-left: 0 !important;
     margin-top: 58px;
     margin-bottom: 20px;
-    padding: 0.4rem 0;
+    padding: 1rem 1.2rem;
     font-size: 1.2rem;
 }
 .dashboard__section, .inventory__section {
