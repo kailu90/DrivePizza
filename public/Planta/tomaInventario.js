@@ -251,8 +251,81 @@ async function abrirDetalle(id) {
         renderResumenStats(r, data.productos);
     document.getElementById('ti-detalle-tabla-wrap').innerHTML =
         renderTablaResumen(data.productos, true);
+    document.getElementById('btn-exportar-toma').onclick = (event) =>
+        exportarToma(data, event.currentTarget);
 
     document.getElementById('modal-ti-detalle').showModal();
+}
+
+async function exportarToma(toma, boton) {
+    const XLSX = window.XLSX;
+    if (!XLSX) {
+        alert('No se pudo cargar el exportador de Excel. Recarga la página e intenta de nuevo.');
+        return;
+    }
+
+    boton.disabled = true;
+    try {
+        const [{ data: categorias, error }, productos] = await Promise.all([
+            supabase.from('categorias').select('id_category, name'),
+            getProductos(true),
+        ]);
+        if (error) throw error;
+
+        const nombresCategorias = new Map(categorias.map(c => [String(c.id_category), c.name]));
+        const idsEnToma = new Set(toma.productos.map(p => String(p.productoId)));
+        const contados = toma.productos
+            .filter(p => p.stockFisico != null)
+            .sort((a, b) => (a.productoNombre || '').localeCompare(b.productoNombre || '', 'es'));
+        const excluidos = productos
+            .filter(p => p.excluirInventario && !idsEnToma.has(String(p.id)))
+            .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
+
+        const formatoCOP = '"$"#,##0.00';
+        let total = 0;
+        const filas = contados.map((p, i) => {
+            const precio = Number(p.precio);
+            const fila = i + 2;
+            const valor = precio > 0 ? Number(p.stockFisico) * precio : null;
+            total += valor ?? 0;
+            return [
+                p.productoNombre, p.categoria, Number(p.stockFisico), p.unidad,
+                valor === null ? 'Sin precio' : { t: 'n', v: precio, z: formatoCOP },
+                valor === null ? null : { t: 'n', v: valor, f: `C${fila}*E${fila}`, z: formatoCOP },
+            ];
+        });
+        const ultimaFila = filas.length + 1;
+        const celdaTotal = { t: 'n', v: total, z: formatoCOP };
+        if (filas.length) celdaTotal.f = `SUM(F2:F${ultimaFila})`;
+
+        const hojaConteo = XLSX.utils.aoa_to_sheet([
+            ['Producto', 'Categoría', 'Stock contado', 'Unidad', 'Precio unitario (COP)', 'Total por producto (COP)'],
+            ...filas,
+            ['Total valorizado del inventario', null, null, null, null, celdaTotal],
+            [`Toma #${toma.id} · ${formatFecha(toma.fecha_cierre || toma.fecha_inicio)}`],
+        ]);
+        hojaConteo['!cols'] = [45, 24, 16, 14, 23, 26].map(wch => ({ wch }));
+        hojaConteo['!autofilter'] = { ref: `A1:F${ultimaFila}` };
+
+        const hojaExcluidos = XLSX.utils.aoa_to_sheet([
+            ['Producto', 'Categoría', 'Unidad'],
+            ...excluidos.map(p => [p.name, nombresCategorias.get(String(p.idCategory)) || '', p.measurementUnit]),
+            [],
+            ['Fuente: catálogo vigente al exportar. Productos marcados para excluir y ausentes de la toma.'],
+            ['La toma no guarda la lista de exclusiones aplicada en su momento.'],
+        ]);
+        hojaExcluidos['!cols'] = [45, 24, 14].map(wch => ({ wch }));
+
+        const libro = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(libro, hojaConteo, 'Productos contados');
+        XLSX.utils.book_append_sheet(libro, hojaExcluidos, 'Excluidos (catálogo actual)');
+        XLSX.writeFile(libro, `toma_inventario_${toma.id}.xlsx`);
+    } catch (error) {
+        console.error('Error exportando toma de inventario:', error);
+        alert('No se pudo descargar el Excel de la toma. Intenta de nuevo.');
+    } finally {
+        boton.disabled = false;
+    }
 }
 
 document.getElementById('btn-cerrar-detalle').addEventListener('click', () => {
