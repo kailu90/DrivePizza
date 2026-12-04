@@ -338,7 +338,7 @@ function iniciarResumenMensual() {
             if (error) throw error;
             toma = data;
             const contados = toma.productos.filter(p => p.stockFisico != null).sort(porNombre);
-            const embalajes = contados.filter(p => esCategoriaEmbalaje(p.categoria));
+            const embalajes = contados.filter(p => esEmbalaje(p.productoNombre, p.categoria));
             const diferencias = contados.filter(p => diferencia(p) !== 0);
             const indicadores = document.createElement('dl');
             indicadores.className = 'ti-mensual__indicadores';
@@ -497,12 +497,14 @@ function mostrarTablaMensual(destino, encabezados, filas) {
     destino.replaceChildren(contenedor);
 }
 
-function esCategoriaEmbalaje(nombre) {
-    return nombre?.toLowerCase().includes('embalaje');
+function esEmbalaje(nombre, categoria) {
+    const nombreNormalizado = (nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    return (categoria || '').toLowerCase().includes('embalaje') &&
+        !/\b(?:papel\s+parafinado|rollos?\s+termicos?)\b/.test(nombreNormalizado);
 }
 
 function listarEmbalajes(productos, nombresCategorias) {
-    return productos.filter(p => esCategoriaEmbalaje(nombresCategorias.get(String(p.idCategory))))
+    return productos.filter(p => esEmbalaje(p.name, nombresCategorias.get(String(p.idCategory))))
         .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
 }
 
@@ -533,15 +535,14 @@ async function exportarToma(toma, boton, mes) {
         const filaContada = p => [
             p.productoNombre, p.categoria, p.stockFisico, p.unidad, p.precio,
         ];
-        const fuenteToma = `Fecha de cierre: ${formatFecha(toma.fecha_cierre || toma.fecha_inicio)}`;
-        const hojaConteo = crearHojaToma(XLSX, contados.map(filaContada), 'Stock contado', fuenteToma);
+        const hojaConteo = crearHojaToma(XLSX, contados.map(filaContada), 'Stock contado');
 
         const hojaExcluidos = crearHojaToma(XLSX, excluidos.map(p => [
             p.name, nombresCategorias.get(String(p.idCategory)) || '', null, p.measurementUnit, p.price,
-        ]), 'Cantidad', 'Precios del catálogo vigente. Ingresa una cantidad para valorizar cada referencia excluida.');
-        const embalajesContados = contados.filter(p => esCategoriaEmbalaje(p.categoria));
+        ]), 'Cantidad');
+        const embalajesContados = contados.filter(p => esEmbalaje(p.productoNombre, p.categoria));
         const hojaEmbalajes = crearHojaToma(XLSX, embalajesContados.map(filaContada),
-            'Stock contado', fuenteToma, true);
+            'Stock contado', true);
         const preciosToma = new Map(toma.productos.map(p => [String(p.productoId), Number(p.precio)]));
         const hojaSalidas = await crearHojaSalidasEmbalajes(XLSX, embalajes, mes, preciosToma);
 
@@ -564,18 +565,20 @@ async function crearHojaSalidasEmbalajes(XLSX, embalajes, mes, preciosToma) {
     const sumar = valores => valores.reduce((total, valor) => total + valor, 0);
     const codColumna = XLSX.utils.encode_col;
     const columnaTotal = codColumna(embalajes.length + 1);
+    const encabezadoSalidas = 4;
+    const primeraSalida = encabezadoSalidas + 1;
     const filas = [...porSede].map(([sede, cantidades], indice) => {
-        const fila = indice + 3;
+        const fila = indice + primeraSalida;
         const ultimaReferencia = codColumna(embalajes.length);
         return [capitalizarSede(sede), ...cantidades, {
             t: 'n', v: sumar(cantidades), f: `SUM(B${fila}:${ultimaReferencia}${fila})`,
         }];
     });
-    const filaTotal = filas.length + 3;
+    const filaTotal = filas.length + primeraSalida;
     const pie = [...totales, sumar(totales)].map((total, indice) => {
         if (!filas.length) return total;
         const columna = codColumna(indice + 1);
-        return { t: 'n', v: total, f: `SUM(${columna}3:${columna}${filaTotal - 1})` };
+        return { t: 'n', v: total, f: `SUM(${columna}${primeraSalida}:${columna}${filaTotal - 1})` };
     });
     const encabezadoCostos = filaTotal + 3;
     const costos = embalajes.map((p, indice) => {
@@ -596,6 +599,8 @@ async function crearHojaSalidasEmbalajes(XLSX, embalajes, mes, preciosToma) {
 
     const hoja = XLSX.utils.aoa_to_sheet([
         [`Salidas por fecha de entrega del ${primerDia} al ${ultimoDia} · hora de Colombia · unidades`],
+        [],
+        [],
         ['Sede', ...embalajes.map(p => p.name), 'Total general'],
         ...filas,
         ['Total general', ...pie],
@@ -610,8 +615,8 @@ async function crearHojaSalidasEmbalajes(XLSX, embalajes, mes, preciosToma) {
         anchos[indice] = Math.max(anchos[indice] || 0, ancho);
     });
     hoja['!cols'] = anchos.map(wch => ({ wch }));
-    if (filas.length) hoja['!autofilter'] = { ref: `A2:${columnaTotal}${filaTotal - 1}` };
-    estilizarTablaExcel(XLSX, hoja, 2, filaTotal, embalajes.length + 2, [2, filaTotal]);
+    if (filas.length) hoja['!autofilter'] = { ref: `A${encabezadoSalidas}:${columnaTotal}${filaTotal - 1}` };
+    estilizarTablaExcel(XLSX, hoja, encabezadoSalidas, filaTotal, embalajes.length + 2, [encabezadoSalidas, filaTotal]);
     estilizarTablaExcel(XLSX, hoja, encabezadoCostos, filaTotalCostos, 5, [encabezadoCostos, filaTotalCostos]);
     return hoja;
 }
@@ -662,7 +667,7 @@ async function cargarSalidasEmbalajes(embalajes, mes) {
     };
 }
 
-function crearHojaToma(XLSX, productos, encabezadoStock, fuente, mostrarTotalUnidades = false) {
+function crearHojaToma(XLSX, productos, encabezadoStock, mostrarTotalUnidades = false) {
     const filaEncabezados = 4;
     const primeraFila = filaEncabezados + 1;
     const ultimaFila = Math.max(primeraFila, filaEncabezados + productos.length);
@@ -684,26 +689,29 @@ function crearHojaToma(XLSX, productos, encabezadoStock, fuente, mostrarTotalUni
         ];
     });
 
-    const hoja = XLSX.utils.aoa_to_sheet([
+    const datosHoja = [
         [
             'Total de productos', { t: 'n', v: productos.length, f: `COUNTA(A${primeraFila}:A${ultimaFila})` },
             null, 'Total de inventario', { t: 'n', v: total, f: `SUM(F${primeraFila}:F${ultimaFila})`, z: FORMATO_EXCEL_PESOS },
         ],
-        mostrarTotalUnidades
-            ? ['Total de unidades en stock', { t: 'n', v: totalUnidades, f: `SUM(C${primeraFila}:C${ultimaFila})` }]
-            : [],
-        [fuente],
+        [],
+        [],
         ['Producto', 'Categoría', encabezadoStock, 'Unidad', 'Precio unitario (COP)', 'Total por producto (COP)'],
         ...filas,
-    ]);
+    ];
+    const filasResaltadas = [filaEncabezados];
+    if (mostrarTotalUnidades) {
+        const celdaTotal = { t: 'n', v: totalUnidades };
+        if (filas.length) celdaTotal.f = `SUM(C${primeraFila}:C${ultimaFila})`;
+        datosHoja.push(['Total de unidades en stock', null, celdaTotal]);
+        filasResaltadas.push(datosHoja.length);
+    }
+    const hoja = XLSX.utils.aoa_to_sheet(datosHoja);
     hoja['!cols'] = [45, 24, 16, 26, 23, 26].map(wch => ({ wch }));
-    hoja['!autofilter'] = { ref: `A${filaEncabezados}:F${ultimaFila}` };
-    estilizarTablaExcel(XLSX, hoja, filaEncabezados, filaEncabezados + filas.length, 6, [filaEncabezados]);
-    for (const fila of [1, 2]) {
-        for (const columna of ['A', 'B', 'D', 'E']) {
-            const celda = hoja[`${columna}${fila}`];
-            if (celda) aplicarEstiloExcel(celda, true);
-        }
+    if (filas.length) hoja['!autofilter'] = { ref: `A${filaEncabezados}:F${ultimaFila}` };
+    estilizarTablaExcel(XLSX, hoja, filaEncabezados, datosHoja.length, 6, filasResaltadas);
+    for (const columna of ['A', 'B', 'D', 'E']) {
+        aplicarEstiloExcel(hoja[`${columna}1`], true);
     }
     return hoja;
 }
@@ -721,7 +729,10 @@ function estilizarTablaExcel(XLSX, hoja, inicio, fin, columnas, filasResaltadas)
 
 function aplicarEstiloExcel(celda, resaltada) {
     const linea = { style: 'thin', color: { rgb: 'C0C0C0' } };
-    celda.s = { border: { top: linea, right: linea, bottom: linea, left: linea } };
+    celda.s = {
+        alignment: { horizontal: 'center', vertical: 'center' },
+        border: { top: linea, right: linea, bottom: linea, left: linea },
+    };
     if (resaltada) {
         celda.s.font = { bold: true };
         celda.s.fill = { patternType: 'solid', fgColor: { rgb: 'E7E7E7' } };
