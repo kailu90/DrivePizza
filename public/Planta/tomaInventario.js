@@ -1,6 +1,7 @@
 import { supabase } from '../Api/supabaseConfig.js';
 import { getProductos, invalidarProductos } from '../DrivePizza/Shared/productosService.js';
 import { ejecutarAjusteStock } from './inventoryService.js';
+import { cargarOperacionMensual } from './resumenOperacion.js';
 import { verificarAccesoPlanta } from '../Auth/plantaAuth.js';
 import { colFechaToUTC, fechaISOColombia, formatearFechaColombia, sumarDiasISO } from '../Shared/fechasColombia.js';
 import { CargarHeader, CargarSidebar, CargarFooter, capitalizarSede } from '../DrivePizza/Shared/components.js';
@@ -293,6 +294,7 @@ function iniciarResumenMensual() {
     const categoria = obtener('categoria');
     const orden = obtener('orden');
     let solicitud = 0;
+    let solicitudOperacion = 0;
     let toma;
     const clave = () => `planta:cierre-inventario:${usuarioActual}:${mes.value}`;
     const sumar = valores => valores.reduce((total, valor) => total + valor, 0);
@@ -409,7 +411,65 @@ function iniciarResumenMensual() {
         }
     }
 
+    async function mostrarOperacion() {
+        const actual = ++solicitudOperacion;
+        const destino = obtener('operacion');
+        const estadoOperacion = obtener('operacion-estado');
+        destino.hidden = true;
+        estadoOperacion.textContent = '';
+        if (!mes.value || !mes.validity.valid) return;
+        estadoOperacion.textContent = 'Consultando la operación del mes…';
+        try {
+            const datos = await cargarOperacionMensual(supabase, mes.value);
+            if (actual !== solicitudOperacion) return;
+            const cantidad = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 3 });
+            const porcentaje = new Intl.NumberFormat('es-CO', { style: 'percent', maximumFractionDigits: 1 });
+            const indicadores = obtener('operacion-kpis');
+            indicadores.replaceChildren();
+            const peso = valor => `${cantidad.format(valor)} kg`;
+            const merma = datos.mermaPct === null ? 'Sin lotes válidos' : porcentaje.format(datos.mermaPct);
+            const mostrarDespachos = despachos => [...despachos]
+                .sort(([a], [b]) => a.localeCompare(b, 'es'))
+                .map(([unidad, total]) => `${cantidad.format(total)} ${unidad}`).join(' · ') || '—';
+            for (const [titulo, valor] of [
+                ['Órdenes de producción finalizadas', cantidad.format(datos.ordenes)],
+                ['Cantidades despachadas por unidad', mostrarDespachos(datos.despachos)],
+                ['Pedidos entregados a sedes', cantidad.format(datos.pedidos)],
+                ['Merma ponderada del pollo', merma],
+            ]) {
+                const tarjeta = document.createElement('div');
+                const etiqueta = document.createElement('dt');
+                const dato = document.createElement('dd');
+                etiqueta.textContent = titulo;
+                dato.textContent = valor;
+                tarjeta.append(etiqueta, dato);
+                indicadores.append(tarjeta);
+            }
+            const mostrarCantidad = valor => valor === null ? '—' : cantidad.format(valor);
+            mostrarTablaMensual(obtener('operacion-productos'), ['Producto', 'Cantidad entregada', 'Cantidad producida'], datos.productos.map(p => [
+                p.nombre, mostrarCantidad(p.entregado), mostrarCantidad(p.producido),
+            ]));
+            mostrarTablaMensual(obtener('operacion-pollo'), ['Indicador', 'Valor'], [
+                ['Rendimiento', datos.mermaPct === null ? '—' : porcentaje.format(1 - datos.mermaPct)],
+                ['Peso de entrada', datos.lotes ? peso(datos.entradaKg) : '—'],
+                ['Peso de salida', datos.lotes ? peso(datos.salidaKg) : '—'],
+                ['Merma en peso', datos.lotes ? peso(datos.mermaKg) : '—'],
+                ['Lotes incluidos', cantidad.format(datos.lotes)],
+                ['Lotes con datos inconsistentes', cantidad.format(datos.lotesOmitidos)],
+            ]);
+            mostrarTablaMensual(obtener('operacion-sedes'), ['Sede', 'Pedidos', 'Cantidades despachadas'], datos.sedes.map(([sede, resumen]) => [
+                sede, cantidad.format(resumen.pedidos), mostrarDespachos(resumen.despachos),
+            ]));
+            estadoOperacion.textContent = '';
+            destino.hidden = false;
+        } catch (error) {
+            if (actual === solicitudOperacion) estadoOperacion.textContent = 'No se pudo consultar la operación del mes.';
+            console.error('Error cargando la operación mensual:', error);
+        }
+    }
+
     async function cargarOpciones() {
+        void mostrarOperacion();
         const actual = ++solicitud;
         toma = null;
         resultados.hidden = true;

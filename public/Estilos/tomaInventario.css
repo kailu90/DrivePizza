@@ -75,6 +75,61 @@
     margin: 1rem 0 1.6rem;
 }
 
+.ti-operacion {
+    padding: 1.2rem;
+    border-radius: 1rem;
+    background: #f5f1e8;
+}
+
+.ti-operacion .ti-mensual__indicadores {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+
+.ti-operacion .ti-mensual__indicadores dd {
+    color: #214c2a;
+}
+
+.ti-operacion__paneles {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.ti-operacion__panel {
+    min-width: 0;
+    padding: 1.2rem;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.ti-operacion__panel h3 {
+    margin: 0;
+    color: #214c2a;
+    font-size: 1.5rem;
+}
+
+.ti-operacion__panel .ti-mensual__tabla {
+    margin-bottom: 0;
+}
+
+.ti-operacion__panel thead th {
+    background: #214c2a;
+    color: #fff;
+}
+
+.ti-operacion__sedes {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 820px) {
+    .ti-operacion__paneles {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 /* ── Card de inicio ── */
 .ti-iniciar-card {
     max-width: 540px;

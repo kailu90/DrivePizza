@@ -36,6 +36,28 @@
             <button type="button" class="ap-btn ap-btn--primary" id="ti-mensual-exportar" disabled>Descargar Excel</button>
             <a href="./informeInventario.html">Informe por fechas</a>
         </div>
+        <section aria-labelledby="ti-mensual-operacion-titulo">
+            <h2 id="ti-mensual-operacion-titulo">Operación del mes</h2>
+            <p id="ti-mensual-operacion-estado" role="status"></p>
+            <div id="ti-mensual-operacion" class="ti-operacion" hidden>
+                <dl id="ti-mensual-operacion-kpis" class="ti-mensual__indicadores"></dl>
+                <div class="ti-operacion__paneles">
+                    <section class="ti-operacion__panel">
+                        <h3>Resumen por producto</h3>
+                        <div id="ti-mensual-operacion-productos"></div>
+                    </section>
+                    <section class="ti-operacion__panel">
+                        <h3>Rendimiento del pollo</h3>
+                        <div id="ti-mensual-operacion-pollo"></div>
+                    </section>
+                    <section class="ti-operacion__panel ti-operacion__sedes">
+                        <h3>Entregas por sede</h3>
+                        <div id="ti-mensual-operacion-sedes"></div>
+                    </section>
+                </div>
+            </div>
+        </section>
+        <h2>Cierre de inventario</h2>
         <p id="ti-mensual-estado" role="status"></p>
         <div id="ti-mensual-resultados" hidden>
             <nav class="ti-mensual__vistas" aria-label="Vistas del resumen">
