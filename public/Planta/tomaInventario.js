@@ -2,7 +2,7 @@ import { supabase } from '../Api/supabaseConfig.js';
 import { getProductos, invalidarProductos } from '../DrivePizza/Shared/productosService.js';
 import { ejecutarAjusteStock } from './inventoryService.js';
 import { verificarAccesoPlanta } from '../Auth/plantaAuth.js';
-import { colFechaToUTC, fechaISOColombia, formatearFechaColombia } from '../Shared/fechasColombia.js';
+import { colFechaToUTC, fechaISOColombia, formatearFechaColombia, sumarDiasISO } from '../Shared/fechasColombia.js';
 import { CargarHeader, CargarSidebar, CargarFooter, capitalizarSede } from '../DrivePizza/Shared/components.js';
 
 CargarSidebar();
@@ -393,7 +393,7 @@ function iniciarResumenMensual() {
                 const { porSede, totales } = await cargarSalidasEmbalajes(referencias, mes.value);
                 if (actual !== solicitud) return;
                 if (!porSede.length) {
-                    salidas.textContent = 'Sin salidas de embalajes registradas en el período.';
+                    salidas.textContent = 'Sin entregas de embalajes en el período.';
                     return;
                 }
                 mostrarTablaMensual(salidas, ['Sede', ...referencias.map(p => p.name), 'Total general'],
@@ -595,7 +595,7 @@ async function crearHojaSalidasEmbalajes(XLSX, embalajes, mes, preciosToma) {
     if (costos.length) totalCostos.f = `SUM(E${encabezadoCostos + 1}:E${filaTotalCostos - 1})`;
 
     const hoja = XLSX.utils.aoa_to_sheet([
-        [`Salidas registradas del ${primerDia} al ${ultimoDia} · hora de Colombia · unidades`],
+        [`Salidas por fecha de entrega del ${primerDia} al ${ultimoDia} · hora de Colombia · unidades`],
         ['Sede', ...embalajes.map(p => p.name), 'Total general'],
         ...filas,
         ['Total general', ...pie],
@@ -623,57 +623,37 @@ async function cargarSalidasEmbalajes(embalajes, mes) {
     const [anio, numeroMes] = mes.split('-').map(Number);
     const primerDia = `${mes}-01`;
     const ultimoDia = new Date(Date.UTC(anio, numeroMes, 0)).toISOString().slice(0, 10);
-    const siguienteMes = new Date(Date.UTC(anio, numeroMes, 1)).toISOString().slice(0, 10);
-    const salidas = [];
+    // Los pedidos antiguos pueden tener un timestamp en vez de una fecha de calendario.
+    const limiteConsulta = sumarDiasISO(ultimoDia, 2);
+    const porSede = new Map();
+    const totales = embalajes.map(() => 0);
     const pagina = 500;
 
     for (let offset = 0; embalajes.length; offset += pagina) {
-        const { data, error } = await supabase.from('movimientos')
-            .select('sede, referencia_id, entidad, producto_id, producto_nombre, cantidad, productos')
-            .eq('tipo', 'SALIDA')
-            .gte('fecha', colFechaToUTC(primerDia))
-            .lt('fecha', colFechaToUTC(siguienteMes))
-            .order('fecha').order('id')
+        const { data, error } = await supabase.from('pedidos_planta')
+            .select('delivery_date, user_sede, products, eliminado')
+            .in('status', ['entregado', 'pagado'])
+            .gte('delivery_date', primerDia)
+            .lt('delivery_date', limiteConsulta)
+            .order('delivery_date').order('id')
             .range(offset, offset + pagina - 1);
         if (error) throw error;
-        for (const movimiento of data) {
-            const productos = movimiento.productos?.length ? movimiento.productos : [{
-                productoId: movimiento.producto_id,
-                productoNombre: movimiento.producto_nombre,
-                cantidad: movimiento.cantidad,
-            }];
-            for (const producto of productos) {
-                const columna = producto.productoId == null
-                    ? porNombre.get(normalizarNombre(producto.productoNombre))
-                    : referencias.get(String(producto.productoId));
-                if (columna === undefined) continue;
-                salidas.push({
-                    columna,
-                    cantidad: Math.abs(Number(producto.cantidad)) || 0,
-                    sede: movimiento.sede?.trim(),
-                    pedidoId: movimiento.entidad === 'Pedido' ? movimiento.referencia_id : null,
-                });
+        for (const pedido of data) {
+            if (pedido.eliminado) continue;
+            const fechaEntrega = fechaISOColombia(pedido.delivery_date);
+            if (fechaEntrega < primerDia || fechaEntrega > ultimoDia) continue;
+            const sede = pedido.user_sede?.trim().toLowerCase() || 'Sin sede';
+            for (const producto of pedido.products || []) {
+                const columna = porNombre.get(normalizarNombre(producto.name))
+                    ?? referencias.get(String(producto.idProduct));
+                const cantidad = Number(producto.quantity);
+                if (columna === undefined || !Number.isFinite(cantidad) || cantidad <= 0) continue;
+                if (!porSede.has(sede)) porSede.set(sede, embalajes.map(() => 0));
+                porSede.get(sede)[columna] += cantidad;
+                totales[columna] += cantidad;
             }
         }
         if (data.length < pagina) break;
-    }
-
-    const pedidos = [...new Set(salidas.filter(s => !s.sede && s.pedidoId).map(s => s.pedidoId))];
-    const sedesPedidos = new Map();
-    for (let inicio = 0; inicio < pedidos.length; inicio += 100) {
-        const { data, error } = await supabase.from('pedidos_planta')
-            .select('id, user_sede').in('id', pedidos.slice(inicio, inicio + 100));
-        if (error) throw error;
-        data.forEach(p => sedesPedidos.set(String(p.id), p.user_sede?.trim()));
-    }
-
-    const porSede = new Map();
-    const totales = embalajes.map(() => 0);
-    for (const salida of salidas) {
-        const sede = (salida.sede || sedesPedidos.get(String(salida.pedidoId)) || 'Sin sede').toLowerCase();
-        if (!porSede.has(sede)) porSede.set(sede, embalajes.map(() => 0));
-        porSede.get(sede)[salida.columna] += salida.cantidad;
-        totales[salida.columna] += salida.cantidad;
     }
 
     return {
