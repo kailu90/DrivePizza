@@ -1,3 +1,4 @@
+import { formatearFechaColombia, fechaISOColombia, sumarDiasISO } from '../Shared/fechasColombia.js';
 import { supabase } from '../Api/supabaseConfig.js';
 import { CargarHeader, CargarSidebar, capitalizarSede } from '../DrivePizza/Shared/components.js';
 import { verificarAccesoPlanta } from '../Auth/plantaAuth.js';
@@ -17,8 +18,7 @@ function formatLabel(desde, hasta) {
 
 function formatFecha(isoStr) {
     if (!isoStr) return '—';
-    const [y, m, d] = isoStr.split('-');
-    return `${d}/${m}/${y}`;
+    return formatearFechaColombia(fechaISOColombia(isoStr), { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 function formatPeso(n) {
@@ -53,14 +53,14 @@ async function cargarInforme() {
                 .from('pedidos_planta')
                 .select('id_pedido, delivery_date, user_sede, total, status, eliminado')
                 .gte('delivery_date', desde)
-                .lte('delivery_date', hasta)
+                .lt('delivery_date', sumarDiasISO(hasta, 1))
                 .order('delivery_date', { ascending: true }),
             supabase
                 .from('movimientos')
                 .select('sede, producto_nombre, cantidad, unidad_medida, precio, valor_total, subtipo')
                 .eq('tipo', 'Devolución')
-                .gte('fecha', desdeDate.toISOString())
-                .lte('fecha', colFechaToUTC(hasta, 'fin'))
+                .gte('fecha', colFechaToUTC(desde))
+                .lt('fecha', colFechaToUTC(sumarDiasISO(hasta, 1)))
                 .order('fecha', { ascending: true }),
         ]);
 

@@ -1,3 +1,4 @@
+import { fechaISOColombia, formatearFechaColombia, sumarDiasISO } from '../Shared/fechasColombia.js';
 import { supabase } from '../Api/supabaseConfig.js';
 import { CargarHeader, CargarSidebar, CargarFooter, capitalizarSede } from '../DrivePizza/Shared/components.js';
 import { verificarAccesoPlanta } from '../Auth/plantaAuth.js';
@@ -19,21 +20,17 @@ const CARNES_IDS     = new Set(CARNES_CONFIG.map(c => c.id));
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 function getFecha(offset = 0) {
-    const d = new Date();
-    d.setDate(d.getDate() + offset);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return sumarDiasISO(fechaISOColombia(), offset);
 }
 
 function formatLabel(isoStr) {
-    const [y, m, d] = isoStr.split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString('es-CO', {
+    return formatearFechaColombia(isoStr, {
         weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
     });
 }
 
 function formatDia(isoStr) {
-    const [y, m, d] = isoStr.split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString('es-CO', {
+    return formatearFechaColombia(isoStr, {
         day: 'numeric', month: 'long'
     });
 }
@@ -56,7 +53,7 @@ async function cargarInforme() {
     try {
         // delivery_date puede estar guardado como timestamp string (ej: "2026-06-03T05:00:00Z")
         // en migrados de Firebase. Se usa rango gte/lt para cubrir cualquier formato del día.
-        const fechaSiguiente = getFecha(offsetDias + 1);
+        const fechaSiguiente = sumarDiasISO(fecha, 1);
         const { data: rawPedidos, error } = await supabase
             .from('pedidos_planta')
             .select('user_sede, products')

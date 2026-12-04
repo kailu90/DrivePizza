@@ -609,6 +609,7 @@ document.getElementById('btn-exportar-excel')?.addEventListener('click', () => {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Inventario');
 
-    const fecha = new Date().toISOString().split('T')[0];
+    const fecha = fechaISOColombia();
     XLSX.writeFile(wb, `inventario_${fecha}.xlsx`);
 });
+import { fechaISOColombia } from '../Shared/fechasColombia.js';

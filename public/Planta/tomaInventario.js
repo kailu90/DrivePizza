@@ -2,7 +2,7 @@ import { supabase } from '../Api/supabaseConfig.js';
 import { getProductos, invalidarProductos } from '../DrivePizza/Shared/productosService.js';
 import { ejecutarAjusteStock } from './inventoryService.js';
 import { verificarAccesoPlanta } from '../Auth/plantaAuth.js';
-import { colFechaToUTC } from '../Shared/semanas.js';
+import { colFechaToUTC, fechaISOColombia, formatearFechaColombia } from '../Shared/fechasColombia.js';
 import { CargarHeader, CargarSidebar, CargarFooter, capitalizarSede } from '../DrivePizza/Shared/components.js';
 
 CargarSidebar();
@@ -59,7 +59,7 @@ verificarAccesoPlanta(async ({ username, sede, rol }) => {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function formatFecha(iso) {
     if (!iso) return '—';
-    return new Date(iso).toLocaleString('es-CO', {
+    return formatearFechaColombia(iso, {
         day: '2-digit', month: '2-digit', year: 'numeric',
         hour: '2-digit', minute: '2-digit',
     });
@@ -275,11 +275,8 @@ async function abrirDetalle(id) {
 }
 
 function sugerirMesCierre(fechaToma, hoy = new Date()) {
-    const formatoMes = new Intl.DateTimeFormat('sv-SE', {
-        timeZone: 'America/Bogota', year: 'numeric', month: '2-digit',
-    });
-    const mesActual = formatoMes.format(hoy);
-    const mesToma = fechaToma ? formatoMes.format(new Date(fechaToma)) : mesActual;
+    const mesActual = fechaISOColombia(hoy).slice(0, 7);
+    const mesToma = fechaToma ? fechaISOColombia(fechaToma).slice(0, 7) : mesActual;
     if (mesToma < mesActual) return mesToma;
     const [anio, mes] = mesActual.split('-').map(Number);
     return new Date(Date.UTC(anio, mes - 2, 1)).toISOString().slice(0, 7);
@@ -926,7 +923,7 @@ async function guardarProgreso() {
             .eq('id', tomaActual.id);
         if (error) throw error;
         _pendienteSave = false;
-        const hora = new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+        const hora = formatearFechaColombia(new Date(), { hour: '2-digit', minute: '2-digit' });
         autosaveText.textContent = `Guardado ${hora}`;
         autosaveText.className   = 'ti-autosave--ok';
     } catch (e) {

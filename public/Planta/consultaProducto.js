@@ -1,3 +1,4 @@
+import { fechaISOColombia, formatearFechaColombia, sumarDiasISO } from '../Shared/fechasColombia.js';
 import { verificarAccesoPlanta } from '../Auth/plantaAuth.js';
 import { CargarHeader, CargarSidebar, CargarFooter, capitalizarSede } from '../DrivePizza/Shared/components.js';
 import { getProductos } from '../DrivePizza/Shared/productosService.js';
@@ -25,11 +26,7 @@ const tfootEl        = document.getElementById('cp-tfoot');
 const btnExport      = document.getElementById('cp-btn-export');
 
 // ── Fecha de hoy por defecto (hora local Colombia, no UTC) ────────────────
-function getFechaHoy() {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-const hoy = getFechaHoy();
+const hoy = fechaISOColombia();
 inputDesde.value = hoy;
 inputHasta.value = hoy;
 
@@ -88,7 +85,7 @@ btnGenerar.addEventListener('click', async () => {
             .select('delivery_date, status, products')
             .eq('eliminado', false)
             .gte('delivery_date', desde)
-            .lte('delivery_date', hasta);
+            .lt('delivery_date', sumarDiasISO(hasta, 1));
 
         if (error) throw error;
         const pedidos = (rawPedidos || []).map(p => ({
@@ -103,7 +100,7 @@ btnGenerar.addEventListener('click', async () => {
         pedidos
             .filter(p => p.status !== 'cancelado')
             .forEach(p => {
-                const dia = p.deliveryDate || '—';
+                const dia = p.deliveryDate ? fechaISOColombia(p.deliveryDate) : '—';
                 (p.products || []).forEach(pr => {
                     if (String(pr.idProduct) !== productoId) return;
                     const cant = Number(pr.quantity) || 0;
@@ -140,9 +137,8 @@ function renderResultados(porDia, nombreProducto, desde, hasta) {
         dias.forEach(dia => {
             const salidas = porDia[dia];
             totalSalidas += salidas;
-            const d = new Date(dia + 'T12:00:00Z');
-            const diaNombre = d.toLocaleDateString('es-CO', { weekday: 'long' });
-            const fechaFmt  = d.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            const diaNombre = formatearFechaColombia(dia === '—' ? null : dia, { weekday: 'long' });
+            const fechaFmt  = formatearFechaColombia(dia === '—' ? null : dia, { day: '2-digit', month: '2-digit', year: 'numeric' });
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td class="mv-cell" style="text-transform:capitalize">${diaNombre}</td>
@@ -170,9 +166,8 @@ btnExport.addEventListener('click', () => {
     }
 
     const filas = Object.keys(_porDiaActual).sort((a, b) => b.localeCompare(a)).map(dia => {
-        const d = new Date(dia + 'T12:00:00Z');
         return {
-            'Fecha':    d.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+            'Fecha':    formatearFechaColombia(dia === '—' ? null : dia, { day: '2-digit', month: '2-digit', year: 'numeric' }),
             'Cantidad': _porDiaActual[dia],
         };
     });

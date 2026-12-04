@@ -2,7 +2,7 @@ import { supabase } from '../Api/supabaseConfig.js';
 import { verificarAccesoPlanta } from '../Auth/plantaAuth.js';
 import { CargarHeader, CargarSidebar, CargarFooter, capitalizarSede, mostrarBannerRecarga } from '../DrivePizza/Shared/components.js';
 import { getProductos } from '../DrivePizza/Shared/productosService.js';
-import { colFechaToUTC } from '../Shared/semanas.js';
+import { colFechaToUTC, fechaISOColombia, formatearFechaColombia, inicioSemanaColombia, sumarDiasISO } from '../Shared/fechasColombia.js';
 CargarSidebar();
 
 // ── Auth guard ─────────────────────────────────────────────────────────────
@@ -64,34 +64,9 @@ function toTitleCase(str) {
 }
 
 // ── Helpers de fecha ───────────────────────────────────────────────────────
-function toISO(date) {
-    return date.toISOString().split('T')[0];
-}
-
-function inicioSemana() {
-    const d = new Date();
-    const day = d.getDay(); // 0=dom
-    d.setDate(d.getDate() - (day === 0 ? 6 : day - 1));
-    d.setHours(0, 0, 0, 0);
-    return d;
-}
-
-function inicioMes() {
-    const d = new Date();
-    d.setDate(1);
-    d.setHours(0, 0, 0, 0);
-    return d;
-}
-
-// ── Formato ────────────────────────────────────────────────────────────────
 function formatFecha(ts) {
-    if (!ts) return '—';
-    const d = ts.toDate ? ts.toDate() : new Date(ts);
-    return d.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' })
-        + ' ' + d.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+    return formatearFechaColombia(ts, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
-
-// ════════════════════════ TIPO Y BADGES ═════════════════════════════════════
 
 // ── Tipo de visualización derivado ─────────────────────────────────────────
 function getTipoDisplay(m) {
@@ -447,7 +422,7 @@ async function buscar() {
                 .range(offset, offset + PAGE_SIZE - 1);
 
             if (desde) query = query.gte('fecha', colFechaToUTC(desde, 'inicio'));
-            if (hasta) query = query.lte('fecha', colFechaToUTC(hasta, 'fin'));
+            if (hasta) query = query.lt('fecha', colFechaToUTC(sumarDiasISO(hasta, 1)));
 
             // Producto no se filtra en servidor: SALIDAs de pedidos guardan los nombres
             // en el array JSONB `productos[]`, no en `producto_nombre`. Se filtra abajo.
@@ -519,7 +494,7 @@ function abrirModalResumen() {
     const porDia  = {};
     rows.forEach(r => {
         if (r.tipo?.toUpperCase() !== 'SALIDA') return;
-        const dia = r.fecha ? r.fecha.substring(0, 10) : '—';
+        const dia = r.fecha ? fechaISOColombia(r.fecha) : '—';
         if (!porDia[dia]) porDia[dia] = 0;
         // SALIDAs de pedidos: cantidad en el item del array productos[]
         if (Array.isArray(r.productos)) {
@@ -537,8 +512,7 @@ function abrirModalResumen() {
     dias.forEach(dia => {
         const salidas = porDia[dia];
         totalSalidas += salidas;
-        const d = new Date(dia + 'T12:00:00Z');
-        const fechaFmt = d.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        const fechaFmt = formatearFechaColombia(dia === '—' ? null : dia, { day: '2-digit', month: '2-digit', year: 'numeric' });
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td class="mv-cell">${fechaFmt}</td>
@@ -659,7 +633,7 @@ function _buscarAhora() {
 }
 
 document.getElementById('mv-btn-hoy').addEventListener('click', () => {
-    const hoy = toISO(new Date());
+    const hoy = fechaISOColombia();
     desdeEl.value = hoy;
     hastaEl.value = hoy;
     setQuickActive('mv-btn-hoy');
@@ -667,15 +641,15 @@ document.getElementById('mv-btn-hoy').addEventListener('click', () => {
 });
 
 document.getElementById('mv-btn-semana').addEventListener('click', () => {
-    desdeEl.value = toISO(inicioSemana());
-    hastaEl.value = toISO(new Date());
+    hastaEl.value = fechaISOColombia();
+    desdeEl.value = inicioSemanaColombia(hastaEl.value);
     setQuickActive('mv-btn-semana');
     _buscarAhora();
 });
 
 document.getElementById('mv-btn-mes').addEventListener('click', () => {
-    desdeEl.value = toISO(inicioMes());
-    hastaEl.value = toISO(new Date());
+    hastaEl.value = fechaISOColombia();
+    desdeEl.value = hastaEl.value.slice(0, 7) + '-01';
     setQuickActive('mv-btn-mes');
     _buscarAhora();
 });
@@ -816,7 +790,7 @@ document.getElementById('mv-modal-resumen').addEventListener('click', (e) => {
 });
 
 // ── Carga inicial: hoy ─────────────────────────────────────────────────────
-const hoy = toISO(new Date());
+const hoy = fechaISOColombia();
 desdeEl.value = hoy;
 hastaEl.value = hoy;
 buscar();

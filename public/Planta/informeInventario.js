@@ -3,37 +3,13 @@ import { CargarHeader, CargarSidebar, CargarFooter, capitalizarSede } from '../D
 import { getProductos } from '../DrivePizza/Shared/productosService.js';
 
 import { supabase } from '../Api/supabaseConfig.js';
-import { colFechaToUTC } from '../Shared/semanas.js';
+import { colFechaToUTC, fechaISOColombia, formatearFechaColombia, inicioSemanaColombia, sumarDiasISO } from '../Shared/fechasColombia.js';
 CargarSidebar();
 
 verificarAccesoPlanta(({ sede }) => {
     CargarHeader(capitalizarSede(sede));
     CargarFooter();
 });
-
-// ── Helpers de fecha ──────────────────────────────────────────────────────────
-function toISO(date) { return date.toISOString().split('T')[0]; }
-function hoy() { return toISO(new Date()); }
-
-function inicioSemana() {
-    const d = new Date();
-    const day = d.getDay();
-    d.setDate(d.getDate() - (day === 0 ? 6 : day - 1));
-    d.setHours(0, 0, 0, 0);
-    return toISO(d);
-}
-
-function inicioMes() {
-    const d = new Date();
-    d.setDate(1);
-    d.setHours(0, 0, 0, 0);
-    return toISO(d);
-}
-
-function nextDay(isoDate) {
-    const [y, m, d] = isoDate.split('-').map(Number);
-    return toISO(new Date(y, m - 1, d + 1));
-}
 
 // ── Formato texto ─────────────────────────────────────────────────────────────
 const EXCEPCIONES_TC = new Set(['x', 'de', 'del', 'la', 'las', 'el', 'los', 'y', 'en', 'con', 'sin', 'por']);
@@ -46,9 +22,7 @@ function toTitleCase(str) {
 
 function formatFecha(isoStr) {
     if (!isoStr) return '—';
-    const d = new Date(isoStr);
-    return d.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' })
-        + ' ' + d.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+    return formatearFechaColombia(isoStr, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 // ── Estilos Excel ─────────────────────────────────────────────────────────────
@@ -71,17 +45,18 @@ function boldHeader(ws) {
 const desdeEl = document.getElementById('ii-desde');
 const hastaEl = document.getElementById('ii-hasta');
 
-desdeEl.value = hoy();
-hastaEl.value = hoy();
+desdeEl.value = hastaEl.value = fechaISOColombia();
 
 document.getElementById('ii-btn-hoy').addEventListener('click', () => {
-    desdeEl.value = hoy(); hastaEl.value = hoy();
+    desdeEl.value = hastaEl.value = fechaISOColombia();
 });
 document.getElementById('ii-btn-semana').addEventListener('click', () => {
-    desdeEl.value = inicioSemana(); hastaEl.value = hoy();
+    hastaEl.value = fechaISOColombia();
+    desdeEl.value = inicioSemanaColombia(hastaEl.value);
 });
 document.getElementById('ii-btn-mes').addEventListener('click', () => {
-    desdeEl.value = inicioMes(); hastaEl.value = hoy();
+    hastaEl.value = fechaISOColombia();
+    desdeEl.value = hastaEl.value.slice(0, 7) + '-01';
 });
 
 // ── Generar informe ───────────────────────────────────────────────────────────
@@ -183,14 +158,14 @@ async function generarInforme() {
             .from('pedidos_planta')
             .select('id, id_pedido, delivery_date, user_sede, status, net_cost, products, eliminado')
             .gte('delivery_date', desde)
-            .lt('delivery_date', nextDay(hasta))
+            .lt('delivery_date', sumarDiasISO(hasta, 1))
             .order('id_pedido', { ascending: true });
         if (errP) throw errP;
 
         // ── 3. Movimientos paginados (max_rows del servidor = 1000) ────────
         const PAGE = 1000;
         const fechaInicio = colFechaToUTC(desde, 'inicio');
-        const fechaFin    = colFechaToUTC(hasta, 'fin');
+        const fechaFin    = colFechaToUTC(sumarDiasISO(hasta, 1));
         let rawMovs = [];
         let offset = 0;
         while (true) {
@@ -198,7 +173,7 @@ async function generarInforme() {
                 .from('movimientos')
                 .select('fecha, tipo, producto_nombre, cantidad, pedido_numero, motivo, usuario, sede')
                 .gte('fecha', fechaInicio)
-                .lte('fecha', fechaFin)
+                .lt('fecha', fechaFin)
                 .order('fecha', { ascending: true })
                 .range(offset, offset + PAGE - 1);
             if (errM) throw errM;
@@ -209,7 +184,7 @@ async function generarInforme() {
 
         const pedidosData = (rawPedidos || []).map(p => ({
             idPedido:    p.id_pedido,
-            deliveryDate: p.delivery_date,
+            deliveryDate: p.delivery_date ? fechaISOColombia(p.delivery_date) : '',
             user:        p.user_sede,
             status:      p.status,
             netCost:     p.net_cost,

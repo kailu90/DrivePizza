@@ -30,9 +30,10 @@ import { CargarHeader, CargarSidebar, CargarFooter, capitalizarSede, revelarSpla
     from '../DrivePizza/Shared/components.js';
 import { getSedes }     from '../DrivePizza/Shared/sedesService.js';
 import { CAJA_CATEGORIAS } from './planta.config.js';
+import { colFechaToUTC, fechaISOColombia, formatearFechaColombia, sumarDiasISO } from '../Shared/fechasColombia.js';
 import {
     getPeriodo, getNumeroPeriodo, getPeriodoParaFecha,
-    pedidosLiquidables, devolucionesLiquidables, colFechaToUTC,
+    pedidosLiquidables, devolucionesLiquidables,
 } from '../Shared/semanas.js';
 
 CargarSidebar();
@@ -50,14 +51,13 @@ let _tipoDialog    = 'ingreso';  // tipo seleccionado actualmente en el dialog
 let _vistaActual = 'resumen';
 
 // Estado del dashboard gerencial
-let _gerFecha = _toISO(new Date());   // fecha seleccionada (YYYY-MM-DD)
+let _gerFecha = fechaISOColombia();   // fecha seleccionada (YYYY-MM-DD)
 
 // Datos de la vista Ventas (calculados, no persisten en BD solos)
 let _ventasDatos = [];   // [{ numSemana, desde, hasta, periodoRef, sedes:[...] }]
 
 // Estado del dialog de liquidación
-let _liqYear    = new Date().getFullYear();   // año del mes seleccionado
-let _liqMonth   = new Date().getMonth() + 1; // mes seleccionado (1-12)
+let { year: _liqYear, month: _liqMonth } = _periodoActual();
 let _liqDatos   = [];            // [{ sede, totalPed, totalDev, totalNeto, periodoRef, hastaDate, numSemana, yaImportado }]
 
 // Estado del dialog de confirmación de pago
@@ -154,8 +154,8 @@ function _iniciarRealtime() {
 
 // ── Período mensual ───────────────────────────────────────────────────────────
 function _periodoActual() {
-    const hoy = new Date();
-    return { year: hoy.getFullYear(), month: hoy.getMonth() + 1 };
+    const [year, month] = fechaISOColombia().split('-').map(Number);
+    return { year, month };
 }
 
 function _actualizarLabelPeriodo() {
@@ -842,7 +842,7 @@ function _abrirDialog(tipo) {
 
     document.getElementById('caj-concepto').value    = '';
     document.getElementById('caj-monto').value       = '';
-    document.getElementById('caj-fecha').value       = _toISO(new Date());
+    document.getElementById('caj-fecha').value       = fechaISOColombia();
     document.getElementById('caj-sede').value        = '';
     document.getElementById('caj-proveedor').value   = '';
     document.getElementById('caj-metodo').value      = 'efectivo';
@@ -909,7 +909,7 @@ const _MESES_LABEL = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
  *  basado en la fecha ingresada. Selecciona el mes de la fecha por defecto. */
 function _actualizarPeriodoContable() {
     const fechaVal = document.getElementById('caj-fecha').value;
-    const base = fechaVal ? new Date(fechaVal + 'T00:00:00') : new Date();
+    const base = new Date((fechaVal || fechaISOColombia()) + 'T12:00:00');
     const sel  = document.getElementById('caj-periodo-contable');
     sel.innerHTML = '';
     for (let offset = -1; offset <= 1; offset++) {
@@ -1030,9 +1030,7 @@ document.getElementById('caj-dialog-guardar').addEventListener('click', async ()
 document.getElementById('caj-btn-importar').addEventListener('click', _abrirDialogLiquidacion);
 
 function _abrirDialogLiquidacion() {
-    const hoy  = new Date();
-    _liqYear   = hoy.getFullYear();
-    _liqMonth  = hoy.getMonth() + 1;
+    ({ year: _liqYear, month: _liqMonth } = _periodoActual());
     _liqDatos  = [];
     document.getElementById('caj-liq-error').style.display = 'none';
     document.getElementById('caj-liq-importar').disabled   = true;
@@ -1056,13 +1054,13 @@ async function _calcularLiquidacionMes(year, month) {
             .from('pedidos_planta')
             .select('id_pedido, delivery_date, user_sede, total, status, eliminado')
             .gte('delivery_date', desdeISO)
-            .lte('delivery_date', hastaISO),
+            .lt('delivery_date', sumarDiasISO(hastaISO, 1)),
         supabase
             .from('movimientos')
             .select('sede, valor_total, subtipo, fecha')
             .eq('tipo', 'Devolución')
             .gte('fecha', colFechaToUTC(desdeISO, 'inicio'))
-            .lte('fecha', colFechaToUTC(hastaISO, 'fin')),
+            .lt('fecha', colFechaToUTC(sumarDiasISO(hastaISO, 1))),
     ]);
 
     if (errP) throw errP;
@@ -1074,7 +1072,7 @@ async function _calcularLiquidacionMes(year, month) {
         if (!p.delivery_date) return;
         const sede = (p.user_sede || 'sin sede').toLowerCase();
         if (sede === 'planta producción' || sede === 'planta') return;
-        const idx = _semanaIdxParaFecha(p.delivery_date, semanas);
+        const idx = _semanaIdxParaFecha(fechaISOColombia(p.delivery_date), semanas);
         if (idx === -1) return;
         if (!dataPorSemana[idx][sede]) dataPorSemana[idx][sede] = { totalPed: 0, totalDev: 0 };
         dataPorSemana[idx][sede].totalPed += (p.total || 0);
@@ -1084,8 +1082,7 @@ async function _calcularLiquidacionMes(year, month) {
         if (!d.fecha) return;
         const sede = d.sede ? d.sede.toLowerCase() : null;
         if (!sede) return;
-        const fechaCol = new Date(new Date(d.fecha).getTime() - 5 * 3600 * 1000);
-        const fechaISO = `${fechaCol.getUTCFullYear()}-${String(fechaCol.getUTCMonth() + 1).padStart(2, '0')}-${String(fechaCol.getUTCDate()).padStart(2, '0')}`;
+        const fechaISO = fechaISOColombia(d.fecha);
         const idx = _semanaIdxParaFecha(fechaISO, semanas);
         if (idx === -1) return;
         if (!dataPorSemana[idx][sede]) dataPorSemana[idx][sede] = { totalPed: 0, totalDev: 0 };
@@ -1627,17 +1624,16 @@ async function _cargarVentas() {
         });
 
         // Fecha de hoy en Colombia (UTC-5) para detectar semana en curso
-        const _hoyCol = new Date(new Date().getTime() - 5 * 3600 * 1000);
-        _hoyCol.setUTCHours(12, 0, 0, 0);
+        const hoyColombia = fechaISOColombia();
 
         // Construir _ventasDatos — incluye todas las semanas que ya iniciaron,
         // aunque no tengan datos aún (semana en curso con 0 entregados esa tarde)
         _ventasDatos = semanas
-            .filter(({ desde }) => desde <= _hoyCol)   // excluir semanas futuras
+            .filter(({ desde }) => _toISO(desde) <= hoyColombia)   // excluir semanas futuras
             .map(({ desde, hasta }, idx) => {
                 const numSemana  = getNumeroPeriodo(desde);
                 const periodoRef = `${_periodo.year}-${mesNum}-S${numSemana}`;
-                const enCurso    = hasta > _hoyCol;    // semana no ha cerrado
+                const enCurso    = _toISO(hasta) >= hoyColombia;    // semana no ha cerrado
                 const sedes      = Object.keys(dataPorSemana[idx]).sort().map(sede => {
                     const { totalPed, totalDev } = dataPorSemana[idx][sede];
                     const totalNeto    = Math.round(totalPed - totalDev);
@@ -1807,7 +1803,7 @@ function _mostrarDetalleCelda(semIdx, sedeName, celdaEl) {
     if (d.abonos.length > 0) {
         const rows = d.abonos.map(a => {
             const fechaFmt = a.fecha
-                ? new Date(a.fecha + 'T12:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit' })
+                ? formatearFechaColombia(a.fecha, { day: '2-digit', month: '2-digit' })
                 : '—';
             const metodoLabel = a.metodo_pago === 'efectivo' ? 'Efectivo'
                               : a.metodo_pago === 'transferencia' ? 'Transf.'
@@ -1853,7 +1849,7 @@ function _mostrarDetalleCelda(semIdx, sedeName, celdaEl) {
     if (d.ajustes.length > 0) {
         const rows = d.ajustes.map(a => {
             const fechaFmt = a.fecha
-                ? new Date(a.fecha + 'T12:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit' })
+                ? formatearFechaColombia(a.fecha, { day: '2-digit', month: '2-digit' })
                 : '—';
             return `<tr>
                 <td>${fechaFmt}</td>
@@ -1914,7 +1910,7 @@ function _abrirDialogAbono(semIdx, sedeName) {
     document.getElementById('caj-abono-info').textContent    = `${d.nombreDisplay} · Semana #${sem.numSemana}`;
     document.getElementById('caj-abono-monto').value         = '';
     document.getElementById('caj-abono-metodo').value        = 'efectivo';
-    document.getElementById('caj-abono-fecha').value         = _toISO(new Date());
+    document.getElementById('caj-abono-fecha').value         = fechaISOColombia();
     document.getElementById('caj-abono-notas').value         = '';
     document.getElementById('caj-abono-error').style.display = 'none';
     document.getElementById('caj-abono-titulo').textContent  = 'Registrar abono';
@@ -1947,7 +1943,7 @@ document.getElementById('caj-abono-revisar').addEventListener('click', () => {
     if (!fecha)               { errorEl.textContent = 'La fecha es obligatoria.';      errorEl.style.display = ''; return; }
 
     const metodoLabel = metodo === 'efectivo' ? 'Efectivo' : 'Banco';
-    const fechaFmt    = new Date(fecha + 'T12:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const fechaFmt    = formatearFechaColombia(fecha, { day: '2-digit', month: '2-digit', year: 'numeric' });
 
     document.getElementById('caj-abono-conf-sede').textContent   = document.getElementById('caj-abono-info').textContent;
     document.getElementById('caj-abono-conf-monto').textContent  = `$${Math.round(monto).toLocaleString('es-CO')}`;
@@ -2045,7 +2041,7 @@ function _abrirDialogAjuste(semIdx, sedeName) {
 
     document.getElementById('caj-ajuste-info').textContent   = `${d.nombreDisplay} · Semana #${sem.numSemana}`;
     document.getElementById('caj-ajuste-monto').value        = pendiente > 0 ? Math.round(pendiente) : '';
-    document.getElementById('caj-ajuste-fecha').value        = _toISO(new Date());
+    document.getElementById('caj-ajuste-fecha').value        = fechaISOColombia();
     document.getElementById('caj-ajuste-notas').value        = '';
     document.getElementById('caj-ajuste-error').style.display = 'none';
 
@@ -2347,7 +2343,7 @@ const _entError   = document.getElementById('ent-error');
 function _abrirDialogEntrega() {
     _entError.style.display = 'none';
     document.getElementById('ent-sede').value       = '';
-    document.getElementById('ent-fecha').value       = _toISO(new Date());
+    document.getElementById('ent-fecha').value       = fechaISOColombia();
     document.getElementById('ent-monto').value       = '';
     document.getElementById('ent-metodo').value      = 'efectivo';
     document.getElementById('ent-concepto').value    = 'Entrega de efectivo';
@@ -2463,8 +2459,7 @@ function _toISO(date) {
 /** Formatea un string de fecha ISO ('YYYY-MM-DD') para mostrar en tabla. */
 function _formatFecha(iso) {
     if (!iso) return '—';
-    return new Date(iso + 'T12:00:00')
-        .toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    return formatearFechaColombia(iso, { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 /** Retorna el label legible de una categoría a partir de su value. */
@@ -2694,9 +2689,7 @@ function _renderGerencial(cierres, egresos) {
 
 // ── Navegación fecha gerencial ─────────────────────────────────────────────────
 function _gerNavDia(delta) {
-    const d = new Date(_gerFecha + 'T12:00:00');
-    d.setDate(d.getDate() + delta);
-    _gerFecha = _toISO(d);
+    _gerFecha = sumarDiasISO(_gerFecha, delta);
     _cargarGerencial();
 }
 
