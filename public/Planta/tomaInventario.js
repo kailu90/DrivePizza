@@ -252,13 +252,27 @@ async function abrirDetalle(id) {
         renderResumenStats(r, data.productos);
     document.getElementById('ti-detalle-tabla-wrap').innerHTML =
         renderTablaResumen(data.productos, true);
-    document.getElementById('btn-exportar-toma').onclick = (event) =>
-        exportarToma(data, event.currentTarget);
+    const mesCierre = document.getElementById('ti-mes-cierre');
+    mesCierre.value = sugerirMesCierre(data.fecha_cierre || data.fecha_inicio);
+    document.getElementById('btn-exportar-toma').onclick = (event) => {
+        if (mesCierre.reportValidity()) return exportarToma(data, event.currentTarget, mesCierre.value);
+    };
 
     document.getElementById('modal-ti-detalle').showModal();
 }
 
-async function exportarToma(toma, boton) {
+function sugerirMesCierre(fechaToma, hoy = new Date()) {
+    const formatoMes = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'America/Bogota', year: 'numeric', month: '2-digit',
+    });
+    const mesActual = formatoMes.format(hoy);
+    const mesToma = fechaToma ? formatoMes.format(new Date(fechaToma)) : mesActual;
+    if (mesToma < mesActual) return mesToma;
+    const [anio, mes] = mesActual.split('-').map(Number);
+    return new Date(Date.UTC(anio, mes - 2, 1)).toISOString().slice(0, 7);
+}
+
+async function exportarToma(toma, boton, mes) {
     const XLSX = window.XLSX;
     if (!XLSX) {
         alert('No se pudo cargar el exportador de Excel. Recarga la página e intenta de nuevo.');
@@ -284,21 +298,18 @@ async function exportarToma(toma, boton) {
         const embalajes = productos
             .filter(p => nombresCategorias.get(String(p.idCategory))?.toLowerCase().includes('embalaje'))
             .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
-        const filaCatalogo = p => [
-            p.name, nombresCategorias.get(String(p.idCategory)) || '', p.stock, p.measurementUnit, p.price,
-        ];
-
-        const hojaConteo = crearHojaToma(XLSX, contados.map(p => [
+        const filaContada = p => [
             p.productoNombre, p.categoria, p.stockFisico, p.unidad, p.precio,
-        ]), 'Stock contado', `Toma #${toma.id} · ${formatFecha(toma.fecha_cierre || toma.fecha_inicio)}`);
+        ];
+        const fuenteToma = `Toma #${toma.id} · ${formatFecha(toma.fecha_cierre || toma.fecha_inicio)}`;
+        const hojaConteo = crearHojaToma(XLSX, contados.map(filaContada), 'Stock contado', fuenteToma);
 
-        const hojaExcluidos = crearHojaToma(XLSX, excluidos.map(filaCatalogo),
-            'Stock actual', 'Fuente: catálogo vigente al exportar. Productos marcados para excluir y ausentes de la toma.');
-        const hojaEmbalajes = crearHojaToma(XLSX, embalajes.map(filaCatalogo),
-            'Stock actual', 'Fuente: stock de embalajes del catálogo vigente al exportar.', true);
-        const mes = new Intl.DateTimeFormat('sv-SE', {
-            timeZone: 'America/Bogota', year: 'numeric', month: '2-digit',
-        }).format(new Date());
+        const hojaExcluidos = crearHojaToma(XLSX, excluidos.map(p => [
+            p.name, nombresCategorias.get(String(p.idCategory)) || '', null, p.measurementUnit, null,
+        ]), 'Stock contado', 'Exclusiones del catálogo vigente. La toma no guarda conteos ni precios para estas referencias.');
+        const embalajesContados = contados.filter(p => p.categoria?.toLowerCase().includes('embalaje'));
+        const hojaEmbalajes = crearHojaToma(XLSX, embalajesContados.map(filaContada),
+            'Stock contado', fuenteToma, true);
         const hojaSalidas = await crearHojaSalidasEmbalajes(XLSX, embalajes, mes);
 
         const libro = XLSX.utils.book_new();
@@ -306,7 +317,7 @@ async function exportarToma(toma, boton) {
         XLSX.utils.book_append_sheet(libro, hojaExcluidos, 'Excluidos (catálogo actual)');
         XLSX.utils.book_append_sheet(libro, hojaEmbalajes, 'Embalajes');
         XLSX.utils.book_append_sheet(libro, hojaSalidas, 'Salidas de embalajes');
-        XLSX.writeFile(libro, `toma_inventario_${toma.id}.xlsx`);
+        XLSX.writeFile(libro, `toma_inventario_${toma.id}_${mes}.xlsx`);
     } catch (error) {
         console.error('Error exportando toma de inventario:', error);
         alert('No se pudo descargar el Excel de la toma. Intenta de nuevo.');
@@ -320,6 +331,8 @@ async function crearHojaSalidasEmbalajes(XLSX, embalajes, mes) {
     const normalizarNombre = nombre => (nombre || '').trim().toLowerCase();
     const porNombre = new Map(embalajes.map((p, indice) => [normalizarNombre(p.name), indice]));
     const [anio, numeroMes] = mes.split('-').map(Number);
+    const primerDia = `${mes}-01`;
+    const ultimoDia = new Date(Date.UTC(anio, numeroMes, 0)).toISOString().slice(0, 10);
     const siguienteMes = new Date(Date.UTC(anio, numeroMes, 1)).toISOString().slice(0, 10);
     const salidas = [];
     const pagina = 500;
@@ -328,7 +341,7 @@ async function crearHojaSalidasEmbalajes(XLSX, embalajes, mes) {
         const { data, error } = await supabase.from('movimientos')
             .select('sede, referencia_id, entidad, producto_id, producto_nombre, cantidad, productos')
             .eq('tipo', 'SALIDA')
-            .gte('fecha', colFechaToUTC(`${mes}-01`))
+            .gte('fecha', colFechaToUTC(primerDia))
             .lt('fecha', colFechaToUTC(siguienteMes))
             .order('fecha').order('id')
             .range(offset, offset + pagina - 1);
@@ -390,7 +403,7 @@ async function crearHojaSalidasEmbalajes(XLSX, embalajes, mes) {
         return { t: 'n', v: total, f: `SUM(${columna}3:${columna}${filaTotal - 1})` };
     });
     const hoja = XLSX.utils.aoa_to_sheet([
-        [`Salidas registradas · ${mes} · hora de Colombia · unidades`],
+        [`Salidas registradas del ${primerDia} al ${ultimoDia} · hora de Colombia · unidades`],
         ['Sede', ...embalajes.map(p => p.name), 'Total general'],
         ...filas,
         ['Total general', ...pie],
@@ -408,7 +421,7 @@ function crearHojaToma(XLSX, productos, encabezadoStock, fuente, mostrarTotalUni
     let total = 0;
     let totalUnidades = 0;
     const filas = productos.map(([nombre, categoria, stock, unidad, precio], indice) => {
-        const cantidad = Number(stock) || 0;
+        const cantidad = stock == null ? null : Number(stock) || 0;
         const precioUnitario = Number(precio) || 0;
         const valor = cantidad * precioUnitario;
         const fila = primeraFila + indice;
@@ -417,7 +430,9 @@ function crearHojaToma(XLSX, productos, encabezadoStock, fuente, mostrarTotalUni
         return [
             nombre, categoria, cantidad, unidad,
             precioUnitario === 0 ? null : { t: 'n', v: precioUnitario, z: formatoCOP },
-            { t: 'n', v: valor, f: `C${fila}*E${fila}`, z: formatoCOP },
+            cantidad === null
+                ? { t: 's', v: '', f: `IF(ISNUMBER(C${fila}),C${fila}*E${fila},"")`, z: formatoCOP }
+                : { t: 'n', v: valor, f: `C${fila}*E${fila}`, z: formatoCOP },
         ];
     });
 
