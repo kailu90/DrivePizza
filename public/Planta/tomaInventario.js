@@ -2,6 +2,7 @@ import { supabase } from '../Api/supabaseConfig.js';
 import { getProductos, invalidarProductos } from '../DrivePizza/Shared/productosService.js';
 import { ejecutarAjusteStock } from './inventoryService.js';
 import { verificarAccesoPlanta } from '../Auth/plantaAuth.js';
+import { colFechaToUTC } from '../Shared/semanas.js';
 import { CargarHeader, CargarSidebar, CargarFooter, capitalizarSede } from '../DrivePizza/Shared/components.js';
 
 CargarSidebar();
@@ -280,45 +281,31 @@ async function exportarToma(toma, boton) {
         const excluidos = productos
             .filter(p => p.excluirInventario && !idsEnToma.has(String(p.id)))
             .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
+        const embalajes = productos
+            .filter(p => nombresCategorias.get(String(p.idCategory))?.toLowerCase().includes('embalaje'))
+            .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
+        const filaCatalogo = p => [
+            p.name, nombresCategorias.get(String(p.idCategory)) || '', p.stock, p.measurementUnit, p.price,
+        ];
 
-        const formatoCOP = '"$"#,##0.00';
-        let total = 0;
-        const filas = contados.map((p, i) => {
-            const precio = Number(p.precio);
-            const fila = i + 2;
-            const valor = precio > 0 ? Number(p.stockFisico) * precio : null;
-            total += valor ?? 0;
-            return [
-                p.productoNombre, p.categoria, Number(p.stockFisico), p.unidad,
-                valor === null ? 'Sin precio' : { t: 'n', v: precio, z: formatoCOP },
-                valor === null ? null : { t: 'n', v: valor, f: `C${fila}*E${fila}`, z: formatoCOP },
-            ];
-        });
-        const ultimaFila = filas.length + 1;
-        const celdaTotal = { t: 'n', v: total, z: formatoCOP };
-        if (filas.length) celdaTotal.f = `SUM(F2:F${ultimaFila})`;
+        const hojaConteo = crearHojaToma(XLSX, contados.map(p => [
+            p.productoNombre, p.categoria, p.stockFisico, p.unidad, p.precio,
+        ]), 'Stock contado', `Toma #${toma.id} · ${formatFecha(toma.fecha_cierre || toma.fecha_inicio)}`);
 
-        const hojaConteo = XLSX.utils.aoa_to_sheet([
-            ['Producto', 'Categoría', 'Stock contado', 'Unidad', 'Precio unitario (COP)', 'Total por producto (COP)'],
-            ...filas,
-            ['Total valorizado del inventario', null, null, null, null, celdaTotal],
-            [`Toma #${toma.id} · ${formatFecha(toma.fecha_cierre || toma.fecha_inicio)}`],
-        ]);
-        hojaConteo['!cols'] = [45, 24, 16, 14, 23, 26].map(wch => ({ wch }));
-        hojaConteo['!autofilter'] = { ref: `A1:F${ultimaFila}` };
-
-        const hojaExcluidos = XLSX.utils.aoa_to_sheet([
-            ['Producto', 'Categoría', 'Unidad'],
-            ...excluidos.map(p => [p.name, nombresCategorias.get(String(p.idCategory)) || '', p.measurementUnit]),
-            [],
-            ['Fuente: catálogo vigente al exportar. Productos marcados para excluir y ausentes de la toma.'],
-            ['La toma no guarda la lista de exclusiones aplicada en su momento.'],
-        ]);
-        hojaExcluidos['!cols'] = [45, 24, 14].map(wch => ({ wch }));
+        const hojaExcluidos = crearHojaToma(XLSX, excluidos.map(filaCatalogo),
+            'Stock actual', 'Fuente: catálogo vigente al exportar. Productos marcados para excluir y ausentes de la toma.');
+        const hojaEmbalajes = crearHojaToma(XLSX, embalajes.map(filaCatalogo),
+            'Stock actual', 'Fuente: stock de embalajes del catálogo vigente al exportar.', true);
+        const mes = new Intl.DateTimeFormat('sv-SE', {
+            timeZone: 'America/Bogota', year: 'numeric', month: '2-digit',
+        }).format(new Date());
+        const hojaSalidas = await crearHojaSalidasEmbalajes(XLSX, embalajes, mes);
 
         const libro = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(libro, hojaConteo, 'Productos contados');
         XLSX.utils.book_append_sheet(libro, hojaExcluidos, 'Excluidos (catálogo actual)');
+        XLSX.utils.book_append_sheet(libro, hojaEmbalajes, 'Embalajes');
+        XLSX.utils.book_append_sheet(libro, hojaSalidas, 'Salidas de embalajes');
         XLSX.writeFile(libro, `toma_inventario_${toma.id}.xlsx`);
     } catch (error) {
         console.error('Error exportando toma de inventario:', error);
@@ -326,6 +313,129 @@ async function exportarToma(toma, boton) {
     } finally {
         boton.disabled = false;
     }
+}
+
+async function crearHojaSalidasEmbalajes(XLSX, embalajes, mes) {
+    const referencias = new Map(embalajes.map((p, indice) => [String(p.id), indice]));
+    const normalizarNombre = nombre => (nombre || '').trim().toLowerCase();
+    const porNombre = new Map(embalajes.map((p, indice) => [normalizarNombre(p.name), indice]));
+    const [anio, numeroMes] = mes.split('-').map(Number);
+    const siguienteMes = new Date(Date.UTC(anio, numeroMes, 1)).toISOString().slice(0, 10);
+    const salidas = [];
+    const pagina = 500;
+
+    for (let offset = 0; embalajes.length; offset += pagina) {
+        const { data, error } = await supabase.from('movimientos')
+            .select('sede, referencia_id, entidad, producto_id, producto_nombre, cantidad, productos')
+            .eq('tipo', 'SALIDA')
+            .gte('fecha', colFechaToUTC(`${mes}-01`))
+            .lt('fecha', colFechaToUTC(siguienteMes))
+            .order('fecha').order('id')
+            .range(offset, offset + pagina - 1);
+        if (error) throw error;
+        for (const movimiento of data) {
+            const productos = movimiento.productos?.length ? movimiento.productos : [{
+                productoId: movimiento.producto_id,
+                productoNombre: movimiento.producto_nombre,
+                cantidad: movimiento.cantidad,
+            }];
+            for (const producto of productos) {
+                const columna = producto.productoId == null
+                    ? porNombre.get(normalizarNombre(producto.productoNombre))
+                    : referencias.get(String(producto.productoId));
+                if (columna === undefined) continue;
+                salidas.push({
+                    columna,
+                    cantidad: Math.abs(Number(producto.cantidad)) || 0,
+                    sede: movimiento.sede?.trim(),
+                    pedidoId: movimiento.entidad === 'Pedido' ? movimiento.referencia_id : null,
+                });
+            }
+        }
+        if (data.length < pagina) break;
+    }
+
+    const pedidos = [...new Set(salidas.filter(s => !s.sede && s.pedidoId).map(s => s.pedidoId))];
+    const sedesPedidos = new Map();
+    for (let inicio = 0; inicio < pedidos.length; inicio += 100) {
+        const { data, error } = await supabase.from('pedidos_planta')
+            .select('id, user_sede').in('id', pedidos.slice(inicio, inicio + 100));
+        if (error) throw error;
+        data.forEach(p => sedesPedidos.set(String(p.id), p.user_sede?.trim()));
+    }
+
+    const porSede = new Map();
+    const totales = embalajes.map(() => 0);
+    for (const salida of salidas) {
+        const sede = (salida.sede || sedesPedidos.get(String(salida.pedidoId)) || 'Sin sede').toLowerCase();
+        if (!porSede.has(sede)) porSede.set(sede, embalajes.map(() => 0));
+        porSede.get(sede)[salida.columna] += salida.cantidad;
+        totales[salida.columna] += salida.cantidad;
+    }
+
+    const sumar = valores => valores.reduce((total, valor) => total + valor, 0);
+    const codColumna = XLSX.utils.encode_col;
+    const columnaTotal = codColumna(embalajes.length + 1);
+    const filas = [...porSede].sort(([a], [b]) => a.localeCompare(b, 'es')).map(([sede, cantidades], indice) => {
+        const fila = indice + 3;
+        const ultimaReferencia = codColumna(embalajes.length);
+        return [capitalizarSede(sede), ...cantidades, {
+            t: 'n', v: sumar(cantidades), f: `SUM(B${fila}:${ultimaReferencia}${fila})`,
+        }];
+    });
+    const filaTotal = filas.length + 3;
+    const pie = [...totales, sumar(totales)].map((total, indice) => {
+        if (!filas.length) return total;
+        const columna = codColumna(indice + 1);
+        return { t: 'n', v: total, f: `SUM(${columna}3:${columna}${filaTotal - 1})` };
+    });
+    const hoja = XLSX.utils.aoa_to_sheet([
+        [`Salidas registradas · ${mes} · hora de Colombia · unidades`],
+        ['Sede', ...embalajes.map(p => p.name), 'Total general'],
+        ...filas,
+        ['Total general', ...pie],
+    ]);
+    hoja['!cols'] = [{ wch: 32 }, ...embalajes.map(p => ({ wch: Math.max(14, p.name.length + 2) })), { wch: 17 }];
+    if (filas.length) hoja['!autofilter'] = { ref: `A2:${columnaTotal}${filaTotal - 1}` };
+    return hoja;
+}
+
+function crearHojaToma(XLSX, productos, encabezadoStock, fuente, mostrarTotalUnidades = false) {
+    const formatoCOP = '"$"#,##0.00';
+    const filaEncabezados = 4;
+    const primeraFila = filaEncabezados + 1;
+    const ultimaFila = Math.max(primeraFila, filaEncabezados + productos.length);
+    let total = 0;
+    let totalUnidades = 0;
+    const filas = productos.map(([nombre, categoria, stock, unidad, precio], indice) => {
+        const cantidad = Number(stock) || 0;
+        const precioUnitario = Number(precio) || 0;
+        const valor = cantidad * precioUnitario;
+        const fila = primeraFila + indice;
+        total += valor;
+        totalUnidades += cantidad;
+        return [
+            nombre, categoria, cantidad, unidad,
+            precioUnitario === 0 ? null : { t: 'n', v: precioUnitario, z: formatoCOP },
+            { t: 'n', v: valor, f: `C${fila}*E${fila}`, z: formatoCOP },
+        ];
+    });
+
+    const hoja = XLSX.utils.aoa_to_sheet([
+        [
+            'Total de productos', { t: 'n', v: productos.length, f: `COUNTA(A${primeraFila}:A${ultimaFila})` },
+            null, 'Total de inventario (COP)', { t: 'n', v: total, f: `SUM(F${primeraFila}:F${ultimaFila})`, z: formatoCOP },
+        ],
+        mostrarTotalUnidades
+            ? ['Total de unidades en stock', { t: 'n', v: totalUnidades, f: `SUM(C${primeraFila}:C${ultimaFila})` }]
+            : [],
+        [fuente],
+        ['Producto', 'Categoría', encabezadoStock, 'Unidad', 'Precio unitario (COP)', 'Total por producto (COP)'],
+        ...filas,
+    ]);
+    hoja['!cols'] = [45, 24, 16, 26, 23, 26].map(wch => ({ wch }));
+    hoja['!autofilter'] = { ref: `A${filaEncabezados}:F${ultimaFila}` };
+    return hoja;
 }
 
 document.getElementById('btn-cerrar-detalle').addEventListener('click', () => {
