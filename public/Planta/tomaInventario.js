@@ -431,24 +431,32 @@ function iniciarResumenMensual() {
             const mostrarDespachos = despachos => [...despachos]
                 .sort(([a], [b]) => a.localeCompare(b, 'es'))
                 .map(([unidad, total]) => `${cantidad.format(total)} ${unidad}`).join(' · ') || '—';
-            for (const [titulo, valor] of [
-                ['Órdenes de producción finalizadas', cantidad.format(datos.ordenes)],
-                ['Cantidades despachadas por unidad', mostrarDespachos(datos.despachos)],
-                ['Pedidos entregados a sedes', cantidad.format(datos.pedidos)],
-                ['Merma ponderada del pollo', merma],
+            for (const [titulo, valor, icono] of [
+                ['Órdenes finalizadas', cantidad.format(datos.ordenes), '▥'],
+                ['Cantidades despachadas', mostrarDespachos(datos.despachos), '↗'],
+                ['Pedidos entregados', cantidad.format(datos.pedidos), '✓'],
+                ['Merma del pollo', merma, '%'],
             ]) {
                 const tarjeta = document.createElement('div');
                 const etiqueta = document.createElement('dt');
                 const dato = document.createElement('dd');
+                const simbolo = document.createElement('span');
+                simbolo.className = 'ti-operacion__icono';
+                simbolo.setAttribute('aria-hidden', 'true');
+                simbolo.textContent = icono;
                 etiqueta.textContent = titulo;
                 dato.textContent = valor;
+                etiqueta.prepend(simbolo);
                 tarjeta.append(etiqueta, dato);
                 indicadores.append(tarjeta);
             }
             const mostrarCantidad = valor => valor === null ? '—' : cantidad.format(valor);
             mostrarTablaMensual(obtener('operacion-productos'), ['Producto', 'Cantidad entregada', 'Cantidad producida'], datos.productos.map(p => [
                 p.nombre, mostrarCantidad(p.entregado), mostrarCantidad(p.producido),
-            ]));
+            ]), true);
+            const rendimiento = obtener('operacion-rendimiento');
+            rendimiento.hidden = datos.mermaPct === null;
+            rendimiento.value = 1 - (datos.mermaPct ?? 1);
             mostrarTablaMensual(obtener('operacion-pollo'), ['Indicador', 'Valor'], [
                 ['Rendimiento', datos.mermaPct === null ? '—' : porcentaje.format(1 - datos.mermaPct)],
                 ['Peso de entrada', datos.lotes ? peso(datos.entradaKg) : '—'],
@@ -456,10 +464,10 @@ function iniciarResumenMensual() {
                 ['Merma en peso', datos.lotes ? peso(datos.mermaKg) : '—'],
                 ['Lotes incluidos', cantidad.format(datos.lotes)],
                 ['Lotes con datos inconsistentes', cantidad.format(datos.lotesOmitidos)],
-            ]);
+            ], true);
             mostrarTablaMensual(obtener('operacion-sedes'), ['Sede', 'Pedidos', 'Cantidades despachadas'], datos.sedes.map(([sede, resumen]) => [
                 sede, cantidad.format(resumen.pedidos), mostrarDespachos(resumen.despachos),
-            ]));
+            ]), true);
             estadoOperacion.textContent = '';
             destino.hidden = false;
         } catch (error) {
@@ -532,15 +540,15 @@ function iniciarResumenMensual() {
     return cargarOpciones();
 }
 
-function mostrarTablaMensual(destino, encabezados, filas) {
+function mostrarTablaMensual(destino, encabezados, filas, usarEstiloResumen = false) {
     if (!filas.length) {
         destino.textContent = 'Sin filas para mostrar.';
         return;
     }
     const contenedor = document.createElement('div');
-    contenedor.className = 'ti-mensual__tabla';
+    contenedor.className = usarEstiloResumen ? 'ti-resumen-wrap' : 'ti-mensual__tabla';
     const tabla = document.createElement('table');
-    tabla.className = 'ti-hist-table';
+    tabla.className = usarEstiloResumen ? 'ti-resumen-table' : 'ti-hist-table';
     const cabecera = tabla.createTHead().insertRow();
     encabezados.forEach(texto => {
         const celda = document.createElement('th');

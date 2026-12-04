@@ -6,7 +6,8 @@
     <title>Toma de Inventario - DrivePizza</title>
     <link rel="stylesheet" href="../Estilos/styles.css">
     <link rel="stylesheet" href="../Estilos/informes.css">
-    <link rel="stylesheet" href="../Estilos/tomaInventario.css">
+    <link rel="stylesheet" href="../PaginaWeb/css/brand.css">
+    <link rel="stylesheet" href="../Estilos/tomaInventario.css?v=panel-operacion-2">
     <link rel="shortcut icon" href="../Imagenes/logo.png" type="image/x-icon">
 </head>
 <body>
@@ -30,14 +31,11 @@
     </div>
 
     <section id="ti-resumen-mensual" class="ti-mensual" hidden>
-        <div class="ti-mensual__controles">
-            <label>Mes de cierre <input type="month" id="ti-mensual-mes" required></label>
-            <label>Toma de cierre <select id="ti-mensual-toma" disabled></select></label>
-            <button type="button" class="ap-btn ap-btn--primary" id="ti-mensual-exportar" disabled>Descargar Excel</button>
-            <a href="./informeInventario.html">Informe por fechas</a>
-        </div>
-        <section aria-labelledby="ti-mensual-operacion-titulo">
-            <h2 id="ti-mensual-operacion-titulo">Operación del mes</h2>
+        <section class="ti-operacion-marco" aria-labelledby="ti-mensual-operacion-titulo">
+            <header class="ti-operacion__encabezado">
+                <h2 id="ti-mensual-operacion-titulo">Operación del mes</h2>
+                <label>Mes <input type="month" id="ti-mensual-mes" required></label>
+            </header>
             <p id="ti-mensual-operacion-estado" role="status"></p>
             <div id="ti-mensual-operacion" class="ti-operacion" hidden>
                 <dl id="ti-mensual-operacion-kpis" class="ti-mensual__indicadores"></dl>
@@ -46,18 +44,26 @@
                         <h3>Resumen por producto</h3>
                         <div id="ti-mensual-operacion-productos"></div>
                     </section>
-                    <section class="ti-operacion__panel">
-                        <h3>Rendimiento del pollo</h3>
-                        <div id="ti-mensual-operacion-pollo"></div>
-                    </section>
-                    <section class="ti-operacion__panel ti-operacion__sedes">
-                        <h3>Entregas por sede</h3>
-                        <div id="ti-mensual-operacion-sedes"></div>
-                    </section>
+                    <div class="ti-operacion__lateral">
+                        <section class="ti-operacion__panel">
+                            <h3>Rendimiento del pollo</h3>
+                            <meter id="ti-mensual-operacion-rendimiento" min="0" max="1" aria-label="Rendimiento del pollo" hidden></meter>
+                            <div id="ti-mensual-operacion-pollo"></div>
+                        </section>
+                        <section class="ti-operacion__panel">
+                            <h3>Entregas por sede</h3>
+                            <div id="ti-mensual-operacion-sedes"></div>
+                        </section>
+                    </div>
                 </div>
             </div>
         </section>
         <h2>Cierre de inventario</h2>
+        <div class="ti-mensual__controles">
+            <label>Toma de cierre <select id="ti-mensual-toma" disabled></select></label>
+            <button type="button" class="ap-btn ap-btn--primary" id="ti-mensual-exportar" disabled>Descargar Excel</button>
+            <a href="./informeInventario.html">Informe por fechas</a>
+        </div>
         <p id="ti-mensual-estado" role="status"></p>
         <div id="ti-mensual-resultados" hidden>
             <nav class="ti-mensual__vistas" aria-label="Vistas del resumen">
@@ -218,6 +224,6 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"
         integrity="sha384-OUW9euuUyxyHcAhTqbhI+Iyb8LMssXt/cpz0yXhs9UWG2/R/uaWdakx/4cfww7Vb"
         crossorigin="anonymous"></script>
-<script type="module" src="./tomaInventario.js"></script>
+<script type="module" src="./tomaInventario.js?v=panel-operacion-2"></script>
 </body>
 </html>

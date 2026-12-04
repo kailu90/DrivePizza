@@ -75,18 +75,83 @@
     margin: 1rem 0 1.6rem;
 }
 
-.ti-operacion {
-    padding: 1.2rem;
-    border-radius: 1rem;
-    background: #f5f1e8;
+.ti-operacion-marco {
+    --color-primario: var(--dp-green);
+    --ti-borde: #dedfd5;
+    padding: clamp(1.2rem, 2vw, 2.4rem);
+    margin-bottom: 2rem;
+    border: 1px solid #e9e0cf;
+    border-radius: 1.4rem;
+    background: var(--dp-sand);
+    color: var(--dp-dark);
+}
+
+.ti-operacion__encabezado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.4rem;
+}
+
+.ti-operacion__encabezado h2 {
+    margin: 0;
+    font-size: clamp(2rem, 2.8vw, 2.8rem);
+}
+
+.ti-operacion__encabezado label {
+    flex-direction: row;
+    align-items: center;
+    gap: .8rem;
+    color: var(--color-primario);
+}
+
+#ti-mensual-operacion-estado:empty {
+    display: none;
 }
 
 .ti-operacion .ti-mensual__indicadores {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ti-operacion .ti-mensual__indicadores > div,
+.ti-operacion__panel {
+    border: 1px solid var(--ti-borde);
+    border-radius: 1.1rem;
+    background: #fff;
+    box-shadow: 0 2px 3px #2533200d;
+}
+
+.ti-operacion .ti-mensual__indicadores dt {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    color: #485647;
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.ti-operacion__icono {
+    display: grid;
+    place-items: center;
+    flex: 0 0 2.8rem;
+    height: 2.8rem;
+    border-radius: .7rem;
+    background: #e6f3dd;
+    color: var(--color-primario);
+    font-size: 1.6rem;
+}
+
+.ti-operacion .ti-mensual__indicadores > div:last-child .ti-operacion__icono {
+    color: #8e4c1e;
+    background: #fff0d9;
 }
 
 .ti-operacion .ti-mensual__indicadores dd {
-    color: #214c2a;
+    color: var(--color-primario);
+    font-size: clamp(1.6rem, 2vw, 2.2rem);
+    overflow-wrap: anywhere;
 }
 
 .ti-operacion__paneles {
@@ -94,38 +159,44 @@
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     align-items: start;
     gap: 1rem;
-    margin-top: 1rem;
+    margin-top: 1.4rem;
+}
+
+.ti-operacion__lateral {
+    display: grid;
+    min-width: 0;
+    gap: 1rem;
 }
 
 .ti-operacion__panel {
     min-width: 0;
-    padding: 1.2rem;
-    border: 1px solid #e0e0e0;
-    border-radius: 8px;
-    background: #fff;
+    padding: 1.4rem;
 }
 
 .ti-operacion__panel h3 {
     margin: 0;
-    color: #214c2a;
-    font-size: 1.5rem;
+    color: var(--color-primario);
+    font-size: 1.65rem;
 }
 
-.ti-operacion__panel .ti-mensual__tabla {
-    margin-bottom: 0;
-}
-
-.ti-operacion__panel thead th {
-    background: #214c2a;
-    color: #fff;
-}
-
-.ti-operacion__sedes {
-    grid-column: 1 / -1;
+.ti-operacion__panel meter {
+    width: 100%;
+    height: 1.6rem;
+    margin-top: .8rem;
+    accent-color: var(--color-primario);
 }
 
 @media (max-width: 820px) {
     .ti-operacion__paneles {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .ti-operacion .ti-mensual__indicadores {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 400px) {
+    .ti-operacion .ti-mensual__indicadores {
         grid-template-columns: minmax(0, 1fr);
     }
 }
