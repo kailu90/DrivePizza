@@ -10,6 +10,71 @@
     color: #222;
 }
 
+.ti-mensual {
+    font-size: 1.4rem;
+    width: min(100%, 1440px);
+}
+
+.ti-mensual__controles,
+.ti-mensual__vistas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-bottom: 1.4rem;
+}
+
+.ti-mensual label {
+    display: inline-flex;
+    flex-direction: column;
+    gap: .4rem;
+    margin-right: .5rem;
+    font-weight: 600;
+}
+
+.ti-mensual input,
+.ti-mensual select {
+    padding: .65rem .9rem;
+    max-width: 100%;
+    color: #222;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font: inherit;
+}
+
+.ti-mensual__vistas [aria-pressed="true"] {
+    background: var(--color-primario, #8b0000);
+    color: #fff;
+}
+
+.ti-mensual__indicadores {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 1rem;
+    margin: 0;
+}
+
+.ti-mensual__indicadores > div {
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 1.3rem;
+    background: #fff;
+}
+
+.ti-mensual__indicadores dt { color: #555; }
+.ti-mensual__indicadores dd {
+    margin: .55rem 0 0;
+    font-size: 1.9rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.ti-mensual__tabla {
+    overflow-x: auto;
+    margin: 1rem 0 1.6rem;
+}
+
 /* ── Card de inicio ── */
 .ti-iniciar-card {
     max-width: 540px;

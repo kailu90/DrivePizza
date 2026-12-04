@@ -26,8 +26,43 @@
     <button class="toggle-btn" id="toggle-btn"><</button>
 
     <div class="inf-toolbar">
-        <h2 class="ti-page-title">Toma de Inventario</h2>
+        <h2 class="ti-page-title" id="ti-page-title">Toma de Inventario</h2>
     </div>
+
+    <section id="ti-resumen-mensual" class="ti-mensual" hidden>
+        <div class="ti-mensual__controles">
+            <label>Mes de cierre <input type="month" id="ti-mensual-mes" required></label>
+            <label>Toma de cierre <select id="ti-mensual-toma" disabled></select></label>
+            <button type="button" class="ap-btn ap-btn--primary" id="ti-mensual-exportar" disabled>Descargar Excel</button>
+            <a href="./informeInventario.html">Informe por fechas</a>
+        </div>
+        <p id="ti-mensual-estado" role="status"></p>
+        <div id="ti-mensual-resultados" hidden>
+            <nav class="ti-mensual__vistas" aria-label="Vistas del resumen">
+                <button type="button" class="ap-btn ap-btn--ghost" data-ti-vista="general" aria-pressed="true">General</button>
+                <button type="button" class="ap-btn ap-btn--ghost" data-ti-vista="productos" aria-pressed="false">Productos</button>
+                <button type="button" class="ap-btn ap-btn--ghost" data-ti-vista="embalajes" aria-pressed="false">Cajas y embalajes</button>
+                <button type="button" class="ap-btn ap-btn--ghost" data-ti-vista="diferencias" aria-pressed="false">Diferencias y ajustes</button>
+            </nav>
+            <section data-ti-panel="general" id="ti-mensual-general"></section>
+            <section data-ti-panel="productos" hidden>
+                <label>Categoría <select id="ti-mensual-categoria"></select></label>
+                <label>Orden <select id="ti-mensual-orden">
+                    <option value="nombre">Producto A–Z</option>
+                    <option value="valor">Mayor valor</option>
+                    <option value="diferencia">Mayor diferencia en COP</option>
+                </select></label>
+                <div id="ti-mensual-productos"></div>
+            </section>
+            <section data-ti-panel="embalajes" hidden>
+                <h3>Embalajes contados</h3>
+                <div id="ti-mensual-embalajes"></div>
+                <h3>Salidas por sede</h3>
+                <div id="ti-mensual-salidas"></div>
+            </section>
+            <section data-ti-panel="diferencias" hidden id="ti-mensual-diferencias"></section>
+        </div>
+    </section>
 
     <!-- ── Vista: sin toma activa ── -->
     <div id="ti-vista-sin-toma">
@@ -158,7 +193,9 @@
     </div>
 </dialog>
 
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"
+        integrity="sha384-OUW9euuUyxyHcAhTqbhI+Iyb8LMssXt/cpz0yXhs9UWG2/R/uaWdakx/4cfww7Vb"
+        crossorigin="anonymous"></script>
 <script type="module" src="./tomaInventario.js"></script>
 </body>
 </html>

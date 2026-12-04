@@ -14,6 +14,7 @@ let usuarioActual = '';
 let tomaActual    = null;   // registro completo de inventarios donde estado='en_progreso'
 let categoriasMap = {};     // String(idCategory) → nombre categoria
 let _pendienteSave = false;
+const vistaMensual = new URLSearchParams(location.search).get('v') === 'resumen';
 
 // ── DOM refs ──────────────────────────────────────────────────────────────────
 const vistaSinToma  = document.getElementById('ti-vista-sin-toma');
@@ -31,17 +32,28 @@ verificarAccesoPlanta(async ({ username, sede, rol }) => {
     CargarHeader(capitalizarSede(sede));
     CargarFooter();
 
+    if (vistaMensual) {
+        document.title = 'Resumen mensual de inventario - DrivePizza';
+        document.getElementById('ti-page-title').textContent = 'Resumen mensual de inventario';
+    }
+
     if (!ROLES_TOMA.includes(rol)) {
         vistaSinToma.innerHTML = `
             <div class="ti-iniciar-card">
                 <p style="font-size:1.4rem;color:#721c24">
                     No tienes permiso para acceder a esta seccion.
                 </p>
+                ${vistaMensual ? '<a href="./informeInventario.html">Consultar informe por fechas</a>' : ''}
             </div>`;
         return;
     }
 
-    await init();
+    if (vistaMensual) {
+        vistaSinToma.style.display = 'none';
+        await iniciarResumenMensual();
+    } else {
+        await init();
+    }
 });
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -65,6 +77,7 @@ function redondear(n) {
 const formatCOP = new Intl.NumberFormat('es-CO', {
     style: 'currency', currency: 'COP', minimumFractionDigits: 0,
 });
+const FORMATO_EXCEL_PESOS = '"$"#,##0';
 
 // ── Init ──────────────────────────────────────────────────────────────────────
 async function init() {
@@ -272,6 +285,230 @@ function sugerirMesCierre(fechaToma, hoy = new Date()) {
     return new Date(Date.UTC(anio, mes - 2, 1)).toISOString().slice(0, 7);
 }
 
+function iniciarResumenMensual() {
+    const obtener = id => document.getElementById(`ti-mensual-${id}`);
+    const vista = document.getElementById('ti-resumen-mensual');
+    const mes = obtener('mes');
+    const selector = obtener('toma');
+    const estado = obtener('estado');
+    const resultados = obtener('resultados');
+    const exportar = obtener('exportar');
+    const categoria = obtener('categoria');
+    const orden = obtener('orden');
+    let solicitud = 0;
+    let toma;
+    const clave = () => `planta:cierre-inventario:${usuarioActual}:${mes.value}`;
+    const sumar = valores => valores.reduce((total, valor) => total + valor, 0);
+    const precio = p => Number(p.precio) || 0;
+    const valor = p => Number(p.stockFisico) * precio(p);
+    const diferencia = p => p.diferencia ?? redondear(p.stockFisico - p.stockSistema);
+    const porNombre = (a, b) => (a.productoNombre || '').localeCompare(b.productoNombre || '', 'es');
+    const columnas = ['Producto', 'Categoría', 'Stock contado', 'Unidad', 'Precio unitario (COP)', 'Valor (COP)'];
+
+    function mostrarProductos(destino, productos) {
+        mostrarTablaMensual(destino, columnas, productos.map(p => [
+            p.productoNombre, p.categoria, p.stockFisico, p.unidad,
+            precio(p) > 0 ? formatCOP.format(precio(p)) : 'Sin precio',
+            precio(p) > 0 ? formatCOP.format(valor(p)) : '—',
+        ]));
+    }
+
+    function cargarProductos() {
+        if (!toma) return;
+        const productos = toma.productos.filter(p =>
+            p.stockFisico != null && (!categoria.value || p.categoria === categoria.value));
+        const comparar = {
+            nombre: porNombre,
+            valor: (a, b) => valor(b) - valor(a) || porNombre(a, b),
+            diferencia: (a, b) => Math.abs(diferencia(b) * precio(b)) - Math.abs(diferencia(a) * precio(a)) || porNombre(a, b),
+        };
+        mostrarProductos(obtener('productos'), productos.sort(comparar[orden.value]));
+    }
+
+    async function cargarToma() {
+        const actual = ++solicitud;
+        const id = selector.value;
+        toma = null;
+        resultados.hidden = true;
+        exportar.disabled = true;
+        estado.textContent = id ? 'Cargando el cierre…' : 'Sin toma de cierre seleccionada.';
+        if (!id) return;
+        try {
+            const { data, error } = await supabase.from('inventarios')
+                .select('id, fecha_inicio, fecha_cierre, productos, resumen')
+                .eq('estado', 'cerrado').eq('id', id).single();
+            if (actual !== solicitud) return;
+            if (error) throw error;
+            toma = data;
+            const contados = toma.productos.filter(p => p.stockFisico != null).sort(porNombre);
+            const embalajes = contados.filter(p => esCategoriaEmbalaje(p.categoria));
+            const diferencias = contados.filter(p => diferencia(p) !== 0);
+            const indicadores = document.createElement('dl');
+            indicadores.className = 'ti-mensual__indicadores';
+            for (const [titulo, dato] of [
+                ['Valor al cierre', formatCOP.format(sumar(contados.map(valor)))],
+                ['Valor de embalajes incluido en el cierre', formatCOP.format(sumar(embalajes.map(valor)))],
+                ['Unidades de embalaje contadas', sumar(embalajes.map(p => Number(p.stockFisico)))],
+                ['Referencias contadas', contados.length],
+                ['Referencias sin contar', toma.productos.length - contados.length],
+                ['Referencias contadas sin precio', contados.filter(p => precio(p) <= 0).length],
+                ['Toma de cierre', `#${toma.id} · ${formatFecha(toma.fecha_cierre)}`],
+            ]) {
+                const tarjeta = document.createElement('div');
+                const etiqueta = document.createElement('dt');
+                const valorIndicador = document.createElement('dd');
+                etiqueta.textContent = titulo;
+                valorIndicador.textContent = dato;
+                tarjeta.append(etiqueta, valorIndicador);
+                indicadores.append(tarjeta);
+            }
+            obtener('general').replaceChildren(indicadores);
+            const categorias = [...new Set(contados.map(p => p.categoria).filter(Boolean))]
+                .sort((a, b) => a.localeCompare(b, 'es'));
+            categoria.replaceChildren(new Option('Todas las categorías', ''),
+                ...categorias.map(nombre => new Option(nombre, nombre)));
+            cargarProductos();
+            mostrarProductos(obtener('embalajes'), embalajes);
+            const ajustes = document.createElement('p');
+            ajustes.textContent = toma.resumen?.ajustesAplicados
+                ? 'Ajustes de stock aplicados.' : 'Cierre sin ajustes de stock aplicados.';
+            const tablaDiferencias = document.createElement('div');
+            mostrarTablaMensual(tablaDiferencias,
+                ['Producto', 'Stock sistema', 'Stock contado', 'Diferencia', 'Impacto (COP)'],
+                diferencias.map(p => [
+                    p.productoNombre, p.stockSistema, p.stockFisico, diferencia(p),
+                    precio(p) > 0 ? formatCOP.format(diferencia(p) * precio(p)) : 'Sin precio',
+                ]));
+            obtener('diferencias').replaceChildren(ajustes, tablaDiferencias);
+            estado.textContent = `Toma #${toma.id} seleccionada. Esta elección se guarda en este navegador.`;
+            resultados.hidden = false;
+            exportar.disabled = false;
+            const salidas = obtener('salidas');
+            salidas.textContent = 'Cargando salidas del mes…';
+            try {
+                const [{ data: categoriasCatalogo, error: errorCatalogo }, productos] = await Promise.all([
+                    supabase.from('categorias').select('id_category, name'), getProductos(),
+                ]);
+                if (actual !== solicitud) return;
+                if (errorCatalogo) throw errorCatalogo;
+                const referencias = listarEmbalajes(productos, new Map(categoriasCatalogo
+                    .map(c => [String(c.id_category), c.name])));
+                const { porSede, totales } = await cargarSalidasEmbalajes(referencias, mes.value);
+                if (actual !== solicitud) return;
+                if (!porSede.length) {
+                    salidas.textContent = 'Sin salidas de embalajes registradas en el período.';
+                    return;
+                }
+                mostrarTablaMensual(salidas, ['Sede', ...referencias.map(p => p.name), 'Total general'],
+                    [...porSede.map(([sede, cantidades]) => [capitalizarSede(sede), ...cantidades, sumar(cantidades)]),
+                        ['Total general', ...totales, sumar(totales)]]);
+            } catch (errorSalidas) {
+                if (actual === solicitud) salidas.textContent = 'No se pudieron consultar las salidas de embalajes.';
+                console.error('Error cargando salidas del resumen mensual:', errorSalidas);
+            }
+        } catch (error) {
+            estado.textContent = 'No se pudo cargar la toma seleccionada.';
+            console.error('Error cargando la toma de cierre:', error);
+        }
+    }
+
+    async function cargarOpciones() {
+        const actual = ++solicitud;
+        toma = null;
+        resultados.hidden = true;
+        exportar.disabled = true;
+        selector.disabled = true;
+        selector.replaceChildren(new Option('Selecciona una toma', ''));
+        estado.textContent = 'Selecciona el mes de cierre.';
+        if (!mes.value || !mes.validity.valid) return;
+        estado.textContent = 'Buscando tomas cerradas…';
+        const [anio, numeroMes] = mes.value.split('-').map(Number);
+        const limite = new Date(Date.UTC(anio, numeroMes + 1, 1)).toISOString().slice(0, 10);
+        try {
+            const { data, error } = await supabase.from('inventarios')
+                .select('id, fecha_cierre').eq('estado', 'cerrado')
+                .gte('fecha_cierre', colFechaToUTC(`${mes.value}-01`))
+                .lt('fecha_cierre', colFechaToUTC(limite))
+                .order('fecha_cierre', { ascending: false });
+            if (actual !== solicitud) return;
+            if (error) throw error;
+            selector.append(...data.map(t => new Option(`#${t.id} · ${formatFecha(t.fecha_cierre)}`, t.id)));
+            const guardada = localStorage.getItem(clave());
+            if (data.some(t => String(t.id) === guardada)) selector.value = guardada;
+            selector.disabled = !data.length;
+            if (data.length) await cargarToma();
+            else estado.textContent = 'No hay tomas cerradas en el mes elegido ni en el siguiente.';
+        } catch (error) {
+            if (actual === solicitud) estado.textContent = 'No se pudieron consultar las tomas cerradas.';
+            console.error('Error buscando tomas para el resumen mensual:', error);
+        }
+    }
+
+    vista.querySelectorAll('[data-ti-vista]').forEach(boton => {
+        boton.addEventListener('click', () => {
+            vista.querySelectorAll('[data-ti-vista]').forEach(item =>
+                item.setAttribute('aria-pressed', String(item === boton)));
+            vista.querySelectorAll('[data-ti-panel]').forEach(panel =>
+                panel.hidden = panel.dataset.tiPanel !== boton.dataset.tiVista);
+        });
+    });
+    mes.addEventListener('change', cargarOpciones);
+    selector.addEventListener('change', () => {
+        localStorage.setItem(clave(), selector.value);
+        cargarToma();
+    });
+    categoria.addEventListener('change', cargarProductos);
+    orden.addEventListener('change', cargarProductos);
+    exportar.addEventListener('click', async () => {
+        if (!toma) return;
+        mes.disabled = true;
+        selector.disabled = true;
+        try {
+            await exportarToma(toma, exportar, mes.value);
+        } finally {
+            mes.disabled = false;
+            selector.disabled = false;
+        }
+    });
+    vista.hidden = false;
+    mes.value = sugerirMesCierre();
+    return cargarOpciones();
+}
+
+function mostrarTablaMensual(destino, encabezados, filas) {
+    if (!filas.length) {
+        destino.textContent = 'Sin filas para mostrar.';
+        return;
+    }
+    const contenedor = document.createElement('div');
+    contenedor.className = 'ti-mensual__tabla';
+    const tabla = document.createElement('table');
+    tabla.className = 'ti-hist-table';
+    const cabecera = tabla.createTHead().insertRow();
+    encabezados.forEach(texto => {
+        const celda = document.createElement('th');
+        celda.scope = 'col';
+        celda.textContent = texto;
+        cabecera.append(celda);
+    });
+    const cuerpo = tabla.createTBody();
+    filas.forEach(valores => {
+        const fila = cuerpo.insertRow();
+        valores.forEach(valor => fila.insertCell().textContent = valor ?? '—');
+    });
+    contenedor.append(tabla);
+    destino.replaceChildren(contenedor);
+}
+
+function esCategoriaEmbalaje(nombre) {
+    return nombre?.toLowerCase().includes('embalaje');
+}
+
+function listarEmbalajes(productos, nombresCategorias) {
+    return productos.filter(p => esCategoriaEmbalaje(nombresCategorias.get(String(p.idCategory))))
+        .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
+}
+
 async function exportarToma(toma, boton, mes) {
     const XLSX = window.XLSX;
     if (!XLSX) {
@@ -295,22 +532,21 @@ async function exportarToma(toma, boton, mes) {
         const excluidos = productos
             .filter(p => p.excluirInventario && !idsEnToma.has(String(p.id)))
             .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
-        const embalajes = productos
-            .filter(p => nombresCategorias.get(String(p.idCategory))?.toLowerCase().includes('embalaje'))
-            .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
+        const embalajes = listarEmbalajes(productos, nombresCategorias);
         const filaContada = p => [
             p.productoNombre, p.categoria, p.stockFisico, p.unidad, p.precio,
         ];
-        const fuenteToma = `Toma #${toma.id} · ${formatFecha(toma.fecha_cierre || toma.fecha_inicio)}`;
+        const fuenteToma = `Fecha de cierre: ${formatFecha(toma.fecha_cierre || toma.fecha_inicio)}`;
         const hojaConteo = crearHojaToma(XLSX, contados.map(filaContada), 'Stock contado', fuenteToma);
 
         const hojaExcluidos = crearHojaToma(XLSX, excluidos.map(p => [
-            p.name, nombresCategorias.get(String(p.idCategory)) || '', null, p.measurementUnit, null,
-        ]), 'Stock contado', 'Exclusiones del catálogo vigente. La toma no guarda conteos ni precios para estas referencias.');
-        const embalajesContados = contados.filter(p => p.categoria?.toLowerCase().includes('embalaje'));
+            p.name, nombresCategorias.get(String(p.idCategory)) || '', null, p.measurementUnit, p.price,
+        ]), 'Cantidad', 'Precios del catálogo vigente. Ingresa una cantidad para valorizar cada referencia excluida.');
+        const embalajesContados = contados.filter(p => esCategoriaEmbalaje(p.categoria));
         const hojaEmbalajes = crearHojaToma(XLSX, embalajesContados.map(filaContada),
             'Stock contado', fuenteToma, true);
-        const hojaSalidas = await crearHojaSalidasEmbalajes(XLSX, embalajes, mes);
+        const preciosToma = new Map(toma.productos.map(p => [String(p.productoId), Number(p.precio)]));
+        const hojaSalidas = await crearHojaSalidasEmbalajes(XLSX, embalajes, mes, preciosToma);
 
         const libro = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(libro, hojaConteo, 'Productos contados');
@@ -326,7 +562,64 @@ async function exportarToma(toma, boton, mes) {
     }
 }
 
-async function crearHojaSalidasEmbalajes(XLSX, embalajes, mes) {
+async function crearHojaSalidasEmbalajes(XLSX, embalajes, mes, preciosToma) {
+    const { porSede, totales, primerDia, ultimoDia } = await cargarSalidasEmbalajes(embalajes, mes);
+    const sumar = valores => valores.reduce((total, valor) => total + valor, 0);
+    const codColumna = XLSX.utils.encode_col;
+    const columnaTotal = codColumna(embalajes.length + 1);
+    const filas = [...porSede].map(([sede, cantidades], indice) => {
+        const fila = indice + 3;
+        const ultimaReferencia = codColumna(embalajes.length);
+        return [capitalizarSede(sede), ...cantidades, {
+            t: 'n', v: sumar(cantidades), f: `SUM(B${fila}:${ultimaReferencia}${fila})`,
+        }];
+    });
+    const filaTotal = filas.length + 3;
+    const pie = [...totales, sumar(totales)].map((total, indice) => {
+        if (!filas.length) return total;
+        const columna = codColumna(indice + 1);
+        return { t: 'n', v: total, f: `SUM(${columna}3:${columna}${filaTotal - 1})` };
+    });
+    const encabezadoCostos = filaTotal + 3;
+    const costos = embalajes.map((p, indice) => {
+        const precio = preciosToma.get(String(p.id)) || Number(p.price) || 0;
+        const colReferencia = codColumna(indice + 1);
+        const fila = encabezadoCostos + indice + 1;
+        return [
+            p.name,
+            { t: 'n', v: totales[indice], f: `${colReferencia}${filaTotal}` },
+            precio ? { t: 'n', v: precio, z: FORMATO_EXCEL_PESOS } : null,
+            precio ? (preciosToma.get(String(p.id)) ? 'Toma de inventario' : 'Catálogo vigente') : 'Sin precio',
+            { t: 'n', v: totales[indice] * precio, f: `B${fila}*C${fila}`, z: FORMATO_EXCEL_PESOS },
+        ];
+    });
+    const filaTotalCostos = encabezadoCostos + costos.length + 1;
+    const totalCostos = { t: 'n', v: sumar(costos.map(fila => fila[4].v)), z: FORMATO_EXCEL_PESOS };
+    if (costos.length) totalCostos.f = `SUM(E${encabezadoCostos + 1}:E${filaTotalCostos - 1})`;
+
+    const hoja = XLSX.utils.aoa_to_sheet([
+        [`Salidas registradas del ${primerDia} al ${ultimoDia} · hora de Colombia · unidades`],
+        ['Sede', ...embalajes.map(p => p.name), 'Total general'],
+        ...filas,
+        ['Total general', ...pie],
+        [],
+        ['Valor estimado de las salidas a precios de referencia'],
+        ['Embalaje', 'Unidades', 'Precio unitario', 'Origen del precio', 'Valor de las salidas'],
+        ...costos,
+        ['Total valor de las salidas', null, null, null, totalCostos],
+    ]);
+    const anchos = [34, ...embalajes.map(p => Math.max(17, p.name.length + 2)), 19];
+    [34, 14, 18, 24, 23].forEach((ancho, indice) => {
+        anchos[indice] = Math.max(anchos[indice] || 0, ancho);
+    });
+    hoja['!cols'] = anchos.map(wch => ({ wch }));
+    if (filas.length) hoja['!autofilter'] = { ref: `A2:${columnaTotal}${filaTotal - 1}` };
+    estilizarTablaExcel(XLSX, hoja, 2, filaTotal, embalajes.length + 2, [2, filaTotal]);
+    estilizarTablaExcel(XLSX, hoja, encabezadoCostos, filaTotalCostos, 5, [encabezadoCostos, filaTotalCostos]);
+    return hoja;
+}
+
+async function cargarSalidasEmbalajes(embalajes, mes) {
     const referencias = new Map(embalajes.map((p, indice) => [String(p.id), indice]));
     const normalizarNombre = nombre => (nombre || '').trim().toLowerCase();
     const porNombre = new Map(embalajes.map((p, indice) => [normalizarNombre(p.name), indice]));
@@ -386,35 +679,13 @@ async function crearHojaSalidasEmbalajes(XLSX, embalajes, mes) {
         totales[salida.columna] += salida.cantidad;
     }
 
-    const sumar = valores => valores.reduce((total, valor) => total + valor, 0);
-    const codColumna = XLSX.utils.encode_col;
-    const columnaTotal = codColumna(embalajes.length + 1);
-    const filas = [...porSede].sort(([a], [b]) => a.localeCompare(b, 'es')).map(([sede, cantidades], indice) => {
-        const fila = indice + 3;
-        const ultimaReferencia = codColumna(embalajes.length);
-        return [capitalizarSede(sede), ...cantidades, {
-            t: 'n', v: sumar(cantidades), f: `SUM(B${fila}:${ultimaReferencia}${fila})`,
-        }];
-    });
-    const filaTotal = filas.length + 3;
-    const pie = [...totales, sumar(totales)].map((total, indice) => {
-        if (!filas.length) return total;
-        const columna = codColumna(indice + 1);
-        return { t: 'n', v: total, f: `SUM(${columna}3:${columna}${filaTotal - 1})` };
-    });
-    const hoja = XLSX.utils.aoa_to_sheet([
-        [`Salidas registradas del ${primerDia} al ${ultimoDia} · hora de Colombia · unidades`],
-        ['Sede', ...embalajes.map(p => p.name), 'Total general'],
-        ...filas,
-        ['Total general', ...pie],
-    ]);
-    hoja['!cols'] = [{ wch: 32 }, ...embalajes.map(p => ({ wch: Math.max(14, p.name.length + 2) })), { wch: 17 }];
-    if (filas.length) hoja['!autofilter'] = { ref: `A2:${columnaTotal}${filaTotal - 1}` };
-    return hoja;
+    return {
+        porSede: [...porSede].sort(([a], [b]) => a.localeCompare(b, 'es')),
+        totales, primerDia, ultimoDia,
+    };
 }
 
 function crearHojaToma(XLSX, productos, encabezadoStock, fuente, mostrarTotalUnidades = false) {
-    const formatoCOP = '"$"#,##0.00';
     const filaEncabezados = 4;
     const primeraFila = filaEncabezados + 1;
     const ultimaFila = Math.max(primeraFila, filaEncabezados + productos.length);
@@ -429,17 +700,17 @@ function crearHojaToma(XLSX, productos, encabezadoStock, fuente, mostrarTotalUni
         totalUnidades += cantidad;
         return [
             nombre, categoria, cantidad, unidad,
-            precioUnitario === 0 ? null : { t: 'n', v: precioUnitario, z: formatoCOP },
+            precioUnitario === 0 ? null : { t: 'n', v: precioUnitario, z: FORMATO_EXCEL_PESOS },
             cantidad === null
-                ? { t: 's', v: '', f: `IF(ISNUMBER(C${fila}),C${fila}*E${fila},"")`, z: formatoCOP }
-                : { t: 'n', v: valor, f: `C${fila}*E${fila}`, z: formatoCOP },
+                ? { t: 's', v: '', f: `IF(ISNUMBER(C${fila}),C${fila}*E${fila},"")`, z: FORMATO_EXCEL_PESOS }
+                : { t: 'n', v: valor, f: `C${fila}*E${fila}`, z: FORMATO_EXCEL_PESOS },
         ];
     });
 
     const hoja = XLSX.utils.aoa_to_sheet([
         [
             'Total de productos', { t: 'n', v: productos.length, f: `COUNTA(A${primeraFila}:A${ultimaFila})` },
-            null, 'Total de inventario (COP)', { t: 'n', v: total, f: `SUM(F${primeraFila}:F${ultimaFila})`, z: formatoCOP },
+            null, 'Total de inventario', { t: 'n', v: total, f: `SUM(F${primeraFila}:F${ultimaFila})`, z: FORMATO_EXCEL_PESOS },
         ],
         mostrarTotalUnidades
             ? ['Total de unidades en stock', { t: 'n', v: totalUnidades, f: `SUM(C${primeraFila}:C${ultimaFila})` }]
@@ -450,7 +721,35 @@ function crearHojaToma(XLSX, productos, encabezadoStock, fuente, mostrarTotalUni
     ]);
     hoja['!cols'] = [45, 24, 16, 26, 23, 26].map(wch => ({ wch }));
     hoja['!autofilter'] = { ref: `A${filaEncabezados}:F${ultimaFila}` };
+    estilizarTablaExcel(XLSX, hoja, filaEncabezados, filaEncabezados + filas.length, 6, [filaEncabezados]);
+    for (const fila of [1, 2]) {
+        for (const columna of ['A', 'B', 'D', 'E']) {
+            const celda = hoja[`${columna}${fila}`];
+            if (celda) aplicarEstiloExcel(celda, true);
+        }
+    }
     return hoja;
+}
+
+function estilizarTablaExcel(XLSX, hoja, inicio, fin, columnas, filasResaltadas) {
+    for (let fila = inicio; fila <= fin; fila++) {
+        const resaltada = filasResaltadas.includes(fila);
+        for (let columna = 0; columna < columnas; columna++) {
+            const direccion = XLSX.utils.encode_cell({ r: fila - 1, c: columna });
+            const celda = hoja[direccion] ??= { t: 's', v: '' };
+            aplicarEstiloExcel(celda, resaltada);
+        }
+    }
+}
+
+function aplicarEstiloExcel(celda, resaltada) {
+    const linea = { style: 'thin', color: { rgb: 'C0C0C0' } };
+    celda.s = { border: { top: linea, right: linea, bottom: linea, left: linea } };
+    if (resaltada) {
+        celda.s.font = { bold: true };
+        celda.s.fill = { patternType: 'solid', fgColor: { rgb: 'E7E7E7' } };
+    }
+    if (celda.t === 'n' || celda.z) celda.s.numFmt = celda.z || '#,##0';
 }
 
 document.getElementById('btn-cerrar-detalle').addEventListener('click', () => {
