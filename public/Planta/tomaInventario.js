@@ -681,7 +681,8 @@ function renderTablaResumen(productos, mostrarTodos) {
     // mostrarTodos=true: todos los contados (historial)
     // mostrarTodos=false: solo los que tienen diferencia (resumen antes de cerrar)
     const items = mostrarTodos
-        ? productos.filter(p => p.stockFisico !== null)
+        ? productos.filter(p => p.stockFisico !== null).sort((a, b) =>
+            (a.productoNombre || '').localeCompare(b.productoNombre || '', 'es'))
         : productos.filter(p => p.stockFisico !== null && p.diferencia !== 0);
 
     if (!items.length) {
