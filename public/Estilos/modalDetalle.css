@@ -251,12 +251,12 @@
 .step-done .step-label { color: #27ae60; }
 
 .step-active .step-circle {
-    background: #fdf0e0;
-    border: 2px solid #e67e22;
-    color: #e67e22;
-    box-shadow: 0 0 0 5px rgba(230,126,34,0.14);
+    background: var(--paso-activo-fondo, #fdf0e0);
+    border: 2px solid currentColor;
+    color: var(--paso-activo-color, #e67e22);
+    box-shadow: 0 0 0 5px var(--paso-activo-sombra, rgba(230,126,34,0.14));
 }
-.step-active .step-label { color: #e67e22; font-weight: 800; }
+.step-active .step-label { color: var(--paso-activo-color, #e67e22); font-weight: 800; }
 
 .step-next {
     cursor: pointer;
@@ -292,7 +292,7 @@
     line-height: 1;
 }
 .step-done .step-time   { color: #27ae60; }
-.step-active .step-time { color: #e67e22; }
+.step-active .step-time { color: var(--paso-activo-color, #e67e22); }
 
 /* ── BOTONES DE ACCIÓN ───────────────────────────────── */
 .mpedido-cancel-area {
@@ -413,6 +413,6 @@
         min-width: 4px;
     }
     .step-active .step-circle {
-        box-shadow: 0 0 0 3px rgba(230,126,34,0.18);
+        box-shadow: 0 0 0 3px var(--paso-activo-sombra-movil, rgba(230,126,34,0.18));
     }
 }

@@ -928,3 +928,10 @@ html, body {
     cursor: default;
 }
 
+.step-cancelado {
+    --paso-activo-fondo: #fff5f5;
+    --paso-activo-color: #b42318;
+    --paso-activo-sombra: rgba(180, 35, 24, 0.14);
+    --paso-activo-sombra-movil: rgba(180, 35, 24, 0.18);
+}
+

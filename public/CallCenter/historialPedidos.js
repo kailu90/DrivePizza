@@ -409,6 +409,13 @@ const ICON_CHECK = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="2
     fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
     <polyline points="20 6 9 17 4 12"/></svg>`;
 
+const PASO_CANCELADO = {
+    key: "cancelado", label: "Cancelado", tsField: "tsCancelado",
+    icon: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18"/></svg>`
+};
+
 const STEPS = [
     {
         key: "recibido", label: "Recibido", tsField: "tsRecibido",
@@ -452,38 +459,26 @@ function estadoAIdx(estado) {
 }
 
 function renderStepper(p, esActivo) {
-    if (p.estado === "cancelado") {
-        const hora = formatHora(p.tsCancelado);
-        const motivo = document.createElement("small");
-        motivo.textContent = p.motivoCancelacion || "";
-        const autor = document.createElement("small");
-        const usuario = p.canceladoPorNombre || p.canceladoPor;
-        if (usuario) autor.textContent = `Cancelado por: ${usuario}`;
-        return `<div class="modal-cancelado">
-            <span>✕ ${p.tipo === "reserva" ? "Reserva cancelada" : "Pedido cancelado"}</span>
-            ${hora ? `<time class="step-time" datetime="${p.tsCancelado}">${hora}</time>` : ""}
-            ${usuario ? autor.outerHTML : ""}
-            ${p.motivoCancelacion ? motivo.outerHTML : ""}
-        </div>`;
-    }
-
-    const stepsActivos = (p.tipo === 'reserva' || p.tipo === 'taller_pizzeritos' || p.tipo === 'reserva_pizzeritos') ? STEPS.slice(0, 1) : STEPS;
-    const currentIdx = estadoAIdx(p.estado);
+    const pasos = (p.tipo === 'reserva' || p.tipo === 'taller_pizzeritos' || p.tipo === 'reserva_pizzeritos') ? STEPS.slice(0, 1) : STEPS;
+    const cancelado = p.estado === "cancelado";
+    const stepsActivos = cancelado ? [...pasos.filter(paso => p[paso.tsField]), PASO_CANCELADO] : pasos;
+    const currentIdx = cancelado ? stepsActivos.length - 1 : estadoAIdx(p.estado);
     let html = '<div class="stepper">';
 
     stepsActivos.forEach((step, i) => {
         let cls = "step-locked", icon = step.icon, onclick = "";
         if (i < currentIdx)        { cls = "step-done"; icon = ICON_CHECK; }
-        else if (i === currentIdx)   cls = "step-active";
+        else if (i === currentIdx)   cls = cancelado ? "step-active step-cancelado" : "step-active";
         else if (i === currentIdx + 1 && esActivo) {
             cls = "step-next";
             onclick = `onclick="cambiarEstado('${p.id}', '${step.key}')"`;
         }
         const hora = i <= currentIdx ? formatHora(p[step.tsField]) : "";
+        const textoHora = hora || (step.key === "cancelado" ? "Hora sin registro" : "");
         html += `<div class="step ${cls}" ${onclick}>
             <div class="step-circle">${icon}</div>
             <span class="step-label">${step.label}</span>
-            ${hora ? `<span class="step-time">${hora}</span>` : ""}
+            ${textoHora ? `<span class="step-time">${textoHora}</span>` : ""}
         </div>`;
         if (i < stepsActivos.length - 1)
             html += `<div class="step-connector ${i < currentIdx ? "active" : ""}"></div>`;
@@ -683,9 +678,24 @@ function abrirDetalle(p) {
         document.getElementById("modal-total-final").textContent       = `$${formatPrecio(p.total + valDom)}`;
     }
 
-    document.getElementById("modal-obs").innerHTML =
+    const observaciones = document.getElementById("modal-obs");
+    observaciones.innerHTML =
         (p.acompanamientos ? `<div class="mpedido-obs">🥗 <strong>Acompañamientos:</strong> ${p.acompanamientos}</div>` : "") +
         (p.obs ? `<div class="mpedido-obs">💬 ${p.obs}</div>` : "");
+
+    if (p.estado === "cancelado") {
+        const usuario = p.canceladoPorNombre || p.canceladoPor;
+        const datosCancelacion = [
+            usuario && `Cancelado por: ${usuario}`,
+            p.motivoCancelacion && `Observación de cancelación: ${p.motivoCancelacion}`
+        ];
+        for (const texto of datosCancelacion.filter(Boolean)) {
+            const fila = document.createElement("div");
+            fila.className = "mpedido-obs";
+            fila.textContent = texto;
+            observaciones.append(fila);
+        }
+    }
 
     document.getElementById("modal-stepper").innerHTML = renderStepper(p, esActivo);
 
@@ -700,7 +710,8 @@ function abrirDetalle(p) {
 
     let cancelArea = "";
     const puedeCancelarPedido = ['pizzeria', 'callcenter'].includes(rolUsuario) &&
-        p.estado === "en preparacion" && !esReserva && !esTaller && !esReservaPizzeritos;
+        p.estado === "en preparacion" && (!p.tipo || p.tipo === "pedido") &&
+        (rolUsuario === "callcenter" || p.sede === sedeUsuario);
     const puedeCancelarReserva = rolUsuario === "callcenter" &&
         esReserva && ['pendiente', 'recibido'].includes(p.estado);
     if (puedeCancelarPedido || puedeCancelarReserva)
@@ -814,7 +825,7 @@ document.getElementById("btn-confirmar-cancelar").addEventListener("click", asyn
             .update({ estado: 'cancelado', motivo_cancelacion: motivo })
             .eq('id', id)
             .in('estado', estadosCancelables)
-            .select('id')
+            .select('*')
             .maybeSingle();
         if (error) throw error;
         if (!data) {
@@ -824,7 +835,7 @@ document.getElementById("btn-confirmar-cancelar").addEventListener("click", asyn
             }
             return;
         }
-        if (pedidoPendienteCancelar === pedido) cerrarDetalle();
+        if (pedidoPendienteCancelar === pedido) abrirDetalle(normalizarPedido(data));
         await cargarPedidos(filtrosActuales, true);
     } catch (e) {
         if (pedidoPendienteCancelar === pedido) {

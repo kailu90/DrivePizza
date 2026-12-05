@@ -125,12 +125,13 @@ registerForm.addEventListener("submit", async (e) => {
         const { data, error } = await supabase.auth.signUp({ email, password: pass })
         if (error) throw error
 
-        await supabase.from('usuarios').insert({
+        const { error: insertError } = await supabase.from('usuarios').insert({
             id: data.user.id, username, email, sede, ciudad,
             rol: 'pending', active: false, status: 'pending',
         })
 
         await supabase.auth.signOut()
+        if (insertError) throw insertError
         messageConfirmation()
     } catch (error) {
         console.error("Error en el proceso:", error)

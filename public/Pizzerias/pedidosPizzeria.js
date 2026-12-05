@@ -11,6 +11,7 @@ initVersionBanner();
 const ESTADOS_ACTIVOS = new Set(['recibido', 'en preparacion', 'despachado']);
 
 let sedeActual = '';
+let rolActual = '';
 let pedidosActuales = {};       // id → objeto pedido
 let pedidoEnModal   = null;     // id del pedido abierto en el modal
 let pedidoPendienteCancelar = null;
@@ -157,6 +158,7 @@ mostrarSkeleton('callcenter');
     }
 
     const { username = '', sede = '' } = data;
+    rolActual = data.rol;
 
     const { data: sedeData } = await supabase.from('sedes').select('nombre_display').eq('name', sede).single();
     const sedeLabel = sedeData?.nombre_display || sede.toUpperCase();
@@ -414,7 +416,7 @@ function abrirDetalle(p) {
                 <rect x="6" y="14" width="12" height="8"/>
             </svg>
         </button>`;
-    const cancelHtml = p.estado === 'en preparacion'
+    const cancelHtml = rolActual === 'pizzeria' && p.estado === 'en preparacion'
         ? `<button class="btn-cancelar-pedido" onclick="abrirModalCancelar('${p.id}', '${p.nPedido}')">✕ Cancelar pedido</button>`
         : '';
     poblarModal(p, { stepperHtml: renderStepper(p), cancelHtml, printHtml });
