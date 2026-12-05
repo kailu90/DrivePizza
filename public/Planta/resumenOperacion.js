@@ -11,7 +11,7 @@ async function leerPaginas(consulta) {
     }
 }
 
-export async function cargarOperacionMensual(supabase, mes) {
+export async function cargarOperacionMensual(supabase, mes, catalogo = []) {
     const inicio = `${mes}-01`;
     const [anio, numeroMes] = mes.split('-').map(Number);
     const fin = new Date(Date.UTC(anio, numeroMes, 1)).toISOString().slice(0, 10);
@@ -33,70 +33,120 @@ export async function cargarOperacionMensual(supabase, mes) {
         const fecha = fechaISOColombia(pedido.delivery_date);
         return fecha >= inicio && fecha < fin;
     });
-    return resumirOperacion(entregas, ordenes);
+    return resumirOperacion(entregas, ordenes, catalogo);
 }
 
-export function resumirOperacion(pedidos, ordenes) {
-    const productos = new Map();
-    const sedes = new Map();
-    const despachos = new Map();
-    for (const pedido of pedidos) {
-        const sede = pedido.user_sede.trim().toLowerCase();
-        const resumen = sedes.get(sede) ?? { pedidos: 0, despachos: new Map() };
-        resumen.pedidos++;
-        sedes.set(sede, resumen);
+function cantidadRegistrada(valor) {
+    return typeof valor === 'number' || (typeof valor === 'string' && valor.trim()) ? Number(valor) : NaN;
+}
 
+export function resumirOperacion(pedidos, ordenes, catalogo = []) {
+    const despachos = new Map();
+    const valorPorProducto = new Map();
+    for (const pedido of pedidos) {
         for (const producto of pedido.products ?? []) {
             const nombre = producto.name?.trim() || 'Producto sin nombre';
             const cantidad = Number(producto.quantity);
             if (!Number.isFinite(cantidad) || cantidad <= 0) continue;
             const unidad = producto.measurementUnit?.trim().toLowerCase() || 'sin unidad registrada';
             despachos.set(unidad, (despachos.get(unidad) ?? 0) + cantidad);
-            resumen.despachos.set(unidad, (resumen.despachos.get(unidad) ?? 0) + cantidad);
             const clave = String(producto.idProduct || nombre.toLowerCase());
-            const referencia = productos.get(clave) ?? { nombre, entregado: null, producido: null };
-            referencia.entregado = (referencia.entregado ?? 0) + cantidad;
-            productos.set(clave, referencia);
+
+            const venta = valorPorProducto.get(clave) ?? { nombre, valor: null };
+            const valorLinea = cantidadRegistrada(producto.totalPrice);
+            if (Number.isFinite(valorLinea) && valorLinea >= 0) {
+                venta.valor = (venta.valor ?? 0) + valorLinea;
+            }
+            valorPorProducto.set(clave, venta);
         }
     }
 
+    const productosPorId = new Map(catalogo.map(p => [String(p.id), p]));
+    const productosPorIdAnterior = new Map(catalogo.filter(p => p.firestore_id)
+        .map(p => [String(p.firestore_id), p]));
+    const productosPorNombre = new Map();
+    for (const producto of catalogo) {
+        const nombre = producto.name?.trim().toLowerCase();
+        if (nombre) productosPorNombre.set(nombre, productosPorNombre.has(nombre) ? null : producto);
+    }
+    const produccionesPorProducto = new Map();
     let entradaKg = 0;
     let salidaKg = 0;
     let lotes = 0;
-    let lotesOmitidos = 0;
     for (const orden of ordenes) {
         const salida = orden.producto_salida;
         const salidas = Array.isArray(salida) ? salida : [salida];
+        const productosDeLaOrden = new Set();
         for (const producto of salidas) {
-            const cantidad = Number(producto?.cantidad);
-            if (!producto?.productoId || !Number.isFinite(cantidad) || cantidad <= 0) continue;
-            const clave = String(producto.productoId);
-            const referencia = productos.get(clave) ?? {
-                nombre: producto.productoNombre || clave, entregado: null, producido: null,
+            const id = producto?.productoId;
+            const nombre = typeof producto?.productoNombre === 'string' ? producto.productoNombre.trim() : '';
+            if (!id && !nombre) continue;
+
+            const productoInventario = id
+                ? productosPorId.get(String(id)) ?? productosPorIdAnterior.get(String(id))
+                : productosPorNombre.get(nombre.toLowerCase());
+            const idProducto = productoInventario?.id ?? id;
+            const clave = idProducto ? `id:${idProducto}` : `nombre:${nombre.toLowerCase()}`;
+            const precio = Number(productoInventario?.price);
+            const resumen = produccionesPorProducto.get(clave) ?? {
+                nombre: productoInventario?.name || nombre || `Producto #${id}`,
+                producciones: 0,
+                unidades: null,
+                precioInventario: Number.isFinite(precio) && precio > 0 ? precio : null,
             };
-            referencia.producido = (referencia.producido ?? 0) + cantidad;
-            productos.set(clave, referencia);
+            if (!productosDeLaOrden.has(clave)) {
+                resumen.producciones++;
+                productosDeLaOrden.add(clave);
+            }
+            const cantidad = cantidadRegistrada(producto.cantidad);
+            if (Number.isFinite(cantidad) && cantidad > 0) {
+                resumen.unidades = (resumen.unidades ?? 0) + cantidad;
+            }
+            produccionesPorProducto.set(clave, resumen);
         }
-        if (String(salida?.productoId) !== '46') continue;
-        const ingredientes = orden.materiales ?? [];
-        const entrada = ingredientes.reduce((total, ingrediente) =>
-            String(ingrediente.productoId) === '1571' ? total + Number(ingrediente.cantidad) : total, 0);
-        const gramos = Number(orden.notas?.match(/Gramos sobrantes:\s*([\d.]+)g/)?.[1] ?? 0);
-        const bolsas = Number(salida.cantidad);
+
+        const salidasPollo = salidas.filter(producto => String(producto?.productoId) === '46');
+        if (salidasPollo.length !== 1) continue;
+
+        const entradas = Array.isArray(orden.materiales)
+            ? orden.materiales.filter(ingrediente => String(ingrediente?.productoId) === '1571')
+            : [];
+        const cantidades = entradas.map(ingrediente => cantidadRegistrada(ingrediente.cantidad));
+        if (!cantidades.length || cantidades.some(cantidad => !Number.isFinite(cantidad) || cantidad <= 0)) continue;
+        const entrada = cantidades.reduce((total, cantidad) => total + cantidad, 0);
+
+        const bolsas = cantidadRegistrada(salidasPollo[0].cantidad);
+        const notas = typeof orden.notas === 'string' ? orden.notas : '';
+        const sobrantes = notas.match(/gramos sobrantes[^\r\n]*/gi) ?? [];
+        const registroGramos = sobrantes[0]?.match(/^gramos sobrantes\s*:\s*(\d+(?:[.,]\d+)?)\s*g\s*$/i);
+        if (sobrantes.length && (sobrantes.length !== 1 || !registroGramos)) continue;
+
+        const gramos = registroGramos ? Number(registroGramos[1].replace(',', '.')) : 0;
         const peso = bolsas * 2.5 + gramos / 1000;
-        if (!Number.isFinite(entrada) || entrada <= 0 || !Number.isFinite(peso) || bolsas <= 0 || peso > entrada) {
-            lotesOmitidos++;
-            continue;
-        }
+        if (!Number.isFinite(entrada) || !Number.isSafeInteger(bolsas) || bolsas <= 0 ||
+            gramos >= 2500 || peso - entrada > 1e-9) continue;
+
         entradaKg += entrada;
-        salidaKg += peso;
+        salidaKg += Math.min(peso, entrada);
         lotes++;
     }
     const mermaKg = entradaKg - salidaKg;
+    const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es');
+    const valores = [...valorPorProducto.values()];
+    const valorTotal = valores.reduce((total, producto) => total + (producto.valor ?? 0), 0);
+    const rankingValor = valores.sort((a, b) => (b.valor ?? -1) - (a.valor ?? -1) || porNombre(a, b));
+    const producciones = [...produccionesPorProducto.values()]
+        .map(p => ({
+            ...p,
+            valorInventario: p.precioInventario === null || p.unidades === null ? null : p.unidades * p.precioInventario,
+        }))
+        .sort((a, b) => b.producciones - a.producciones ||
+            (b.unidades ?? 0) - (a.unidades ?? 0) || porNombre(a, b));
+    const totalValorInventario = producciones.reduce((total, p) =>
+        p.valorInventario === null ? total : (total ?? 0) + p.valorInventario, null);
     return {
-        pedidos: pedidos.length, despachos, ordenes: ordenes.length, lotes, lotesOmitidos,
+        rankingValor, valorTotal, producciones, totalValorInventario,
+        pedidos: pedidos.length, despachos, ordenes: ordenes.length, lotes,
         entradaKg, salidaKg, mermaKg, mermaPct: entradaKg > 0 ? mermaKg / entradaKg : null,
-        productos: [...productos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
-        sedes: [...sedes].sort((a, b) => b[1].pedidos - a[1].pedidos || a[0].localeCompare(b[0], 'es')),
     };
 }

@@ -1,7 +1,7 @@
 import { supabase } from '../Api/supabaseConfig.js';
 import { getProductos, invalidarProductos } from '../DrivePizza/Shared/productosService.js';
 import { ejecutarAjusteStock } from './inventoryService.js';
-import { cargarOperacionMensual } from './resumenOperacion.js';
+import { cargarOperacionMensual } from './resumenOperacion.js?v=valor-inventario';
 import { verificarAccesoPlanta } from '../Auth/plantaAuth.js';
 import { colFechaToUTC, fechaISOColombia, formatearFechaColombia, sumarDiasISO } from '../Shared/fechasColombia.js';
 import { CargarHeader, CargarSidebar, CargarFooter, capitalizarSede } from '../DrivePizza/Shared/components.js';
@@ -15,7 +15,18 @@ let usuarioActual = '';
 let tomaActual    = null;   // registro completo de inventarios donde estado='en_progreso'
 let categoriasMap = {};     // String(idCategory) → nombre categoria
 let _pendienteSave = false;
-const vistaMensual = new URLSearchParams(location.search).get('v') === 'resumen';
+let guardadoEnCurso;
+const varianteVista = new URLSearchParams(location.search).get('v');
+const vistaProduccion = varianteVista === 'resumen';
+const abrirEnCierre = varianteVista === 'cierre';
+const tituloVista = vistaProduccion ? 'Resumen producción' : 'Toma de Inventario';
+document.title = `${tituloVista} - DrivePizza`;
+const encabezadoVista = document.getElementById('ti-page-title');
+if (vistaProduccion) {
+    encabezadoVista.parentElement.remove();
+} else {
+    encabezadoVista.textContent = tituloVista;
+}
 
 // ── DOM refs ──────────────────────────────────────────────────────────────────
 const vistaSinToma  = document.getElementById('ti-vista-sin-toma');
@@ -33,29 +44,56 @@ verificarAccesoPlanta(async ({ username, sede, rol }) => {
     CargarHeader(capitalizarSede(sede));
     CargarFooter();
 
-    if (vistaMensual) {
-        document.title = 'Resumen mensual de inventario - DrivePizza';
-        document.getElementById('ti-page-title').textContent = 'Resumen mensual de inventario';
-    }
-
     if (!ROLES_TOMA.includes(rol)) {
         vistaSinToma.innerHTML = `
-            <div class="ti-iniciar-card">
-                <p style="font-size:1.4rem;color:#721c24">
-                    No tienes permiso para acceder a esta seccion.
-                </p>
-                ${vistaMensual ? '<a href="./informeInventario.html">Consultar informe por fechas</a>' : ''}
-            </div>`;
+            <p style="font-size:1.4rem;color:#721c24">
+                No tienes permiso para acceder a esta sección.
+            </p>
+            ${abrirEnCierre ? '<a href="./informeInventario.html">Consultar informe por fechas</a>' : ''}`;
+        vistaSinToma.hidden = false;
         return;
     }
 
-    if (vistaMensual) {
-        vistaSinToma.style.display = 'none';
+    if (vistaProduccion) {
+        document.getElementById('ti-resumen-mensual').hidden = false;
         await iniciarResumenMensual();
-    } else {
-        await init();
+        return;
     }
+
+    await iniciarNavegacionInventario();
 });
+
+function iniciarNavegacionInventario() {
+    const navegacion = document.getElementById('ti-navegacion');
+    const botonConteo = document.getElementById('ti-ver-conteo');
+    const botonCierre = document.getElementById('ti-ver-cierre');
+    const conteo = document.getElementById('ti-conteo');
+    const cierre = document.getElementById('ti-resumen-mensual');
+    let cargaConteo;
+    let cargarTomasCerradas;
+
+    function mostrarVista(mostrarCierre) {
+        conteo.hidden = mostrarCierre;
+        cierre.hidden = !mostrarCierre;
+        botonConteo.setAttribute('aria-pressed', String(!mostrarCierre));
+        botonCierre.setAttribute('aria-pressed', String(mostrarCierre));
+
+        if (mostrarCierre) {
+            cargarTomasCerradas ??= iniciarResumenMensual();
+            return cargarTomasCerradas();
+        }
+        return cargaConteo ??= init();
+    }
+
+    botonConteo.addEventListener('click', () => {
+        if (conteo.hidden) mostrarVista(false);
+    });
+    botonCierre.addEventListener('click', () => {
+        if (cierre.hidden) mostrarVista(true);
+    });
+    navegacion.hidden = false;
+    return mostrarVista(abrirEnCierre);
+}
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function formatFecha(iso) {
@@ -107,7 +145,7 @@ async function init() {
 // ══════════════════════════════════════════════════════════════════════════════
 
 function mostrarVistaSinToma() {
-    vistaSinToma.style.display = '';
+    vistaSinToma.hidden = false;
     vistaActiva.style.display  = 'none';
 }
 
@@ -115,6 +153,7 @@ document.getElementById('btn-iniciar-toma').addEventListener('click', iniciarTom
 
 async function iniciarToma() {
     const btn = document.getElementById('btn-iniciar-toma');
+    const etiqueta = btn.textContent;
     btn.disabled    = true;
     btn.textContent = 'Preparando...';
 
@@ -148,22 +187,21 @@ async function iniciarToma() {
                 observacion:    '',
             }));
 
-        // 3. Crear registro en Supabase
-        const { data: nueva, error: errIns } = await supabase
-            .from('inventarios')
-            .insert({ usuario: usuarioActual, estado: 'en_progreso', productos: snap })
-            .select('*')
-            .single();
-        if (errIns) throw errIns;
-
-        tomaActual = nueva;
+        tomaActual = {
+            usuario: usuarioActual,
+            fecha_inicio: new Date().toISOString(),
+            productos: snap,
+        };
+        autosaveText.textContent = 'Sin cambios';
+        autosaveText.className = '';
         await mostrarVistaActiva();
 
     } catch (e) {
         console.error('Error iniciando toma:', e);
         alert('Error al iniciar la toma: ' + e.message);
+    } finally {
         btn.disabled    = false;
-        btn.textContent = '+ Iniciar Nueva Toma';
+        btn.textContent = etiqueta;
     }
 }
 
@@ -287,7 +325,6 @@ function iniciarResumenMensual() {
     const obtener = id => document.getElementById(`ti-mensual-${id}`);
     const vista = document.getElementById('ti-resumen-mensual');
     const mes = obtener('mes');
-    const selector = obtener('toma');
     const estado = obtener('estado');
     const resultados = obtener('resultados');
     const exportar = obtener('exportar');
@@ -295,14 +332,17 @@ function iniciarResumenMensual() {
     const orden = obtener('orden');
     let solicitud = 0;
     let solicitudOperacion = 0;
+    const limiteRanking = 10;
+    const botonExpandirRanking = obtener('operacion-expandir');
+    let rankingExpandido = false;
+    let mostrarRanking;
     let toma;
-    const clave = () => `planta:cierre-inventario:${usuarioActual}:${mes.value}`;
     const sumar = valores => valores.reduce((total, valor) => total + valor, 0);
     const precio = p => Number(p.precio) || 0;
     const valor = p => Number(p.stockFisico) * precio(p);
     const diferencia = p => p.diferencia ?? redondear(p.stockFisico - p.stockSistema);
     const porNombre = (a, b) => (a.productoNombre || '').localeCompare(b.productoNombre || '', 'es');
-    const columnas = ['Producto', 'Categoría', 'Stock contado', 'Unidad', 'Precio unitario (COP)', 'Valor (COP)'];
+    const columnas = ['Producto', 'Categoría', 'Stock contado', 'Unidad', 'Precio unitario', 'Valor'];
 
     function mostrarProductos(destino, productos) {
         mostrarTablaMensual(destino, columnas, productos.map(p => [
@@ -324,20 +364,36 @@ function iniciarResumenMensual() {
         mostrarProductos(obtener('productos'), productos.sort(comparar[orden.value]));
     }
 
-    async function cargarToma() {
+    async function cargarCierreMensual() {
         const actual = ++solicitud;
-        const id = selector.value;
+        const periodo = mes.value;
         toma = null;
         resultados.hidden = true;
         exportar.disabled = true;
-        estado.textContent = id ? 'Cargando el cierre…' : 'Sin toma de cierre seleccionada.';
-        if (!id) return;
+        estado.textContent = 'Selecciona el mes de cierre.';
+        if (!periodo || !mes.validity.valid) return;
+
+        estado.textContent = 'Cargando el cierre…';
+        const inicio = `${periodo}-01`;
+        const [anio, numeroMes] = periodo.split('-').map(Number);
+        const limite = new Date(Date.UTC(anio, numeroMes, 1)).toISOString().slice(0, 10);
+        const nombreMes = formatearFechaColombia(inicio, { month: 'long' });
         try {
             const { data, error } = await supabase.from('inventarios')
-                .select('id, fecha_inicio, fecha_cierre, productos, resumen')
-                .eq('estado', 'cerrado').eq('id', id).single();
+                .select('id, fecha_cierre, productos, resumen')
+                .eq('estado', 'cerrado')
+                .gte('fecha_cierre', colFechaToUTC(inicio))
+                .lt('fecha_cierre', colFechaToUTC(limite))
+                .order('fecha_cierre', { ascending: false })
+                .order('id', { ascending: false })
+                .limit(1)
+                .maybeSingle();
             if (actual !== solicitud) return;
             if (error) throw error;
+            if (!data) {
+                estado.textContent = `No hay una toma cerrada en ${nombreMes}.`;
+                return;
+            }
             toma = data;
             const contados = toma.productos.filter(p => p.stockFisico != null).sort(porNombre);
             const embalajes = contados.filter(p => esEmbalaje(p.productoNombre, p.categoria));
@@ -351,7 +407,6 @@ function iniciarResumenMensual() {
                 ['Referencias contadas', contados.length],
                 ['Referencias sin contar', toma.productos.length - contados.length],
                 ['Referencias contadas sin precio', contados.filter(p => precio(p) <= 0).length],
-                ['Toma de cierre', `#${toma.id} · ${formatFecha(toma.fecha_cierre)}`],
             ]) {
                 const tarjeta = document.createElement('div');
                 const etiqueta = document.createElement('dt');
@@ -373,13 +428,13 @@ function iniciarResumenMensual() {
                 ? 'Ajustes de stock aplicados.' : 'Cierre sin ajustes de stock aplicados.';
             const tablaDiferencias = document.createElement('div');
             mostrarTablaMensual(tablaDiferencias,
-                ['Producto', 'Stock sistema', 'Stock contado', 'Diferencia', 'Impacto (COP)'],
+                ['Producto', 'Stock sistema', 'Stock contado', 'Diferencia', 'Impacto'],
                 diferencias.map(p => [
                     p.productoNombre, p.stockSistema, p.stockFisico, diferencia(p),
                     precio(p) > 0 ? formatCOP.format(diferencia(p) * precio(p)) : 'Sin precio',
                 ]));
             obtener('diferencias').replaceChildren(ajustes, tablaDiferencias);
-            estado.textContent = `Toma #${toma.id} seleccionada. Esta elección se guarda en este navegador.`;
+            estado.textContent = nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1);
             resultados.hidden = false;
             exportar.disabled = false;
             const salidas = obtener('salidas');
@@ -392,7 +447,7 @@ function iniciarResumenMensual() {
                 if (errorCatalogo) throw errorCatalogo;
                 const referencias = listarEmbalajes(productos, new Map(categoriasCatalogo
                     .map(c => [String(c.id_category), c.name])));
-                const { porSede, totales } = await cargarSalidasEmbalajes(referencias, mes.value);
+                const { porSede, totales } = await cargarSalidasEmbalajes(referencias, periodo);
                 if (actual !== solicitud) return;
                 if (!porSede.length) {
                     salidas.textContent = 'Sin entregas de embalajes en el período.';
@@ -406,7 +461,7 @@ function iniciarResumenMensual() {
                 console.error('Error cargando salidas del resumen mensual:', errorSalidas);
             }
         } catch (error) {
-            estado.textContent = 'No se pudo cargar la toma seleccionada.';
+            if (actual === solicitud) estado.textContent = 'No se pudo cargar el cierre mensual.';
             console.error('Error cargando la toma de cierre:', error);
         }
     }
@@ -415,46 +470,98 @@ function iniciarResumenMensual() {
         const actual = ++solicitudOperacion;
         const destino = obtener('operacion');
         const estadoOperacion = obtener('operacion-estado');
-        destino.hidden = true;
-        estadoOperacion.textContent = '';
-        if (!mes.value || !mes.validity.valid) return;
-        estadoOperacion.textContent = 'Consultando la operación del mes…';
+        const valido = Boolean(mes.value && mes.validity.valid);
+        const detalle = obtener('operacion-detalle');
+        const lista = detalle.querySelector('ul');
+        const rendimiento = obtener('operacion-rendimiento');
+        for (const indicador of ['ordenes', 'despachos', 'pedidos', 'merma']) {
+            obtener(`operacion-${indicador}`).textContent = '—';
+        }
+        mostrarRanking = null;
+        rankingExpandido = false;
+        botonExpandirRanking.hidden = true;
+        botonExpandirRanking.setAttribute('aria-expanded', 'false');
+        for (const panel of ['pollo', 'ranking', 'producciones']) {
+            obtener(`operacion-${panel}`).replaceChildren();
+        }
+        detalle.open = false;
+        detalle.hidden = true;
+        lista.replaceChildren();
+        rendimiento.hidden = true;
+        destino.setAttribute('aria-busy', String(valido));
+        estadoOperacion.textContent = valido ? 'Consultando la operación del mes…' : 'Selecciona un mes.';
+        if (!valido) return;
         try {
-            const datos = await cargarOperacionMensual(supabase, mes.value);
+            const periodo = mes.value;
+            let errorCatalogo = false;
+            const catalogo = await getProductos(true).catch(error => {
+                errorCatalogo = true;
+                console.error('Error consultando precios de inventario:', error);
+                return [];
+            });
+            if (actual !== solicitudOperacion) return;
+            const datos = await cargarOperacionMensual(supabase, periodo, catalogo);
             if (actual !== solicitudOperacion) return;
             const cantidad = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 3 });
             const porcentaje = new Intl.NumberFormat('es-CO', { style: 'percent', maximumFractionDigits: 1 });
-            const indicadores = obtener('operacion-kpis');
-            indicadores.replaceChildren();
             const peso = valor => `${cantidad.format(valor)} kg`;
             const merma = datos.mermaPct === null ? 'Sin lotes válidos' : porcentaje.format(datos.mermaPct);
-            const mostrarDespachos = despachos => [...despachos]
+            const listarDespachos = despachos => [...despachos]
                 .sort(([a], [b]) => a.localeCompare(b, 'es'))
-                .map(([unidad, total]) => `${cantidad.format(total)} ${unidad}`).join(' · ') || '—';
-            for (const [titulo, valor, icono] of [
-                ['Órdenes finalizadas', cantidad.format(datos.ordenes), '▥'],
-                ['Cantidades despachadas', mostrarDespachos(datos.despachos), '↗'],
-                ['Pedidos entregados', cantidad.format(datos.pedidos), '✓'],
-                ['Merma del pollo', merma, '%'],
+                .map(([unidad, total]) => `${cantidad.format(total)} ${unidad}`);
+            const desgloseDespachos = listarDespachos(datos.despachos);
+            const resumenDespachos = desgloseDespachos.length > 1
+                ? `${cantidad.format(desgloseDespachos.length)} grupos de medida`
+                : desgloseDespachos[0] ?? 'Sin despachos';
+            for (const [indicador, valor] of [
+                ['ordenes', cantidad.format(datos.ordenes)],
+                ['despachos', resumenDespachos],
+                ['pedidos', cantidad.format(datos.pedidos)],
+                ['merma', merma],
             ]) {
-                const tarjeta = document.createElement('div');
-                const etiqueta = document.createElement('dt');
-                const dato = document.createElement('dd');
-                const simbolo = document.createElement('span');
-                simbolo.className = 'ti-operacion__icono';
-                simbolo.setAttribute('aria-hidden', 'true');
-                simbolo.textContent = icono;
-                etiqueta.textContent = titulo;
-                dato.textContent = valor;
-                etiqueta.prepend(simbolo);
-                tarjeta.append(etiqueta, dato);
-                indicadores.append(tarjeta);
+                obtener(`operacion-${indicador}`).textContent = valor;
             }
-            const mostrarCantidad = valor => valor === null ? '—' : cantidad.format(valor);
-            mostrarTablaMensual(obtener('operacion-productos'), ['Producto', 'Cantidad entregada', 'Cantidad producida'], datos.productos.map(p => [
-                p.nombre, mostrarCantidad(p.entregado), mostrarCantidad(p.producido),
-            ]), true);
-            const rendimiento = obtener('operacion-rendimiento');
+            if (desgloseDespachos.length > 1) {
+                for (const linea of desgloseDespachos) {
+                    const item = document.createElement('li');
+                    item.textContent = linea;
+                    lista.append(item);
+                }
+                detalle.hidden = false;
+            }
+            mostrarRanking = () => {
+                const destinoRanking = obtener('operacion-ranking');
+                const ranking = datos.rankingValor;
+                const filas = rankingExpandido ? ranking : ranking.slice(0, limiteRanking);
+                mostrarTablaMensual(destinoRanking, ['Producto', 'Valor', '% del valor registrado'],
+                    filas.map(p => [
+                        p.nombre,
+                        p.valor === null ? '—' : formatCOP.format(p.valor),
+                        p.valor === null || !datos.valorTotal ? '—' : porcentaje.format(p.valor / datos.valorTotal),
+                    ]), true);
+                botonExpandirRanking.hidden = ranking.length <= limiteRanking;
+                botonExpandirRanking.setAttribute('aria-expanded', String(rankingExpandido));
+                botonExpandirRanking.textContent = rankingExpandido ? 'Mostrar solo 10' : 'Ampliar + productos';
+            };
+            mostrarRanking();
+            const valorCOP = valor => valor === null ? '—' : formatCOP.format(valor);
+            const totalesProduccion = datos.ordenes
+                ? [['Total del mes', cantidad.format(datos.ordenes), '—', '—', valorCOP(datos.totalValorInventario)]]
+                : [];
+            const tablaProducciones = obtener('operacion-producciones');
+            mostrarTablaMensual(tablaProducciones, ['Producto', 'Producciones', 'Unidades producidas', 'Precio unitario', 'Valor en inventario'],
+                datos.producciones.map(p => [
+                    p.nombre,
+                    cantidad.format(p.producciones),
+                    p.unidades === null ? '—' : cantidad.format(p.unidades),
+                    valorCOP(p.precioInventario),
+                    valorCOP(p.valorInventario),
+                ]), true, totalesProduccion);
+            if (errorCatalogo && datos.ordenes) {
+                const aviso = document.createElement('p');
+                aviso.textContent = 'No se pudieron consultar los precios de inventario.';
+                tablaProducciones.prepend(aviso);
+            }
             rendimiento.hidden = datos.mermaPct === null;
             rendimiento.value = 1 - (datos.mermaPct ?? 1);
             mostrarTablaMensual(obtener('operacion-pollo'), ['Indicador', 'Valor'], [
@@ -462,53 +569,31 @@ function iniciarResumenMensual() {
                 ['Peso de entrada', datos.lotes ? peso(datos.entradaKg) : '—'],
                 ['Peso de salida', datos.lotes ? peso(datos.salidaKg) : '—'],
                 ['Merma en peso', datos.lotes ? peso(datos.mermaKg) : '—'],
-                ['Lotes incluidos', cantidad.format(datos.lotes)],
-                ['Lotes con datos inconsistentes', cantidad.format(datos.lotesOmitidos)],
+                ['Merma total del mes', datos.mermaPct === null ? '—' : merma],
+                ['Producciones realizadas', cantidad.format(datos.lotes)],
             ], true);
-            mostrarTablaMensual(obtener('operacion-sedes'), ['Sede', 'Pedidos', 'Cantidades despachadas'], datos.sedes.map(([sede, resumen]) => [
-                sede, cantidad.format(resumen.pedidos), mostrarDespachos(resumen.despachos),
-            ]), true);
             estadoOperacion.textContent = '';
-            destino.hidden = false;
         } catch (error) {
             if (actual === solicitudOperacion) estadoOperacion.textContent = 'No se pudo consultar la operación del mes.';
             console.error('Error cargando la operación mensual:', error);
+        } finally {
+            if (actual === solicitudOperacion) destino.setAttribute('aria-busy', 'false');
         }
     }
 
-    async function cargarOpciones() {
-        void mostrarOperacion();
-        const actual = ++solicitud;
-        toma = null;
-        resultados.hidden = true;
-        exportar.disabled = true;
-        selector.disabled = true;
-        selector.replaceChildren(new Option('Selecciona una toma', ''));
-        estado.textContent = 'Selecciona el mes de cierre.';
-        if (!mes.value || !mes.validity.valid) return;
-        estado.textContent = 'Buscando tomas cerradas…';
-        const [anio, numeroMes] = mes.value.split('-').map(Number);
-        const limite = new Date(Date.UTC(anio, numeroMes + 1, 1)).toISOString().slice(0, 10);
-        try {
-            const { data, error } = await supabase.from('inventarios')
-                .select('id, fecha_cierre').eq('estado', 'cerrado')
-                .gte('fecha_cierre', colFechaToUTC(`${mes.value}-01`))
-                .lt('fecha_cierre', colFechaToUTC(limite))
-                .order('fecha_cierre', { ascending: false });
-            if (actual !== solicitud) return;
-            if (error) throw error;
-            selector.append(...data.map(t => new Option(`#${t.id} · ${formatFecha(t.fecha_cierre)}`, t.id)));
-            const guardada = localStorage.getItem(clave());
-            if (data.some(t => String(t.id) === guardada)) selector.value = guardada;
-            selector.disabled = !data.length;
-            if (data.length) await cargarToma();
-            else estado.textContent = 'No hay tomas cerradas en el mes elegido ni en el siguiente.';
-        } catch (error) {
-            if (actual === solicitud) estado.textContent = 'No se pudieron consultar las tomas cerradas.';
-            console.error('Error buscando tomas para el resumen mensual:', error);
-        }
+    mes.value = sugerirMesCierre();
+    if (vistaProduccion) {
+        obtener('panel-operacion').hidden = false;
+        botonExpandirRanking.addEventListener('click', () => {
+            rankingExpandido = !rankingExpandido;
+            mostrarRanking?.();
+        });
+        mes.addEventListener('change', mostrarOperacion);
+        return mostrarOperacion();
     }
 
+    obtener('operacion-titulo').textContent = 'Cierre mensual de inventario';
+    obtener('panel-cierre').hidden = false;
     vista.querySelectorAll('[data-ti-vista]').forEach(boton => {
         boton.addEventListener('click', () => {
             vista.querySelectorAll('[data-ti-vista]').forEach(item =>
@@ -517,31 +602,23 @@ function iniciarResumenMensual() {
                 panel.hidden = panel.dataset.tiPanel !== boton.dataset.tiVista);
         });
     });
-    mes.addEventListener('change', cargarOpciones);
-    selector.addEventListener('change', () => {
-        localStorage.setItem(clave(), selector.value);
-        cargarToma();
-    });
+    mes.addEventListener('change', cargarCierreMensual);
     categoria.addEventListener('change', cargarProductos);
     orden.addEventListener('change', cargarProductos);
     exportar.addEventListener('click', async () => {
         if (!toma) return;
         mes.disabled = true;
-        selector.disabled = true;
         try {
-            await exportarToma(toma, exportar, mes.value);
+            await exportarToma(toma, exportar, mes.value, `inventario_${mes.value}.xlsx`);
         } finally {
             mes.disabled = false;
-            selector.disabled = false;
         }
     });
-    vista.hidden = false;
-    mes.value = sugerirMesCierre();
-    return cargarOpciones();
+    return cargarCierreMensual;
 }
 
-function mostrarTablaMensual(destino, encabezados, filas, usarEstiloResumen = false) {
-    if (!filas.length) {
+function mostrarTablaMensual(destino, encabezados, filas, usarEstiloResumen = false, totales = []) {
+    if (!filas.length && !totales.length) {
         destino.textContent = 'Sin filas para mostrar.';
         return;
     }
@@ -561,6 +638,14 @@ function mostrarTablaMensual(destino, encabezados, filas, usarEstiloResumen = fa
         const fila = cuerpo.insertRow();
         valores.forEach(valor => fila.insertCell().textContent = valor ?? '—');
     });
+    if (totales.length) {
+        const pie = tabla.createTFoot();
+        totales.forEach(valores => {
+            const fila = pie.insertRow();
+            fila.className = 'ti-resumen-foot';
+            valores.forEach(valor => fila.insertCell().textContent = valor);
+        });
+    }
     contenedor.append(tabla);
     destino.replaceChildren(contenedor);
 }
@@ -576,7 +661,7 @@ function listarEmbalajes(productos, nombresCategorias) {
         .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
 }
 
-async function exportarToma(toma, boton, mes) {
+async function exportarToma(toma, boton, mes, archivo = `toma_inventario_${toma.id}_${mes}.xlsx`) {
     const XLSX = window.XLSX;
     if (!XLSX) {
         alert('No se pudo cargar el exportador de Excel. Recarga la página e intenta de nuevo.');
@@ -619,7 +704,7 @@ async function exportarToma(toma, boton, mes) {
         XLSX.utils.book_append_sheet(libro, hojaExcluidos, 'Excluidos (catálogo actual)');
         XLSX.utils.book_append_sheet(libro, hojaEmbalajes, 'Embalajes');
         XLSX.utils.book_append_sheet(libro, hojaSalidas, 'Salidas de embalajes');
-        XLSX.writeFile(libro, `toma_inventario_${toma.id}_${mes}.xlsx`);
+        XLSX.writeFile(libro, archivo);
     } catch (error) {
         console.error('Error exportando toma de inventario:', error);
         alert('No se pudo descargar el Excel de la toma. Intenta de nuevo.');
@@ -764,7 +849,7 @@ function crearHojaToma(XLSX, productos, encabezadoStock, mostrarTotalUnidades = 
         ],
         [],
         [],
-        ['Producto', 'Categoría', encabezadoStock, 'Unidad', 'Precio unitario (COP)', 'Total por producto (COP)'],
+        ['Producto', 'Categoría', encabezadoStock, 'Unidad', 'Precio unitario', 'Total por producto'],
         ...filas,
     ];
     const filasResaltadas = [filaEncabezados];
@@ -827,7 +912,7 @@ async function mostrarVistaActiva() {
         (rawCats || []).forEach(c => { categoriasMap[String(c.id_category)] = c.name; });
     }
 
-    vistaSinToma.style.display = 'none';
+    vistaSinToma.hidden = true;
     vistaActiva.style.display  = '';
 
     document.getElementById('ti-status-fecha').textContent =
@@ -972,29 +1057,73 @@ function scheduleSave() {
     debouncedSave();
 }
 
-async function guardarProgreso() {
-    if (!tomaActual || !_pendienteSave) return;
-    autosaveText.textContent = 'Guardando...';
+function tieneDatosDeConteo(toma) {
+    return toma.productos.some(p => p.stockFisico != null || p.observacion?.trim());
+}
+
+function guardarProgreso() {
+    if (guardadoEnCurso) return guardadoEnCurso;
+    if (!tomaActual || !_pendienteSave) return Promise.resolve(true);
+    return guardadoEnCurso = persistirProgreso(tomaActual).finally(() => {
+        guardadoEnCurso = null;
+    });
+}
+
+async function persistirProgreso(toma) {
     try {
-        const { error } = await supabase
-            .from('inventarios')
-            .update({ productos: tomaActual.productos })
-            .eq('id', tomaActual.id);
-        if (error) throw error;
-        _pendienteSave = false;
-        const hora = formatearFechaColombia(new Date(), { hour: '2-digit', minute: '2-digit' });
-        autosaveText.textContent = `Guardado ${hora}`;
-        autosaveText.className   = 'ti-autosave--ok';
+        while (_pendienteSave) {
+            _pendienteSave = false;
+            if (!toma.id && !tieneDatosDeConteo(toma)) {
+                autosaveText.textContent = 'Sin cambios';
+                autosaveText.className = '';
+                continue;
+            }
+
+            autosaveText.textContent = 'Guardando...';
+            if (toma.id) {
+                const { error } = await supabase.from('inventarios')
+                    .update({ productos: toma.productos })
+                    .eq('id', toma.id).eq('estado', 'en_progreso');
+                if (error) throw error;
+            } else {
+                const { data: activa, error: errorActiva } = await supabase.from('inventarios')
+                    .select('id').eq('estado', 'en_progreso').maybeSingle();
+                if (errorActiva) throw errorActiva;
+                if (activa) throw new Error('Ya hay una toma activa.');
+                if (!tieneDatosDeConteo(toma)) {
+                    autosaveText.textContent = 'Sin cambios';
+                    continue;
+                }
+
+                const { data, error } = await supabase.from('inventarios')
+                    .insert({
+                        usuario: toma.usuario,
+                        fecha_inicio: toma.fecha_inicio,
+                        estado: 'en_progreso',
+                        productos: toma.productos,
+                    })
+                    .select('id').single();
+                if (error) throw error;
+                toma.id = data.id;
+            }
+
+            const hora = formatearFechaColombia(new Date(), { hour: '2-digit', minute: '2-digit' });
+            autosaveText.textContent = `Guardado ${hora}`;
+            autosaveText.className = 'ti-autosave--ok';
+        }
+        return true;
     } catch (e) {
+        _pendienteSave = true;
         console.error('Error guardando progreso:', e);
-        autosaveText.textContent = 'Error al guardar';
-        autosaveText.className   = 'ti-autosave--err';
+        autosaveText.textContent = e.message === 'Ya hay una toma activa.' ? e.message : 'Error al guardar';
+        autosaveText.className = 'ti-autosave--err';
+        return false;
     }
 }
 
 // Forzar guardado antes de cerrar pestaña si hay cambios pendientes
 window.addEventListener('beforeunload', (e) => {
-    if (_pendienteSave) {
+    if (guardadoEnCurso || (_pendienteSave && (tomaActual?.id || (tomaActual && tieneDatosDeConteo(tomaActual))))) {
         guardarProgreso();
         e.preventDefault();
         e.returnValue = '';
@@ -1064,11 +1193,8 @@ document.getElementById('btn-sync-exclusiones').addEventListener('click', async 
             return;
         }
 
-        const { error } = await supabase
-            .from('inventarios')
-            .update({ productos: tomaActual.productos })
-            .eq('id', tomaActual.id);
-        if (error) throw error;
+        scheduleSave();
+        if (!await guardarProgreso()) throw new Error('No se pudieron guardar las exclusiones.');
 
         renderTabla();
         actualizarProgreso();
@@ -1087,22 +1213,37 @@ document.getElementById('btn-sync-exclusiones').addEventListener('click', async 
 document.getElementById('btn-cancelar-toma').addEventListener('click', async () => {
     if (!confirm('Seguro que deseas cancelar esta toma? Se perdera el progreso actual.')) return;
 
-    const { error } = await supabase
-        .from('inventarios')
-        .update({ estado: 'cancelado', fecha_cierre: new Date().toISOString() })
-        .eq('id', tomaActual.id);
-
-    if (error) { alert('Error al cancelar: ' + error.message); return; }
-
-    tomaActual = null;
+    vistaActiva.inert = true;
+    const pendiente = _pendienteSave;
     _pendienteSave = false;
-    mostrarVistaSinToma();
-    cargarHistorial();
+    try {
+        await guardadoEnCurso;
+        if (tomaActual.id) {
+            const { error } = await supabase
+                .from('inventarios')
+                .update({ estado: 'cancelado', fecha_cierre: new Date().toISOString() })
+                .eq('id', tomaActual.id).eq('estado', 'en_progreso');
+            if (error) throw error;
+        }
+        tomaActual = null;
+        _pendienteSave = false;
+        mostrarVistaSinToma();
+        cargarHistorial();
+    } catch (error) {
+        if (pendiente || _pendienteSave) scheduleSave();
+        alert('Error al cancelar: ' + error.message);
+    } finally {
+        vistaActiva.inert = false;
+    }
 });
 
 // ── Abrir modal de resumen ────────────────────────────────────────────────────
 document.getElementById('btn-ver-resumen').addEventListener('click', () => {
     if (!tomaActual) return;
+    if (!tieneDatosDeConteo(tomaActual)) {
+        alert('Registra un conteo o una observación antes de cerrar la toma.');
+        return;
+    }
     const r = calcularResumen();
     document.getElementById('ti-resumen-stats').innerHTML =
         renderResumenStats(r, null);
@@ -1293,10 +1434,18 @@ async function cerrarToma(aplicarAjustes) {
     const btnAplicar = document.getElementById('btn-aplicar-cerrar');
     const btnSin     = document.getElementById('btn-cerrar-sin-aplicar');
     const btn        = aplicarAjustes ? btnAplicar : btnSin;
-    btn.disabled    = true;
+    if (vistaActiva.inert) return;
+    if (!tomaActual || !tieneDatosDeConteo(tomaActual)) return;
+    const etiqueta = btn.textContent;
+    vistaActiva.inert = true;
+    btnAplicar.disabled = true;
+    btnSin.disabled = true;
     btn.textContent = 'Procesando...';
 
     try {
+        if (!await guardarProgreso() || !tomaActual.id) {
+            throw new Error('No se pudo guardar el conteo.');
+        }
         // 1. Aplicar ajustes de stock producto por producto
         if (aplicarAjustes) {
             const conDif = tomaActual.productos.filter(
@@ -1364,7 +1513,10 @@ async function cerrarToma(aplicarAjustes) {
     } catch (e) {
         console.error('Error cerrando toma:', e);
         alert('Error al cerrar la toma: ' + e.message);
-        btn.disabled    = false;
-        btn.textContent = aplicarAjustes ? 'Aplicar Ajustes y Cerrar' : 'Cerrar sin aplicar ajustes';
+    } finally {
+        vistaActiva.inert = false;
+        btnAplicar.disabled = false;
+        btnSin.disabled = false;
+        btn.textContent = etiqueta;
     }
 }

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Administrar Productos - DrivePizza</title>
     <link rel="stylesheet" href="../Estilos/styles.css">
-    <link rel="stylesheet" href="../Estilos/adminProductos.css">
+    <link rel="stylesheet" href="../Estilos/adminProductos.css?v=toggle-activo">
     <link rel="shortcut icon" href="../Imagenes/Isotipo.png" type="image/x-icon">
 </head>
 <body>
@@ -188,6 +188,16 @@
                         <option value="baja">Baja rotación</option>
                     </select>
                 </div>
+                <div class="ap-field--full" id="ap-descuento-wrap" hidden>
+                    <div class="ap-field">
+                        <label class="ap-label" for="ap-descuento">Descuento de Planta</label>
+                        <select class="ap-select" id="ap-descuento" disabled></select>
+                        <div>
+                            <button type="button" class="ap-btn ap-btn--ghost" id="ap-descuento-aplicar" disabled>Aplicar descuento</button>
+                        </div>
+                        <p id="ap-descuento-estado" role="status"></p>
+                    </div>
+                </div>
             </div>
 
             <p class="ap-modal__error" id="ap-modal-error"></p>
@@ -294,6 +304,6 @@
         </form>
     </dialog>
 
-    <script type="module" src="./adminProductos.js"></script>
+    <script type="module" src="./adminProductos.js?v=toggle-activo"></script>
 </body>
 </html>

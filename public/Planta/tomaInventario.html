@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Toma de Inventario - DrivePizza</title>
+    <title>Planta - DrivePizza</title>
     <link rel="stylesheet" href="../Estilos/styles.css">
     <link rel="stylesheet" href="../Estilos/informes.css">
     <link rel="stylesheet" href="../PaginaWeb/css/brand.css">
-    <link rel="stylesheet" href="../Estilos/tomaInventario.css?v=panel-operacion-2">
+    <link rel="stylesheet" href="../Estilos/tomaInventario.css?v=producciones-mes">
     <link rel="shortcut icon" href="../Imagenes/logo.png" type="image/x-icon">
 </head>
 <body>
@@ -27,8 +27,13 @@
     <button class="toggle-btn" id="toggle-btn"><</button>
 
     <div class="inf-toolbar">
-        <h2 class="ti-page-title" id="ti-page-title">Toma de Inventario</h2>
+        <h2 class="ti-page-title" id="ti-page-title"></h2>
     </div>
+
+    <nav class="ti-mensual__vistas" id="ti-navegacion" aria-label="Vistas de Toma de inventario" hidden>
+        <button type="button" class="ap-btn ap-btn--ghost" id="ti-ver-conteo" aria-controls="ti-conteo" aria-pressed="true">Toma de inventario</button>
+        <button type="button" class="ap-btn ap-btn--ghost" id="ti-ver-cierre" aria-controls="ti-resumen-mensual" aria-pressed="false">Cierre mensual de inventario</button>
+    </nav>
 
     <section id="ti-resumen-mensual" class="ti-mensual" hidden>
         <section class="ti-operacion-marco" aria-labelledby="ti-mensual-operacion-titulo">
@@ -36,152 +41,172 @@
                 <h2 id="ti-mensual-operacion-titulo">Operación del mes</h2>
                 <label>Mes <input type="month" id="ti-mensual-mes" required></label>
             </header>
-            <p id="ti-mensual-operacion-estado" role="status"></p>
-            <div id="ti-mensual-operacion" class="ti-operacion" hidden>
-                <dl id="ti-mensual-operacion-kpis" class="ti-mensual__indicadores"></dl>
-                <div class="ti-operacion__paneles">
-                    <section class="ti-operacion__panel">
-                        <h3>Resumen por producto</h3>
-                        <div id="ti-mensual-operacion-productos"></div>
-                    </section>
-                    <div class="ti-operacion__lateral">
+            <div id="ti-mensual-panel-operacion" hidden>
+                <p id="ti-mensual-operacion-estado" role="status"></p>
+                <div id="ti-mensual-operacion" class="ti-operacion">
+                    <dl class="ti-mensual__indicadores">
+                        <div>
+                            <dt><span class="ti-operacion__icono" aria-hidden="true">▥</span>Órdenes finalizadas</dt>
+                            <dd><span id="ti-mensual-operacion-ordenes">—</span></dd>
+                        </div>
+                        <div>
+                            <dt><span class="ti-operacion__icono" aria-hidden="true">↗</span>Cantidades despachadas</dt>
+                            <dd>
+                                <span id="ti-mensual-operacion-despachos">—</span>
+                                <details id="ti-mensual-operacion-detalle" class="ti-operacion__despachos" hidden>
+                                    <summary>Detalle por unidad</summary>
+                                    <ul></ul>
+                                </details>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt><span class="ti-operacion__icono" aria-hidden="true">✓</span>Pedidos entregados</dt>
+                            <dd><span id="ti-mensual-operacion-pedidos">—</span></dd>
+                        </div>
+                        <div>
+                            <dt><span class="ti-operacion__icono" aria-hidden="true">%</span>Merma del pollo</dt>
+                            <dd><span id="ti-mensual-operacion-merma">—</span></dd>
+                        </div>
+                    </dl>
+                    <div class="ti-operacion__paneles">
+                        <section class="ti-operacion__panel">
+                            <h3>Ranking de productos entregados</h3>
+                            <div class="ti-operacion__acciones-ranking">
+                                <p class="ti-operacion__descripcion">Productos distribuidos en el mes que aportan mayor valor a las ventas.</p>
+                                <button type="button" class="ap-btn ap-btn--ghost ti-operacion__expandir" id="ti-mensual-operacion-expandir" aria-controls="ti-mensual-operacion-ranking" aria-expanded="false" hidden>Ampliar + productos</button>
+                            </div>
+                            <div id="ti-mensual-operacion-ranking" class="ti-operacion__datos"></div>
+                        </section>
                         <section class="ti-operacion__panel">
                             <h3>Rendimiento del pollo</h3>
                             <meter id="ti-mensual-operacion-rendimiento" min="0" max="1" aria-label="Rendimiento del pollo" hidden></meter>
-                            <div id="ti-mensual-operacion-pollo"></div>
+                            <div id="ti-mensual-operacion-pollo" class="ti-operacion__datos"></div>
                         </section>
-                        <section class="ti-operacion__panel">
-                            <h3>Entregas por sede</h3>
-                            <div id="ti-mensual-operacion-sedes"></div>
+                        <section class="ti-operacion__panel ti-operacion__producciones">
+                            <h3>Producciones del mes</h3>
+                            <p class="ti-operacion__descripcion">Valor de las unidades producidas en el mes al precio unitario vigente en inventario. El total suma los productos con precio registrado.</p>
+                            <div id="ti-mensual-operacion-producciones" class="ti-operacion__datos"></div>
                         </section>
                     </div>
                 </div>
             </div>
         </section>
-        <h2>Cierre de inventario</h2>
-        <div class="ti-mensual__controles">
-            <label>Toma de cierre <select id="ti-mensual-toma" disabled></select></label>
-            <button type="button" class="ap-btn ap-btn--primary" id="ti-mensual-exportar" disabled>Descargar Excel</button>
-            <a href="./informeInventario.html">Informe por fechas</a>
-        </div>
-        <p id="ti-mensual-estado" role="status"></p>
-        <div id="ti-mensual-resultados" hidden>
-            <nav class="ti-mensual__vistas" aria-label="Vistas del resumen">
-                <button type="button" class="ap-btn ap-btn--ghost" data-ti-vista="general" aria-pressed="true">General</button>
-                <button type="button" class="ap-btn ap-btn--ghost" data-ti-vista="productos" aria-pressed="false">Productos</button>
-                <button type="button" class="ap-btn ap-btn--ghost" data-ti-vista="embalajes" aria-pressed="false">Cajas y embalajes</button>
-                <button type="button" class="ap-btn ap-btn--ghost" data-ti-vista="diferencias" aria-pressed="false">Diferencias y ajustes</button>
-            </nav>
-            <section data-ti-panel="general" id="ti-mensual-general"></section>
-            <section data-ti-panel="productos" hidden>
-                <label>Categoría <select id="ti-mensual-categoria"></select></label>
-                <label>Orden <select id="ti-mensual-orden">
-                    <option value="nombre">Producto A–Z</option>
-                    <option value="valor">Mayor valor</option>
-                    <option value="diferencia">Mayor diferencia en COP</option>
-                </select></label>
-                <div id="ti-mensual-productos"></div>
-            </section>
-            <section data-ti-panel="embalajes" hidden>
-                <h3>Embalajes contados</h3>
-                <div id="ti-mensual-embalajes"></div>
-                <h3>Salidas por sede</h3>
-                <div id="ti-mensual-salidas"></div>
-            </section>
-            <section data-ti-panel="diferencias" hidden id="ti-mensual-diferencias"></section>
+        <div id="ti-mensual-panel-cierre" hidden>
+            <div class="ti-mensual__controles">
+                <button type="button" class="ap-btn ap-btn--primary" id="ti-mensual-exportar" disabled>Descargar Excel</button>
+                <a href="./informeInventario.html">Informe por fechas</a>
+            </div>
+            <p id="ti-mensual-estado" role="status"></p>
+            <div id="ti-mensual-resultados" hidden>
+                <nav class="ti-mensual__vistas" aria-label="Vistas del resumen">
+                    <button type="button" class="ap-btn ap-btn--ghost" data-ti-vista="general" aria-pressed="true">General</button>
+                    <button type="button" class="ap-btn ap-btn--ghost" data-ti-vista="productos" aria-pressed="false">Productos</button>
+                    <button type="button" class="ap-btn ap-btn--ghost" data-ti-vista="embalajes" aria-pressed="false">Cajas y embalajes</button>
+                    <button type="button" class="ap-btn ap-btn--ghost" data-ti-vista="diferencias" aria-pressed="false">Diferencias y ajustes</button>
+                </nav>
+                <section data-ti-panel="general" id="ti-mensual-general"></section>
+                <section data-ti-panel="productos" hidden>
+                    <label>Categoría <select id="ti-mensual-categoria"></select></label>
+                    <label>Orden <select id="ti-mensual-orden">
+                        <option value="nombre">Producto A–Z</option>
+                        <option value="valor">Mayor valor</option>
+                        <option value="diferencia">Mayor diferencia en COP</option>
+                    </select></label>
+                    <div id="ti-mensual-productos"></div>
+                </section>
+                <section data-ti-panel="embalajes" hidden>
+                    <h3>Embalajes contados</h3>
+                    <div id="ti-mensual-embalajes"></div>
+                    <h3>Salidas por sede</h3>
+                    <div id="ti-mensual-salidas"></div>
+                </section>
+                <section data-ti-panel="diferencias" hidden id="ti-mensual-diferencias"></section>
+            </div>
         </div>
     </section>
 
-    <!-- ── Vista: sin toma activa ── -->
-    <div id="ti-vista-sin-toma">
-        <div class="ti-iniciar-card">
-            <div class="ti-iniciar-card__icon">&#128230;</div>
-            <h3 class="ti-iniciar-card__title">No hay toma de inventario activa</h3>
-            <p class="ti-iniciar-card__desc">
-                Al iniciar se carga el stock actual del sistema para todos los productos activos.
-                Puedes avanzar a tu ritmo — el progreso se guarda automaticamente y puedes retomar
-                en cualquier momento desde otro dia.
-            </p>
-            <button class="ap-btn ap-btn--primary ti-iniciar-card__btn" id="btn-iniciar-toma">
-                + Iniciar Nueva Toma
-            </button>
+    <div id="ti-conteo">
+        <!-- ── Vista: sin toma activa ── -->
+        <div id="ti-vista-sin-toma" hidden>
+            <div class="ti-inicio-acciones">
+                <button type="button" class="ap-btn ap-btn--primary" id="btn-iniciar-toma">Iniciar nueva toma</button>
+            </div>
+
+            <div class="ti-historial" id="ti-historial-section">
+                <h3 class="ti-historial__title">Historial de Tomas</h3>
+                <div id="ti-historial-contenido">
+                    <p class="inf-empty" id="ti-historial-loading">Cargando historial...</p>
+                </div>
+            </div>
         </div>
 
-        <div class="ti-historial" id="ti-historial-section">
-            <h3 class="ti-historial__title">Historial de Tomas</h3>
-            <div id="ti-historial-contenido">
-                <p class="inf-empty" id="ti-historial-loading">Cargando historial...</p>
+        <!-- ── Vista: toma activa ── -->
+        <div id="ti-vista-activa" style="display:none">
+
+            <!-- Status bar -->
+            <div class="ti-status-bar">
+                <div class="ti-status-info">
+                    <span id="ti-status-fecha"></span>
+                    <span class="ti-status-sep">·</span>
+                    <span id="ti-status-usuario"></span>
+                    <span class="ti-status-sep">·</span>
+                    <span id="ti-status-progreso"></span>
+                </div>
+                <div class="ti-progress-bar-wrap">
+                    <div class="ti-progress-bar" id="ti-progress-bar" style="width:0%"></div>
+                </div>
+            </div>
+
+            <!-- Action bar -->
+            <div class="ti-action-bar">
+                <div class="ti-autosave-indicator" id="ti-autosave">
+                    <span id="ti-autosave-text">Sin cambios</span>
+                </div>
+                <div class="ti-actions-right">
+                    <button class="ap-btn ap-btn--ghost" id="btn-actualizar-stock" title="Refresca el Stock Sistema con los valores actuales de la base de datos">
+                        Actualizar Stock Sistema
+                    </button>
+                    <button class="ap-btn ap-btn--ghost" id="btn-sync-exclusiones" title="Elimina de esta toma los productos marcados como Excluir de toma de inventario">
+                        Sincronizar exclusiones
+                    </button>
+                    <button class="ap-btn ap-btn--ghost" id="btn-cancelar-toma">Cancelar Toma</button>
+                    <button class="ap-btn ap-btn--primary" id="btn-ver-resumen">Ver Resumen de Diferencias &rarr;</button>
+                </div>
+            </div>
+
+            <!-- Filtros -->
+            <div class="ti-filters">
+                <input type="search" id="ti-search" class="ap-input" placeholder="Buscar producto...">
+                <select id="ti-filter-cat" class="ap-select">
+                    <option value="">Todas las categorias</option>
+                </select>
+                <label class="ti-filter-check">
+                    <input type="checkbox" id="ti-only-diff"> Solo con diferencia
+                </label>
+                <label class="ti-filter-check">
+                    <input type="checkbox" id="ti-only-uncounted"> Solo sin contar
+                </label>
+            </div>
+
+            <!-- Tabla -->
+            <div class="ti-table-wrap">
+                <table class="ti-table" id="ti-table">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Categoria</th>
+                            <th class="col-num">Unidad</th>
+                            <th class="col-num">Stock Sistema</th>
+                            <th class="col-num">Conteo Fisico</th>
+                            <th class="col-num">Diferencia</th>
+                            <th>Observacion</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ti-tbody"></tbody>
+                </table>
             </div>
         </div>
     </div>
-
-    <!-- ── Vista: toma activa ── -->
-    <div id="ti-vista-activa" style="display:none">
-
-        <!-- Status bar -->
-        <div class="ti-status-bar">
-            <div class="ti-status-info">
-                <span id="ti-status-fecha"></span>
-                <span class="ti-status-sep">·</span>
-                <span id="ti-status-usuario"></span>
-                <span class="ti-status-sep">·</span>
-                <span id="ti-status-progreso"></span>
-            </div>
-            <div class="ti-progress-bar-wrap">
-                <div class="ti-progress-bar" id="ti-progress-bar" style="width:0%"></div>
-            </div>
-        </div>
-
-        <!-- Action bar -->
-        <div class="ti-action-bar">
-            <div class="ti-autosave-indicator" id="ti-autosave">
-                <span id="ti-autosave-text">Sin cambios</span>
-            </div>
-            <div class="ti-actions-right">
-                <button class="ap-btn ap-btn--ghost" id="btn-actualizar-stock" title="Refresca el Stock Sistema con los valores actuales de la base de datos">
-                    Actualizar Stock Sistema
-                </button>
-                <button class="ap-btn ap-btn--ghost" id="btn-sync-exclusiones" title="Elimina de esta toma los productos marcados como Excluir de toma de inventario">
-                    Sincronizar exclusiones
-                </button>
-                <button class="ap-btn ap-btn--ghost" id="btn-cancelar-toma">Cancelar Toma</button>
-                <button class="ap-btn ap-btn--primary" id="btn-ver-resumen">Ver Resumen de Diferencias &rarr;</button>
-            </div>
-        </div>
-
-        <!-- Filtros -->
-        <div class="ti-filters">
-            <input type="search" id="ti-search" class="ap-input" placeholder="Buscar producto...">
-            <select id="ti-filter-cat" class="ap-select">
-                <option value="">Todas las categorias</option>
-            </select>
-            <label class="ti-filter-check">
-                <input type="checkbox" id="ti-only-diff"> Solo con diferencia
-            </label>
-            <label class="ti-filter-check">
-                <input type="checkbox" id="ti-only-uncounted"> Solo sin contar
-            </label>
-        </div>
-
-        <!-- Tabla -->
-        <div class="ti-table-wrap">
-            <table class="ti-table" id="ti-table">
-                <thead>
-                    <tr>
-                        <th>Producto</th>
-                        <th>Categoria</th>
-                        <th class="col-num">Unidad</th>
-                        <th class="col-num">Stock Sistema</th>
-                        <th class="col-num">Conteo Fisico</th>
-                        <th class="col-num">Diferencia</th>
-                        <th>Observacion</th>
-                    </tr>
-                </thead>
-                <tbody id="ti-tbody"></tbody>
-            </table>
-        </div>
-    </div>
-
 </main>
 
 <div id="footer-container"></div>
@@ -224,6 +249,6 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"
         integrity="sha384-OUW9euuUyxyHcAhTqbhI+Iyb8LMssXt/cpz0yXhs9UWG2/R/uaWdakx/4cfww7Vb"
         crossorigin="anonymous"></script>
-<script type="module" src="./tomaInventario.js?v=panel-operacion-2"></script>
+<script type="module" src="./tomaInventario.js?v=valor-inventario"></script>
 </body>
 </html>

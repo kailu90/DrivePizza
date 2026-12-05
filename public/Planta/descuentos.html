@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Descuentos de Planta - Drive Pizza</title>
+    <link rel="stylesheet" href="../Estilos/styles.css">
+    <link rel="stylesheet" href="../Estilos/adminProductos.css?v=toggle-activo">
+    <link rel="shortcut icon" href="../Imagenes/Isotipo.png" type="image/x-icon">
+</head>
+<body>
+
+<div id="header-container"></div>
+<div id="sidebar-container"></div>
+
+<main class="ap-main" id="dashboard__main" hidden>
+    <button type="button" class="toggle-btn" id="toggle-btn" aria-label="Alternar menú">‹</button>
+    <div class="ap-toolbar">
+        <h2 id="descuentos-titulo">Descuentos activos</h2>
+        <button type="button" class="ap-btn ap-btn--primary" id="descuentos-crear" hidden>Crear descuento</button>
+    </div>
+    <p id="descuentos-estado" class="ap-count" role="status"></p>
+    <div class="ap-table-wrap" id="descuentos-listado" hidden>
+        <table class="ap-table ap-table--descuentos" aria-labelledby="descuentos-titulo">
+            <thead>
+                <tr>
+                    <th scope="col">Nombre del descuento</th>
+                    <th scope="col">Observación</th>
+                    <th scope="col" class="ap-col-center">Porcentaje aplicado</th>
+                    <th scope="col" class="ap-col-center" id="descuentos-col-activo" hidden>Activo</th>
+                    <th scope="col" class="ap-col-center" id="descuentos-acciones" hidden>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="descuentos-filas"></tbody>
+        </table>
+    </div>
+</main>
+
+<dialog id="descuentos-modal" class="ap-modal-dialog" aria-labelledby="descuentos-modal-titulo">
+    <form id="descuentos-form" class="ap-modal__form">
+        <h2 id="descuentos-modal-titulo" class="ap-modal__title">Crear descuento</h2>
+        <div class="ap-modal__grid">
+            <div class="ap-field">
+                <label class="ap-label" for="descuento-nombre">Nombre del descuento</label>
+                <input id="descuento-nombre" name="nombre" class="ap-input" type="text" maxlength="100" required>
+            </div>
+            <div class="ap-field">
+                <label class="ap-label" for="descuento-porcentaje">Porcentaje aplicado</label>
+                <input id="descuento-porcentaje" name="porcentaje" class="ap-input" type="number" min="0.01" max="100" step="0.01" required>
+            </div>
+            <div class="ap-field ap-field--full">
+                <label class="ap-label" for="descuento-descripcion">Observación</label>
+                <textarea id="descuento-descripcion" name="descripcion" class="ap-input" rows="3" maxlength="500"></textarea>
+            </div>
+        </div>
+        <p class="ap-modal__error" id="descuentos-modal-error" role="status"></p>
+        <div class="ap-modal__actions">
+            <button type="button" class="ap-btn ap-btn--ghost" id="descuentos-cancelar">Cancelar</button>
+            <button type="submit" class="ap-btn ap-btn--primary" id="descuentos-guardar">Guardar</button>
+        </div>
+    </form>
+</dialog>
+
+<div id="footer-container"></div>
+<script type="module" src="./descuentos.js?v=toggle-activo"></script>
+</body>
+</html>

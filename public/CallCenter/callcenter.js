@@ -1,17 +1,21 @@
 import { supabase } from '../Api/supabaseConfig.js';
+import { ROLES_FIDELIZACION, ROLES_FIDELIZACION_ADMIN } from './fidelizacionAcceso.js';
 
-// Mostrar card de admin barrios solo para roles con permisos
+// Mostrar las tarjetas que corresponden al perfil.
 (async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
     const { data } = await supabase
         .from('usuarios')
-        .select('rol')
+        .select('rol, active')
         .eq('id', user.id)
         .single();
-    if (data && ['admin', 'callcenter-admin'].includes(data.rol)) {
+    if (data && ROLES_FIDELIZACION_ADMIN.includes(data.rol)) {
         document.getElementById('btn_admin_barrios').style.display = '';
         document.getElementById('btn_metricas').style.display = '';
+    }
+    if (data?.active && ROLES_FIDELIZACION.includes(data.rol)) {
+        document.getElementById('btn_fidelizacion').style.display = '';
     }
 })();
 
@@ -42,5 +46,6 @@ if ((localStorage.getItem('cc_ciudad') || '').toLowerCase() === 'cartago') {
 }
 document.getElementById('btn_pbx').addEventListener('click', () => navTo('./pbx.html'));
 document.getElementById('btn_clientes').addEventListener('click', () => navTo('./clientesCall.html'));
+document.getElementById('btn_fidelizacion').addEventListener('click', () => navTo('./fidelizacion.html'));
 document.getElementById('btn_admin_barrios').addEventListener('click', () => navTo('./adminBarrios.html'));
 document.getElementById('btn_metricas').addEventListener('click', () => navTo('./metricasCC.html'));

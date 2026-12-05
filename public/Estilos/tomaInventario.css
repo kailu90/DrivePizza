@@ -16,7 +16,7 @@
 }
 
 .ti-mensual__controles,
-.ti-mensual__vistas {
+.ti-mensual__vistas:not([hidden]) {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
@@ -107,8 +107,9 @@
     color: var(--color-primario);
 }
 
-#ti-mensual-operacion-estado:empty {
-    display: none;
+#ti-mensual-operacion-estado {
+    min-block-size: 1.5em;
+    margin-bottom: .6rem;
 }
 
 .ti-operacion .ti-mensual__indicadores {
@@ -121,6 +122,10 @@
     border-radius: 1.1rem;
     background: #fff;
     box-shadow: 0 2px 3px #2533200d;
+}
+
+.ti-operacion .ti-mensual__indicadores > div {
+    min-block-size: 11rem;
 }
 
 .ti-operacion .ti-mensual__indicadores dt {
@@ -154,18 +159,28 @@
     overflow-wrap: anywhere;
 }
 
+.ti-operacion__despachos {
+    margin-top: .55rem;
+    font-size: 1.3rem;
+    font-weight: 500;
+}
+
+.ti-operacion__despachos summary {
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.ti-operacion__despachos ul {
+    margin-top: .5rem;
+    padding-inline-start: 1.8rem;
+}
+
 .ti-operacion__paneles {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     align-items: start;
     gap: 1rem;
     margin-top: 1.4rem;
-}
-
-.ti-operacion__lateral {
-    display: grid;
-    min-width: 0;
-    gap: 1rem;
 }
 
 .ti-operacion__panel {
@@ -177,6 +192,51 @@
     margin: 0;
     color: var(--color-primario);
     font-size: 1.65rem;
+}
+
+.ti-operacion__acciones-ranking {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem 1rem;
+    margin: .5rem 0 1rem;
+}
+
+.ti-operacion__descripcion {
+    flex: 1 1 14rem;
+    margin: 0;
+    color: #555;
+    line-height: 1.45;
+}
+
+.ti-operacion__producciones {
+    grid-column: 1 / -1;
+}
+
+#ti-mensual-operacion-ranking > .ti-resumen-wrap,
+#ti-mensual-operacion-producciones > .ti-resumen-wrap {
+    max-height: none;
+}
+
+.ti-operacion__expandir:not([hidden]) {
+    margin-inline-start: auto;
+}
+
+.ti-operacion__datos {
+    min-block-size: 14rem;
+}
+
+.ti-operacion__paneles > .ti-operacion__panel .ti-operacion__datos {
+    min-block-size: 22rem;
+}
+
+.ti-operacion[aria-busy="true"] .ti-operacion__datos::before {
+    content: "";
+    display: block;
+    height: 10rem;
+    margin-top: 1.2rem;
+    border-radius: .6rem;
+    background: repeating-linear-gradient(#f4f6f1 0 1.8rem, transparent 1.8rem 2.7rem);
 }
 
 .ti-operacion__panel meter {
@@ -200,23 +260,6 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
-
-/* ── Card de inicio ── */
-.ti-iniciar-card {
-    max-width: 540px;
-    text-align: center;
-    background: #fff;
-    border: 1px solid #e0e0e0;
-    border-radius: 10px;
-    padding: 3rem 2.5rem;
-    margin-bottom: 3rem;
-}
-.ti-iniciar-card__icon  { font-size: 3.5rem; margin-bottom: 1rem; }
-.ti-iniciar-card__title { font-size: 1.5rem; font-weight: 700; color: #333; margin: 0 0 0.6rem; }
-.ti-iniciar-card__desc  {
-    font-size: 1.3rem; color: #666; margin: 0 0 2rem; line-height: 1.6;
-}
-.ti-iniciar-card__btn { font-size: 1.3rem; padding: 1rem 2.4rem; }
 
 /* ── Status bar ── */
 .ti-status-bar {
@@ -385,6 +428,11 @@
 }
 .ti-cell-cat { font-size: 1.15rem; color: #666; white-space: nowrap; }
 
+.ti-inicio-acciones {
+    display: flex;
+    justify-content: flex-end;
+}
+
 /* ── Historial ── */
 .ti-historial       { margin-top: 2rem; }
 .ti-historial__title {
@@ -534,7 +582,6 @@ dialog.ap-modal-dialog.ti-modal-wide { width: min(1100px, 98vw); }
     .ti-action-bar  { flex-direction: column; align-items: stretch; }
     .ti-actions-right { flex-direction: column; }
     .ti-filters     { flex-direction: column; align-items: stretch; }
-    .ti-iniciar-card { padding: 2rem 1.5rem; }
     .ti-stats-row   { gap: 0.8rem; }
     .ti-stat        { min-width: 68px; padding: 0.7rem 0.8rem; }
     .ti-stat__val   { font-size: 1.8rem; }

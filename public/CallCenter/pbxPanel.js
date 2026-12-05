@@ -59,6 +59,7 @@ export function initPbxPanel(containerId = 'pbx-body') {
     const callHistory  = (() => { try { return JSON.parse(localStorage.getItem(LS_LOG) || '[]'); } catch { return []; } })();
     let currentExt      = null;   // extensión SIP del agente
     let currentUsername = null;   // nombre del asesor
+    let cleanedExt      = null;
     let sipRegistered   = false;  // ¿SIP registrado?
 
     // ── Helpers ─────────────────────────────────────────────────────
@@ -398,16 +399,21 @@ export function initPbxPanel(containerId = 'pbx-body') {
     // ── API pública ──────────────────────────────────────────────────
     function update(state, data = {}) {
         const ext = data?.extension;
+        const conectado = state === 'registered' || state === 'ringing' || state === 'incall';
 
-        // Al registrar por primera vez: limpiar zombies y cargar historial
-        if (state === 'registered' && ext && ext !== currentExt) {
+        // El shell puede entregar el primer estado cuando ya hay una llamada.
+        if (conectado && ext && ext !== currentExt) {
             currentExt      = ext;
             currentUsername = data?.username || null;
-            _cleanupStale(ext);
+            cleanedExt      = null;
             loadCallsFromServer(ext);
         }
+        if (state === 'registered' && ext && ext !== cleanedExt) {
+            cleanedExt = ext;
+            _cleanupStale(ext);
+        }
 
-        sipRegistered = (state === 'registered' || state === 'ringing' || state === 'incall');
+        sipRegistered = conectado;
         updateStatusBar(state, data);
 
         if (state === 'ringing' || state === 'incall') {

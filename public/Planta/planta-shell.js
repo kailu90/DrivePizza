@@ -65,7 +65,8 @@ function _interceptarSidebar() {
 
 function _setActiveLink(page) {
     document.querySelectorAll('.sidebar__link').forEach(l => l.classList.remove('sidebar__link--active'));
-    document.querySelector(`.sidebar__link[href="${page}"]`)?.classList.add('sidebar__link--active');
+    const enlaceActivo = page === './tomaInventario.html?v=cierre' ? './tomaInventario.html' : page;
+    document.querySelector(`.sidebar__link[href="${enlaceActivo}"]`)?.classList.add('sidebar__link--active');
 }
 
 // ── Iframe load: eliminar splash + ocultar overlay ────────────────────────────
@@ -83,8 +84,8 @@ frame?.addEventListener('load', () => {
 
     // Sincronizar active link si el iframe navegó internamente
     try {
-        const path = new URL(frame.contentWindow.location.href).pathname;
-        const page = './' + path.split('/').pop();
+        const url = new URL(frame.contentWindow.location.href);
+        const page = './' + url.pathname.split('/').pop() + url.search;
         if (page !== _currentPage) { _currentPage = page; _setActiveLink(page); }
     } catch {}
 });

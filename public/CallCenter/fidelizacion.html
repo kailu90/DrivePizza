@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fidelización — Drive Pizza</title>
     <link rel="stylesheet" href="../Estilos/styles.css">
+    <link rel="stylesheet" href="./pedidosCallCenter.css">
+    <link rel="stylesheet" href="../Estilos/workspace.css?v=encabezado-compartido">
     <link rel="stylesheet" href="../Estilos/adminProductos.css">
-    <link rel="stylesheet" href="../Estilos/fidelizacion.css">
+    <link rel="stylesheet" href="../Estilos/fidelizacion.css?v=workspace">
     <link rel="shortcut icon" href="../Imagenes/Isotipo.png" type="image/x-icon">
 </head>
 <body>
@@ -19,26 +21,25 @@
     </span>
 </div>
 
-<div id="header-container"></div>
-<div id="sidebar-container"></div>
-
-<main class="ap-main">
-    <button class="toggle-btn" id="toggle-btn"><</button>
-
-    <div class="fid-page-header">
+<div id="fid-interfaz" hidden>
+<div data-cc-encabezado></div>
+<div id="workspace">
+<div id="layout-center" class="fid-centro">
+<main class="ap-main fid-callcenter-main" id="fid-contenido" hidden>
+    <div class="fid-page-header ap-toolbar">
         <h1 class="fid-page-title">⭐ Fidelización — Drive Puntos</h1>
     </div>
 
     <!-- Tabs -->
     <div class="fid-tabs" role="tablist">
-        <button class="fid-tab fid-tab--active" data-tab="config" role="tab">Configuración</button>
+        <button class="fid-tab" data-tab="config" data-fid-admin role="tab" hidden>Configuración</button>
         <button class="fid-tab" data-tab="premios" role="tab">Catálogo de premios</button>
         <button class="fid-tab" data-tab="redenciones" role="tab">Redenciones</button>
-        <button class="fid-tab" data-tab="bonos" role="tab">Bonos / Ajustes</button>
+        <button class="fid-tab" data-tab="bonos" role="tab" id="fid-tab-clientes">Clientes</button>
     </div>
 
     <!-- ── Tab: Configuración ──────────────────────────────── -->
-    <section class="fid-section fid-section--active" id="tab-config">
+    <section class="fid-section" id="tab-config">
         <div class="fid-card">
             <h2 class="fid-card__title">Configuración global del programa</h2>
             <form id="form-config" class="fid-form" novalidate>
@@ -76,7 +77,7 @@
     <section class="fid-section" id="tab-premios">
         <div class="ap-toolbar">
             <p class="ap-count" id="premios-count"></p>
-            <button class="ap-btn ap-btn--primary" id="btn-nuevo-premio">+ Nuevo premio</button>
+            <button class="ap-btn ap-btn--primary" id="btn-nuevo-premio" data-fid-admin hidden>+ Nuevo premio</button>
         </div>
         <div class="ap-table-wrap">
             <table class="ap-table">
@@ -103,15 +104,17 @@
             <div class="ap-toolbar__filters">
                 <select id="red-filtro-estado" class="ap-select">
                     <option value="">Todos los estados</option>
-                    <option value="activo">Activos</option>
+                    <option value="activo" selected>Activos</option>
                     <option value="usado">Usados</option>
                     <option value="expirado">Expirados</option>
                     <option value="anulado">Anulados</option>
                 </select>
-                <input type="search" id="red-filtro-buscar" class="ap-input" placeholder="Buscar cliente o código..." style="max-width:220px">
+                <input type="search" id="red-filtro-buscar" class="ap-input" placeholder="Código, teléfono o cliente…" aria-label="Buscar redenciones">
+                <button type="button" id="red-actualizar" class="ap-btn ap-btn--ghost">Actualizar</button>
             </div>
             <p class="ap-count" id="red-count"></p>
         </div>
+        <p id="red-msg" class="fid-msg" role="status"></p>
         <div class="ap-table-wrap">
             <table class="ap-table">
                 <thead>
@@ -135,7 +138,7 @@
     <!-- ── Tab: Bonos / Ajustes ───────────────────────────── -->
     <section class="fid-section" id="tab-bonos">
         <div class="fid-card" style="max-width:580px">
-            <h2 class="fid-card__title">Dar / Ajustar puntos a un cliente</h2>
+            <h2 class="fid-card__title" id="fid-titulo-clientes">Consultar puntos de un cliente</h2>
 
             <div class="ap-field">
                 <label class="ap-label" for="bono-tel">Teléfono del cliente</label>
@@ -173,7 +176,7 @@
         </div>
 
         <!-- Historial de bonos recientes -->
-        <div class="fid-card" style="margin-top:1.5rem">
+        <div class="fid-card" style="margin-top:1.5rem" data-fid-admin hidden>
             <h2 class="fid-card__title">Bonos/ajustes recientes</h2>
             <div class="ap-table-wrap">
                 <table class="ap-table">
@@ -195,6 +198,14 @@
         </div>
     </section>
 </main>
+<footer class="panel__footer">
+    <p class="footer__text">&copy; 2025 DrivePizza. Todos los derechos reservados.</p>
+</footer>
+</div>
+<div data-cc-panel-pbx></div>
+</div>
+<div id="workspace-overlay"></div>
+</div>
 
 <!-- Modal crear / editar premio -->
 <dialog id="premio-modal" class="ap-modal-dialog">
@@ -254,6 +265,6 @@
     </form>
 </dialog>
 
-<script type="module" src="./fidelizacion.js"></script>
+<script type="module" src="./fidelizacion.js?v=revision-flujo"></script>
 </body>
 </html>

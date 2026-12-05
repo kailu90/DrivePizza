@@ -4,10 +4,14 @@ import { CargarHeader, CargarSidebar, capitalizarSede } from '../DrivePizza/Shar
 import { UNIDADES_MEDIDA } from './planta.config.js';
 import { registrarMovimiento, ejecutarAjusteStock } from './inventoryService.js';
 import { verificarAccesoPlanta } from '../Auth/plantaAuth.js';
+import { cargarCatalogoDescuentos, formatoDescuento, ROLES_DESCUENTOS } from './descuentosService.js?v=estado';
+import { abrirDialogoEdicion, conectarEdicionTabla } from './modalEdicion.js';
+import { crearToggleActivo } from './toggleActivo.js';
 CargarSidebar();
 
 
 let usuarioActual = 'Admin';
+let puedeAplicarDescuento = false;
 
 // ── Caché sessionStorage ──────────────────────────────────────────────────────
 const CACHE_CATEGORIAS = 'ap_categorias';
@@ -39,6 +43,7 @@ const ROLES_AJUSTE = ['admin', 'planta-admin'];
 
 verificarAccesoPlanta(async ({ username, sede, rol }) => {
   usuarioActual = username;
+  puedeAplicarDescuento = ROLES_DESCUENTOS.includes(rol);
   CargarHeader(capitalizarSede(sede));
   await Promise.all([loadCategorias(), loadProducts(), loadProveedores()]);
   buildCatFilter();
@@ -176,15 +181,13 @@ function renderTable() {
       <td class="ap-cell ap-col-num">${p.stock ?? '—'}${p.sinLimiteStock ? ' <span title="Sin límite de stock">∞</span>' : ''}</td>
       <td class="ap-cell">${p.measurementUnit || '—'}</td>
       <td class="ap-cell ap-cell--pres">${p.quantities || '—'}</td>
-      <td class="ap-cell ap-col-center">
-        <label class="ap-toggle" title="${p.active ? 'Desactivar' : 'Activar'}">
-          <input type="checkbox" class="ap-toggle__input" data-id="${p._docId}" ${p.active ? 'checked' : ''}>
-          <span class="ap-toggle__slider"></span>
-        </label>
-      </td>
+      <td class="ap-cell ap-col-center" data-toggle-activo></td>
       <td class="ap-cell ap-col-center">
         <button class="ap-btn ap-btn--edit" data-id="${p._docId}">Editar</button>
       </td>`;
+    tr.querySelector('[data-toggle-activo]').append(crearToggleActivo({
+      id: p._docId, activo: p.active, etiqueta: `Producto activo: ${p.name}`,
+    }));
     tbody.appendChild(tr);
   });
 }
@@ -223,17 +226,79 @@ document.getElementById('ap-tbody').addEventListener('change', async (e) => {
   }
 });
 
-document.getElementById('ap-tbody').addEventListener('click', (e) => {
-  if (!e.target.classList.contains('ap-btn--edit')) return;
-  const docId = e.target.dataset.id;
-  const p = allProducts.find(x => x._docId === docId);
-  if (p) openModal(p);
-});
+conectarEdicionTabla(document.getElementById('ap-tbody'), id => allProducts.find(p => p._docId === id), openModal);
 
 // ── Modal ─────────────────────────────────────────────────────────────────────
 const modal  = document.getElementById('ap-modal');
+const tituloModal = document.getElementById('ap-modal-title');
 const form   = document.getElementById('ap-form');
 const errMsg = document.getElementById('ap-modal-error');
+const descuentoWrap = document.getElementById('ap-descuento-wrap');
+const descuentoSelect = document.getElementById('ap-descuento');
+const aplicarDescuento = document.getElementById('ap-descuento-aplicar');
+const descuentoEstado = document.getElementById('ap-descuento-estado');
+let solicitudDescuento = 0;
+
+async function cargarDescuentoProducto(producto) {
+  const solicitud = ++solicitudDescuento;
+  descuentoWrap.hidden = !puedeAplicarDescuento || !producto || producto.active === false;
+  if (descuentoWrap.hidden) return;
+
+  descuentoSelect.disabled = true;
+  aplicarDescuento.disabled = true;
+  descuentoEstado.textContent = 'Cargando descuentos…';
+  descuentoSelect.replaceChildren();
+  try {
+    const [descuentos, { data: asignacion, error }] = await Promise.all([
+      cargarCatalogoDescuentos(),
+      supabase.from('descuentos_planta_asignaciones').select('descuento_id')
+        .eq('producto_id', producto._docId).maybeSingle(),
+    ]);
+    if (solicitud !== solicitudDescuento) return;
+    if (error) throw error;
+    descuentoSelect.replaceChildren(new Option('Selecciona un descuento', ''), ...descuentos.map(descuento =>
+      new Option(`${descuento.nombre} (${formatoDescuento.format(Number(descuento.porcentaje) / 100)})`, descuento.id)));
+    const idAsignado = String(asignacion?.descuento_id ?? '');
+    const asignacionActiva = descuentos.some(descuento => String(descuento.id) === idAsignado);
+    if (asignacionActiva) descuentoSelect.value = idAsignado;
+    descuentoSelect.disabled = descuentos.length === 0;
+    descuentoEstado.textContent = idAsignado && !asignacionActiva
+      ? 'El descuento asignado está inactivo.'
+      : (descuentos.length ? '' : 'No hay descuentos activos.');
+  } catch (error) {
+    if (solicitud !== solicitudDescuento) return;
+    console.error('Error cargando el descuento del producto:', error);
+    descuentoEstado.textContent = 'No se pudieron cargar los descuentos.';
+  }
+}
+
+descuentoSelect.addEventListener('change', () => {
+  aplicarDescuento.disabled = !descuentoSelect.value;
+  descuentoEstado.textContent = '';
+});
+
+aplicarDescuento.addEventListener('click', async () => {
+  if (!puedeAplicarDescuento || descuentoWrap.hidden || aplicarDescuento.disabled || !editingDocId || !descuentoSelect.value) return;
+  const solicitud = solicitudDescuento;
+  const productoId = editingDocId;
+  const descuentoId = descuentoSelect.value;
+  aplicarDescuento.disabled = true;
+  descuentoSelect.disabled = true;
+  descuentoEstado.textContent = 'Aplicando descuento…';
+  try {
+    const { error } = await supabase.from('descuentos_planta_asignaciones')
+      .upsert({ producto_id: productoId, descuento_id: descuentoId }, { onConflict: 'producto_id' });
+    if (error) throw error;
+    if (solicitud === solicitudDescuento) descuentoEstado.textContent = 'Descuento aplicado al producto.';
+  } catch (error) {
+    if (solicitud !== solicitudDescuento) return;
+    console.error('Error aplicando descuento al producto:', error);
+    descuentoEstado.textContent = 'No se pudo aplicar el descuento.';
+    aplicarDescuento.disabled = false;
+  } finally {
+    if (solicitud === solicitudDescuento) descuentoSelect.disabled = false;
+  }
+});
 
 async function openModal(product = null) {
   // Recargar proveedores si el caché fue invalidado (ej: se creó uno nuevo en otra pestaña)
@@ -241,8 +306,6 @@ async function openModal(product = null) {
 
   editingDocId = product ? product._docId : null;
   const isEdit = !!product;
-  document.getElementById('ap-modal-title').textContent = isEdit ? 'Editar producto' : 'Nuevo producto';
-  errMsg.textContent = '';
 
   document.getElementById('f-nombre').value         = product?.name           ?? '';
   document.getElementById('f-categoria').value      = product?.idCategory     ?? '';
@@ -283,7 +346,8 @@ async function openModal(product = null) {
 
   document.getElementById('ap-btn-delete-modal').style.display = isEdit ? 'inline-flex' : 'none';
 
-  modal.showModal();
+  abrirDialogoEdicion(modal, tituloModal, isEdit ? 'Editar producto' : 'Nuevo producto', errMsg);
+  cargarDescuentoProducto(product);
 }
 
 document.getElementById('ap-btn-delete-modal').addEventListener('click', async () => {

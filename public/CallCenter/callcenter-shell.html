@@ -256,7 +256,7 @@
 
     function _waOffset() {
         const panel = document.getElementById('wa-panel');
-        if (panel.style.display === 'none') return 0;
+        if (panel.style.display === 'none' || window.matchMedia('(max-width: 768px)').matches) return 0;
         return panel.classList.contains('expanded') ? 420 : 60;
     }
     function _postWaOffset() {
@@ -278,12 +278,14 @@
     // Oculto por defecto — callcenter.html (index) lo mantiene oculto
     _setWaVisible(false);
 
-    document.getElementById('wa-strip').addEventListener('click', () => {
+    function _toggleWaPanel() {
         const panel = document.getElementById('wa-panel');
         panel.classList.toggle('expanded');
         if (!panel.classList.contains('expanded')) _resetWaView?.();
         _postWaOffset();
-    });
+    }
+    document.getElementById('wa-strip').addEventListener('click', _toggleWaPanel);
+    window.matchMedia('(max-width: 768px)').addEventListener('change', _postWaOffset);
 
     document.addEventListener('wa:conteos', (e) => {
         const badge  = document.getElementById('wa-badge-hdr');
@@ -299,17 +301,22 @@
 
     // ── postMessage al iframe ─────────────────────────────────────────────────
     let _sipState = 'offline';
+    let _sipDetalle = {};
     window._sipState = 'offline'; // inicializado aquí — postToFrame lo actualiza en cada cambio
-    function postToFrame(state, extra = {}) {
-        _sipState = state;
-        window._sipState = state;
-        const msg = {
+    function mensajeEstadoSip() {
+        return {
             type:      'sip-state',
-            state,
+            state:     _sipState,
             username:  window._usuarioCC?.username  || '',
             extension: window._usuarioCC?.extension || '',
-            ...extra
+            ..._sipDetalle
         };
+    }
+    function postToFrame(state, extra) {
+        if (state !== _sipState || extra) _sipDetalle = extra ?? {};
+        _sipState = state;
+        window._sipState = state;
+        const msg = mensajeEstadoSip();
         [document.getElementById('cc-frame'), _historialFrame]
             .filter(Boolean)
             .forEach(f => f.contentWindow?.postMessage(msg, '*'));
@@ -380,6 +387,10 @@
         if (e.data?.type === 'wa-visible') {
             _setWaVisible(e.data.show !== false);
         }
+        if (e.data?.type === 'wa-toggle' && e.origin === window.location.origin &&
+            e.source === document.getElementById('cc-frame').contentWindow) {
+            _toggleWaPanel();
+        }
         if (e.data?.type === 'filtros-panel') {
             const waPanel = document.getElementById('wa-panel');
             if (e.data.open) {
@@ -433,11 +444,7 @@
             if (_historialFrame.style.display !== 'none') {
                 hideOverlay();
                 _historialFrame.contentWindow?.postMessage({ type: 'frame-visible', params: _historialPendingParams || {} }, '*');
-                _historialFrame.contentWindow?.postMessage({
-                    type: 'sip-state', state: _sipState,
-                    username: window._usuarioCC?.username || '',
-                    extension: window._usuarioCC?.extension || ''
-                }, '*');
+                _historialFrame.contentWindow?.postMessage(mensajeEstadoSip(), '*');
                 _historialPendingParams = null;
             }
         }, { once: true });
@@ -463,11 +470,7 @@
                 // Precargado y listo — switch instantáneo sin overlay
                 _historialFrame.style.display = 'block';
                 _historialFrame.contentWindow?.postMessage({ type: 'frame-visible', params }, '*');
-                _historialFrame.contentWindow?.postMessage({
-                    type: 'sip-state', state: _sipState,
-                    username: window._usuarioCC?.username || '',
-                    extension: window._usuarioCC?.extension || ''
-                }, '*');
+                _historialFrame.contentWindow?.postMessage(mensajeEstadoSip(), '*');
             } else if (_historialFrame) {
                 // Precarga en progreso — guardar params y mostrar overlay hasta que termine
                 _historialPendingParams = params;
@@ -820,7 +823,7 @@
     function showInCall(caller) {
         stopRing();
         panelLabel.textContent = 'En llamada';
-        postToFrame('incall');
+        postToFrame('incall', { callerNumber: caller });
         callerNum.textContent  = caller;
         timerEl.style.display  = 'block';
         timerEl.textContent    = '0:00';

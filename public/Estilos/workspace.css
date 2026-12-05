@@ -171,4 +171,9 @@
     .panel-header { width: 100%; padding-right: 16px; }
 
     .btn-panel-mobile { display: flex; }
+
+    .cc-workspace-header .logout-text { display: none; }
+    .cc-workspace-header .logout-icon { display: block; }
+    .cc-workspace-header #btn-logout { padding: 4px 6px; font-size: 0; }
+    .cc-workspace-header .header-controls { gap: 4px; }
 }

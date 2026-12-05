@@ -1,9 +1,25 @@
 /* ══════════════════════════════════════════════════════
-   Fidelizacion — panel admin (Planta)
+   Fidelización — CallCenter
    Complementa adminProductos.css y styles.css
    ══════════════════════════════════════════════════════ */
 
 /* ── Page header ──────────────────────────────────────── */
+.fid-callcenter-main {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    margin: 0;
+}
+
+.fid-centro {
+    display: flex;
+    flex-direction: column;
+}
+
+.fid-centro .panel__footer {
+    flex-shrink: 0;
+}
+
 .fid-page-header {
     margin-bottom: 1.6rem;
 }

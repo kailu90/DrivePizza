@@ -71,6 +71,16 @@
 .ap-table th:nth-child(9)  { width: 7%;  } /* Activo */
 .ap-table th:nth-child(10) { width: 10%; } /* Acciones */
 
+.ap-table--descuentos {
+  min-width: 520px;
+}
+
+.ap-table--descuentos th:nth-child(1) { width: 32%; }
+.ap-table--descuentos th:nth-child(2) { width: auto; }
+.ap-table--descuentos th:nth-child(3) { width: 24%; }
+.ap-table--descuentos th:nth-child(4) { width: 10%; }
+.ap-table--descuentos th:nth-child(5) { width: 16%; }
+
 /* Badge de rotación */
 .ap-rot {
   display: inline-block;
@@ -169,10 +179,14 @@
   display: inline-flex;
   align-items: center;
   cursor: pointer;
+  position: relative;
 }
 
 .ap-toggle__input {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
 }
 
 .ap-toggle__slider {
@@ -202,6 +216,11 @@
 
 .ap-toggle__input:checked + .ap-toggle__slider::after {
   transform: translateX(18px);
+}
+
+.ap-toggle__input:focus-visible + .ap-toggle__slider {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
 }
 
 /* Modal, ap-field, ap-label, ap-checkbox → movidos a styles.css (globales) */
