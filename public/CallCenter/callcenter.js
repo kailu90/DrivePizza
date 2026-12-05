@@ -1,5 +1,5 @@
 import { supabase } from '../Api/supabaseConfig.js';
-import { ROLES_FIDELIZACION, ROLES_FIDELIZACION_ADMIN } from './fidelizacionAcceso.js';
+import { puedeAccederFidelizacion } from './fidelizacionAcceso.js?v=admin';
 
 // Mostrar las tarjetas que corresponden al perfil.
 (async () => {
@@ -10,11 +10,11 @@ import { ROLES_FIDELIZACION, ROLES_FIDELIZACION_ADMIN } from './fidelizacionAcce
         .select('rol, active')
         .eq('id', user.id)
         .single();
-    if (data && ROLES_FIDELIZACION_ADMIN.includes(data.rol)) {
+    if (data && ['admin', 'callcenter-admin'].includes(data.rol)) {
         document.getElementById('btn_admin_barrios').style.display = '';
         document.getElementById('btn_metricas').style.display = '';
     }
-    if (data?.active && ROLES_FIDELIZACION.includes(data.rol)) {
+    if (puedeAccederFidelizacion(data)) {
         document.getElementById('btn_fidelizacion').style.display = '';
     }
 })();

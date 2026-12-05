@@ -1,2 +1,5 @@
 export const ROLES_FIDELIZACION_ADMIN = ['admin', 'callcenter-admin'];
-export const ROLES_FIDELIZACION = [...ROLES_FIDELIZACION_ADMIN, 'callcenter'];
+
+export function puedeAccederFidelizacion(perfil) {
+    return perfil?.active === true && perfil.rol === 'admin';
+}

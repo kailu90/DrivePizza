@@ -5,7 +5,7 @@ import { openBarriosModal } from './modalBarrios.js';
 import { montarCallCenter, iniciarPanelTelefonia } from './workspaceCallCenter.js?v=sip-activo';
 import { formatearFechaColombia } from '../Shared/fechasColombia.js';
 import { abrirDialogoEdicion } from '../Planta/modalEdicion.js';
-import { ROLES_FIDELIZACION, ROLES_FIDELIZACION_ADMIN } from './fidelizacionAcceso.js';
+import { puedeAccederFidelizacion, ROLES_FIDELIZACION_ADMIN } from './fidelizacionAcceso.js?v=admin';
 
 // ── Estado ────────────────────────────────────────────────────────────────────
 let allPremios      = [];
@@ -23,7 +23,7 @@ async function iniciarFidelizacion() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { window.top.location.href = '../index.html'; return; }
     const { data: perfil } = await supabase.from('usuarios').select('rol, username, active').eq('id', user.id).single();
-    if (!perfil?.active || !ROLES_FIDELIZACION.includes(perfil.rol)) {
+    if (!puedeAccederFidelizacion(perfil)) {
         window.location.href = './callcenter.html';
         return;
     }
