@@ -544,13 +544,19 @@ window.addEventListener('click', (e) => {
 document.getElementById('btn-confirmar-cancelar').addEventListener('click', async (event) => {
     const boton = event.currentTarget;
     if (!pedidoPendienteCancelar || boton.disabled) return;
-    const motivo = document.getElementById('cancelar-motivo').value.trim();
+    const campoMotivo = document.getElementById('cancelar-motivo');
+    const motivo = campoMotivo.value.trim();
+    if (!motivo) {
+        campoMotivo.value = '';
+        campoMotivo.reportValidity();
+        return;
+    }
     boton.disabled = true;
 
     try {
         const { data, error } = await supabase
             .from('pedidos_callcenter')
-            .update({ estado: 'cancelado', motivo_cancelacion: motivo || null })
+            .update({ estado: 'cancelado', motivo_cancelacion: motivo })
             .eq('id', pedidoPendienteCancelar)
             .eq('estado', 'en preparacion')
             .select('id')

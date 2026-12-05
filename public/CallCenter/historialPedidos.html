@@ -255,8 +255,8 @@
                 <h3 id="cancelar-titulo" class="mpedido-cliente">Cancelar pedido</h3>
                 <span id="cancelar-numero" class="mpedido-npedido"></span>
             </header>
-            <label for="cancelar-motivo">Motivo de cancelación <span>(opcional)</span></label>
-            <textarea id="cancelar-motivo" rows="3"></textarea>
+            <label for="cancelar-motivo">Observación de cancelación <span>(obligatoria)</span></label>
+            <textarea id="cancelar-motivo" rows="3" required></textarea>
             <p id="cancelar-error" role="status" hidden></p>
             <div class="cancelar-acciones">
                 <button type="button" id="btn-cerrar-cancelar">Volver</button>
@@ -267,7 +267,7 @@
 </div>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-<script type="module" src="../CallCenter/historialPedidos.js?v=hora-cancelacion"></script>
+<script type="module" src="../CallCenter/historialPedidos.js?v=observacion-obligatoria"></script>
 
 </body>
 </html>

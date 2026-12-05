@@ -797,14 +797,21 @@ document.getElementById("btn-confirmar-cancelar").addEventListener("click", asyn
     const pedido = pedidoPendienteCancelar;
     const { id, tipo } = pedido;
     const estadosCancelables = tipo === "reserva" ? ['pendiente', 'recibido'] : ['en preparacion'];
-    const motivo = document.getElementById("cancelar-motivo").value.trim();
+    const campoMotivo = document.getElementById("cancelar-motivo");
+    const motivo = campoMotivo.value.trim();
     const aviso = document.getElementById("cancelar-error");
+    if (!motivo) {
+        aviso.textContent = "Escribe una observación para cancelar.";
+        aviso.hidden = false;
+        campoMotivo.focus();
+        return;
+    }
     aviso.hidden = true;
     boton.disabled = true;
     try {
         const { data, error } = await supabase
             .from('pedidos_callcenter')
-            .update({ estado: 'cancelado', motivo_cancelacion: motivo || null })
+            .update({ estado: 'cancelado', motivo_cancelacion: motivo })
             .eq('id', id)
             .in('estado', estadosCancelables)
             .select('id')

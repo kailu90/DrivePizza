@@ -20,6 +20,10 @@ BEGIN
         -- Una confirmación de impresión o un avance tardío no reabre el pedido.
         RETURN NULL;
     ELSIF NEW.estado = 'cancelado' AND OLD.estado IS DISTINCT FROM NEW.estado THEN
+        IF NEW.motivo_cancelacion IS NULL OR NEW.motivo_cancelacion !~ '[^[:space:]]' THEN
+            RAISE EXCEPTION 'La observación de cancelación es obligatoria' USING ERRCODE = '23514';
+        END IF;
+
         NEW.cancelado_por := auth.uid();
         NEW.ts_cancelado := clock_timestamp();
 

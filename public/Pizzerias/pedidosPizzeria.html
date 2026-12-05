@@ -212,7 +212,8 @@
     <div class="modal-content" style="max-width:400px;">
         <h3>Cancelar Pedido</h3>
         <p id="cancelar-descripcion" style="margin:8px 0; color:#555;"></p>
-        <textarea id="cancelar-motivo" placeholder="Motivo de cancelación (opcional)..."
+        <label for="cancelar-motivo">Observación de cancelación (obligatoria)</label>
+        <textarea id="cancelar-motivo" required
             style="width:100%; margin-top:8px; padding:10px; border-radius:8px; border:1px solid #ddd; min-height:80px; font-size:14px; box-sizing:border-box; resize:vertical;"></textarea>
         <div style="display:flex; gap:10px; margin-top:15px;">
             <button id="btn-confirmar-cancelar" class="btn-accion btn-cancelar" style="flex:1; padding:12px;">Confirmar Cancelación</button>
@@ -221,7 +222,7 @@
     </div>
 </div>
 
-<script type="module" src="pedidosPizzeria.js?v=confirmar-cancelacion"></script>
+<script type="module" src="pedidosPizzeria.js?v=observacion-obligatoria"></script>
 
 </body>
 </html>
