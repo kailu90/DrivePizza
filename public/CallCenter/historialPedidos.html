@@ -6,7 +6,7 @@
     <title>Historial de Pedidos - CallCenter</title>
     <link rel="stylesheet" href="../Estilos/styles.css">
     <link rel="stylesheet" href="../Estilos/skeleton.css">
-    <link rel="stylesheet" href="../Estilos/historialPedidos.css">
+    <link rel="stylesheet" href="../Estilos/historialPedidos.css?v=cancelacion-en-detalle">
     <link rel="stylesheet" href="../Estilos/modalDetalle.css">
     <link rel="stylesheet" href="../Estilos/paginacion.css">
     <link rel="stylesheet" href="pedidosCallCenter.css">
@@ -250,25 +250,24 @@
         <div id="modal-stepper"></div>
         <div class="mpedido-cancel-area" id="modal-cancel-area"></div>
 
-    </div>
-</div>
-
-<!-- Modal confirmación cancelación -->
-<div class="modal-overlay" id="modal-cancelar" style="display:none;">
-    <div class="modal-content" style="max-width:400px;">
-        <h3>Cancelar Pedido</h3>
-        <p id="cancelar-descripcion" style="margin:8px 0; color:#555;"></p>
-        <textarea id="cancelar-motivo" placeholder="Motivo de cancelación (opcional)..."
-            style="width:100%; margin-top:8px; padding:10px; border-radius:8px; border:1px solid #ddd; min-height:80px; font-size:14px; box-sizing:border-box; resize:vertical;"></textarea>
-        <div style="display:flex; gap:10px; margin-top:15px;">
-            <button id="btn-confirmar-cancelar" class="btn-accion btn-cancelar" style="flex:1; padding:12px;">Confirmar Cancelación</button>
-            <button id="btn-cerrar-cancelar" class="btn-accion" style="flex:1; padding:12px; background:#95a5a6; color:white;">Volver</button>
-        </div>
+        <section id="cancelacion-detalle" class="cancelar-cuerpo" aria-labelledby="cancelar-titulo" hidden>
+            <header class="cancelar-encabezado">
+                <h3 id="cancelar-titulo" class="mpedido-cliente">Cancelar pedido</h3>
+                <span id="cancelar-numero" class="mpedido-npedido"></span>
+            </header>
+            <label for="cancelar-motivo">Motivo de cancelación <span>(opcional)</span></label>
+            <textarea id="cancelar-motivo" rows="3"></textarea>
+            <p id="cancelar-error" role="status" hidden></p>
+            <div class="cancelar-acciones">
+                <button type="button" id="btn-cerrar-cancelar">Volver</button>
+                <button type="button" id="btn-confirmar-cancelar" class="btn-cancelar-pedido">Confirmar cancelación</button>
+            </div>
+        </section>
     </div>
 </div>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-<script type="module" src="../CallCenter/historialPedidos.js?v=revision-flujo"></script>
+<script type="module" src="../CallCenter/historialPedidos.js?v=hora-cancelacion"></script>
 
 </body>
 </html>

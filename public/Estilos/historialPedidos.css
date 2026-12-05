@@ -840,3 +840,91 @@ html, body {
     .ra-total-dia strong { font-size: 1.6rem; }
 }
 
+.cancelar-encabezado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 12px;
+}
+
+.cancelar-encabezado h3 {
+    margin: 0;
+}
+
+.cancelar-cuerpo:not([hidden]) {
+    display: grid;
+    gap: 8px;
+    padding: 0 20px 26px;
+    font-size: 1.3rem;
+}
+
+#cancelar-error {
+    margin: 0;
+    color: #b42318;
+}
+
+.cancelar-cuerpo label {
+    color: #333;
+    font-weight: 700;
+}
+
+.cancelar-cuerpo label span {
+    color: #666;
+    font-weight: 400;
+}
+
+#cancelar-motivo {
+    width: 100%;
+    min-height: 80px;
+    box-sizing: border-box;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    padding: 10px;
+    font: inherit;
+    resize: vertical;
+}
+
+.cancelar-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.cancelar-acciones button {
+    flex: 1 1 auto;
+    width: auto;
+    min-height: 40px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#btn-cerrar-cancelar {
+    border: 1px solid #ccc;
+    background: #fff;
+    color: #333;
+}
+
+#btn-cerrar-cancelar:hover {
+    background: #f0f0f0;
+}
+
+.cancelar-acciones .btn-cancelar-pedido {
+    border-color: var(--color-primario);
+    background: var(--color-primario);
+    color: #fff;
+}
+
+.cancelar-acciones .btn-cancelar-pedido:hover:not(:disabled) {
+    filter: brightness(0.9);
+}
+
+.cancelar-acciones .btn-cancelar-pedido:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+

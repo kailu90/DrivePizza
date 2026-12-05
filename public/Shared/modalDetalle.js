@@ -32,11 +32,14 @@ export function normalizarPedido(row) {
         tsPreparacion:    row.ts_preparacion,
         tsDespachado:     row.ts_despachado,
         tsEntregado:      row.ts_entregado,
+        tsCancelado:      row.ts_cancelado,
         cantidadPersonas:  row.cantidad_personas,
         fechaReserva:      row.fecha_reserva,
         horaReserva:       row.hora_reserva,
         impreso:           row.impreso           || false,
         motivoCancelacion: row.motivo_cancelacion || null,
+        canceladoPor:      row.cancelado_por || null,
+        canceladoPorNombre: row.cancelado_por_nombre || null,
     };
 }
 

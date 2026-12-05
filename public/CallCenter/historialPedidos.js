@@ -10,7 +10,7 @@ initVersionBanner();
 import { crearPaginacion } from '../Shared/paginacion.js';
 import { buildComandaCC, printViaIframe } from '../Shared/comanda.js';
 import { badgeEstado, badgeCanal } from '../Shared/badges.js';
-import { normalizarPedido } from '../Shared/modalDetalle.js';
+import { normalizarPedido } from '../Shared/modalDetalle.js?v=hora-cancelacion';
 import { initCiudadToggle, getCiudadActual } from '../Shared/ciudadToggle.js';
 
 montarCallCenter({ ciudad: true });
@@ -453,9 +453,17 @@ function estadoAIdx(estado) {
 
 function renderStepper(p, esActivo) {
     if (p.estado === "cancelado") {
+        const hora = formatHora(p.tsCancelado);
+        const motivo = document.createElement("small");
+        motivo.textContent = p.motivoCancelacion || "";
+        const autor = document.createElement("small");
+        const usuario = p.canceladoPorNombre || p.canceladoPor;
+        if (usuario) autor.textContent = `Cancelado por: ${usuario}`;
         return `<div class="modal-cancelado">
-            <span>✕ Pedido cancelado</span>
-            ${p.motivoCancelacion ? `<small>${p.motivoCancelacion}</small>` : ""}
+            <span>✕ ${p.tipo === "reserva" ? "Reserva cancelada" : "Pedido cancelado"}</span>
+            ${hora ? `<time class="step-time" datetime="${p.tsCancelado}">${hora}</time>` : ""}
+            ${usuario ? autor.outerHTML : ""}
+            ${p.motivoCancelacion ? motivo.outerHTML : ""}
         </div>`;
     }
 
@@ -550,6 +558,7 @@ window.imprimirComanda = async (id) => {
 
 // ── MODAL DETALLE ──────────────────────────────────────────────────────
 function abrirDetalle(p) {
+    plegarCancelacion();
     const esReserva          = p.tipo === "reserva";
     const esTaller           = p.tipo === "taller_pizzeritos";
     const esReservaPizzeritos = p.tipo === "reserva_pizzeritos";
@@ -690,11 +699,16 @@ function abrirDetalle(p) {
         : "";
 
     let cancelArea = "";
-    if (esActivo && p.estado === "en preparacion" && p.tipo !== 'reserva' && p.tipo !== 'taller_pizzeritos' && p.tipo !== 'reserva_pizzeritos')
-        cancelArea += `<button class="btn-cancelar-pedido" onclick="abrirModalCancelar('${p.id}', '${p.nPedido}')">✕ Cancelar pedido</button>`;
+    const puedeCancelarPedido = ['pizzeria', 'callcenter'].includes(rolUsuario) &&
+        p.estado === "en preparacion" && !esReserva && !esTaller && !esReservaPizzeritos;
+    const puedeCancelarReserva = rolUsuario === "callcenter" &&
+        esReserva && ['pendiente', 'recibido'].includes(p.estado);
+    if (puedeCancelarPedido || puedeCancelarReserva)
+        cancelArea += `<button type="button" id="btn-abrir-cancelacion" class="btn-cancelar-pedido" aria-controls="cancelacion-detalle" aria-expanded="false">✕ Cancelar ${esReserva ? "reserva" : "pedido"}</button>`;
     if (p.estado === "pendiente" && esAdmin)
         cancelArea += `<button class="btn-marcar-recibido" onclick="marcarRecibido('${p.id}', ${impreso})">✓ Marcar como recibido</button>`;
     document.getElementById("modal-cancel-area").innerHTML = cancelArea;
+    document.getElementById("btn-abrir-cancelacion")?.addEventListener("click", () => desplegarCancelacion(p));
 
     // Botón imprimir en el header
     const tooltipImprimir = ['callcenter', 'callcenter-admin', 'admin'].includes(rolUsuario)
@@ -716,6 +730,7 @@ function abrirDetalle(p) {
 }
 
 function cerrarDetalle() {
+    plegarCancelacion();
     document.getElementById("modal-detalle").style.display = "none";
 }
 
@@ -747,38 +762,71 @@ window.cambiarEstado = async (pedidoId, nuevoEstado) => {
 };
 
 // ── CANCELAR ──────────────────────────────────────────────────────────
-window.abrirModalCancelar = (pedidoId, nPedido) => {
-    pedidoPendienteCancelar = pedidoId;
-    document.getElementById("cancelar-descripcion").textContent = `¿Cancelar el pedido #${nPedido}?`;
-    document.getElementById("cancelar-motivo").value = "";
-    document.getElementById("modal-cancelar").style.display = "flex";
-    setTimeout(() => document.getElementById("cancelar-motivo").focus(), 100);
-};
-
-function cerrarModalCancelar() {
-    pedidoPendienteCancelar = null;
-    document.getElementById("modal-cancelar").style.display = "none";
+function desplegarCancelacion(pedido) {
+    pedidoPendienteCancelar = pedido;
+    const esReserva = pedido.tipo === "reserva";
+    document.getElementById("cancelar-titulo").textContent = esReserva ? "Cancelar reserva" : "Cancelar pedido";
+    document.getElementById("cancelar-numero").textContent = `#${pedido.nPedido ?? "—"}`;
+    const motivo = document.getElementById("cancelar-motivo");
+    motivo.value = "";
+    document.getElementById("cancelar-error").hidden = true;
+    document.getElementById("cancelacion-detalle").hidden = false;
+    const boton = document.getElementById("btn-abrir-cancelacion");
+    boton.setAttribute("aria-expanded", "true");
+    boton.hidden = true;
+    motivo.focus();
 }
 
-document.getElementById("btn-cerrar-cancelar").addEventListener("click", cerrarModalCancelar);
-document.getElementById("modal-cancelar").addEventListener("click", e => {
-    if (e.target === document.getElementById("modal-cancelar")) cerrarModalCancelar();
+function plegarCancelacion() {
+    pedidoPendienteCancelar = null;
+    document.getElementById("cancelacion-detalle").hidden = true;
+    const boton = document.getElementById("btn-abrir-cancelacion");
+    if (boton) {
+        boton.setAttribute("aria-expanded", "false");
+        boton.hidden = false;
+    }
+}
+
+document.getElementById("btn-cerrar-cancelar").addEventListener("click", () => {
+    plegarCancelacion();
+    document.getElementById("btn-abrir-cancelacion")?.focus();
 });
-document.getElementById("btn-confirmar-cancelar").addEventListener("click", async () => {
-    if (!pedidoPendienteCancelar) return;
+document.getElementById("btn-confirmar-cancelar").addEventListener("click", async (event) => {
+    const boton = event.currentTarget;
+    if (!pedidoPendienteCancelar || boton.disabled) return;
+    const pedido = pedidoPendienteCancelar;
+    const { id, tipo } = pedido;
+    const estadosCancelables = tipo === "reserva" ? ['pendiente', 'recibido'] : ['en preparacion'];
     const motivo = document.getElementById("cancelar-motivo").value.trim();
+    const aviso = document.getElementById("cancelar-error");
+    aviso.hidden = true;
+    boton.disabled = true;
     try {
-        const { error } = await supabase
+        const { data, error } = await supabase
             .from('pedidos_callcenter')
             .update({ estado: 'cancelado', motivo_cancelacion: motivo || null })
-            .eq('id', pedidoPendienteCancelar);
+            .eq('id', id)
+            .in('estado', estadosCancelables)
+            .select('id')
+            .maybeSingle();
         if (error) throw error;
-        cerrarModalCancelar();
-        cerrarDetalle();
+        if (!data) {
+            if (pedidoPendienteCancelar === pedido) {
+                aviso.textContent = "No se pudo completar la cancelación. Revisa el estado y tus permisos.";
+                aviso.hidden = false;
+            }
+            return;
+        }
+        if (pedidoPendienteCancelar === pedido) cerrarDetalle();
         await cargarPedidos(filtrosActuales, true);
     } catch (e) {
-        alert("Error al cancelar. Intenta de nuevo.");
+        if (pedidoPendienteCancelar === pedido) {
+            aviso.textContent = "Error al cancelar. Intenta de nuevo.";
+            aviso.hidden = false;
+        }
         console.error(e);
+    } finally {
+        boton.disabled = false;
     }
 });
 

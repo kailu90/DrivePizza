@@ -541,20 +541,31 @@ window.addEventListener('click', (e) => {
     if (e.target === document.getElementById('modal-cancelar')) cerrarModalCancelar();
 });
 
-document.getElementById('btn-confirmar-cancelar').addEventListener('click', async () => {
-    if (!pedidoPendienteCancelar) return;
+document.getElementById('btn-confirmar-cancelar').addEventListener('click', async (event) => {
+    const boton = event.currentTarget;
+    if (!pedidoPendienteCancelar || boton.disabled) return;
     const motivo = document.getElementById('cancelar-motivo').value.trim();
+    boton.disabled = true;
 
     try {
-        const { error } = await supabase
+        const { data, error } = await supabase
             .from('pedidos_callcenter')
             .update({ estado: 'cancelado', motivo_cancelacion: motivo || null })
-            .eq('id', pedidoPendienteCancelar);
+            .eq('id', pedidoPendienteCancelar)
+            .eq('estado', 'en preparacion')
+            .select('id')
+            .maybeSingle();
         if (error) throw error;
+        if (!data) {
+            alert('No se pudo completar la cancelación. Revisa el estado y tus permisos.');
+            return;
+        }
         cerrarModalCancelar();
         cerrarModalPedido();
     } catch (e) {
         alert('Error al cancelar. Intenta de nuevo.');
         console.error(e);
+    } finally {
+        boton.disabled = false;
     }
 });
