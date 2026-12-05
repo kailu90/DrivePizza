@@ -41,7 +41,7 @@ BEGIN
                 COALESCE(OLD.tipo, 'pedido') = 'pedido'
                 AND OLD.estado = 'en preparacion'
                 AND (
-                    perfil.rol = 'callcenter'
+                    perfil.rol IN ('callcenter', 'admin')
                     OR (
                         perfil.rol = 'pizzeria'
                         AND NULLIF(btrim(perfil.sede), '') = OLD.sede

@@ -709,9 +709,9 @@ function abrirDetalle(p) {
         : "";
 
     let cancelArea = "";
-    const puedeCancelarPedido = ['pizzeria', 'callcenter'].includes(rolUsuario) &&
-        p.estado === "en preparacion" && (!p.tipo || p.tipo === "pedido") &&
-        (rolUsuario === "callcenter" || p.sede === sedeUsuario);
+    const puedeCancelarPedido = (['callcenter', 'admin'].includes(rolUsuario) ||
+        (rolUsuario === "pizzeria" && p.sede === sedeUsuario)) &&
+        p.estado === "en preparacion" && (!p.tipo || p.tipo === "pedido");
     const puedeCancelarReserva = rolUsuario === "callcenter" &&
         esReserva && ['pendiente', 'recibido'].includes(p.estado);
     if (puedeCancelarPedido || puedeCancelarReserva)
