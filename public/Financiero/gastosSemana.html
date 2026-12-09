@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gastos por Semana — Planta</title>
+    <link rel="stylesheet" href="../Estilos/styles.css">
+    <link rel="stylesheet" href="../Estilos/financiero.css">
+    <link rel="shortcut icon" href="../Imagenes/logo.png" type="image/x-icon">
+</head>
+<body>
+
+<div class="gs-wrap">
+
+    <!-- Topbar: navegación de mes + tabs de semana -->
+    <div class="gs-topbar">
+        <div class="gs-period-nav">
+            <button class="gs-btn-nav" id="gs-prev">&#8249;</button>
+            <span class="gs-period-label" id="gs-period-label">—</span>
+            <button class="gs-btn-nav" id="gs-next">&#8250;</button>
+        </div>
+        <div class="gs-tabs" id="gs-tabs"></div>
+    </div>
+
+    <!-- Título semana activa -->
+    <h2 class="gs-sem-titulo" id="gs-sem-titulo"></h2>
+
+    <!-- Estado carga -->
+    <p class="gs-loading" id="gs-loading">Cargando...</p>
+
+    <!-- Grid de 4 columnas -->
+    <div class="gs-grid" id="gs-grid"></div>
+
+    <!-- Total general -->
+    <div class="gs-total-general" id="gs-total-general" style="display:none">
+        <span class="gs-total-general__label">Total general semana</span>
+        <span class="gs-total-general__valor" id="gs-total-gral-valor"></span>
+    </div>
+
+</div>
+
+<script type="module" src="./gastosSemana.js"></script>
+</body>
+</html>
