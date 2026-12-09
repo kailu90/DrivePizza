@@ -20,17 +20,16 @@ BEGIN;
 
 ALTER TABLE caja_movimientos ENABLE ROW LEVEL SECURITY;
 
--- Limpiar políticas anteriores (ajustar nombres si difieren)
-DROP POLICY IF EXISTS "caja_mov_select"           ON caja_movimientos;
-DROP POLICY IF EXISTS "caja_mov_insert"           ON caja_movimientos;
-DROP POLICY IF EXISTS "caja_mov_update"           ON caja_movimientos;
-DROP POLICY IF EXISTS "caja_mov_delete"           ON caja_movimientos;
--- Nombres alternativos usados en versiones previas:
-DROP POLICY IF EXISTS "planta lee caja"           ON caja_movimientos;
-DROP POLICY IF EXISTS "planta escribe caja"       ON caja_movimientos;
-DROP POLICY IF EXISTS "planta actualiza caja"     ON caja_movimientos;
-DROP POLICY IF EXISTS "planta-admin elimina caja" ON caja_movimientos;
-DROP POLICY IF EXISTS "pedidos_callcenter_all"    ON caja_movimientos;
+-- Limpiar políticas existentes (nombres verificados en Supabase 2026-12-09)
+DROP POLICY IF EXISTS "caja_select"                    ON caja_movimientos;
+DROP POLICY IF EXISTS "caja_insert"                    ON caja_movimientos;
+DROP POLICY IF EXISTS "caja_update"                    ON caja_movimientos;
+DROP POLICY IF EXISTS "admin puede eliminar movimientos" ON caja_movimientos;
+-- Nombres alternativos por si hay más versiones:
+DROP POLICY IF EXISTS "caja_mov_select"                ON caja_movimientos;
+DROP POLICY IF EXISTS "caja_mov_insert"                ON caja_movimientos;
+DROP POLICY IF EXISTS "caja_mov_update"                ON caja_movimientos;
+DROP POLICY IF EXISTS "caja_mov_delete"                ON caja_movimientos;
 
 -- SELECT: solo planta-admin y admin ven datos financieros
 CREATE POLICY "caja_mov_select"
