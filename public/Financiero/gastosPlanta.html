@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gastos Planta — Financiero</title>
+    <link rel="stylesheet" href="../Estilos/styles.css">
+    <link rel="stylesheet" href="../Estilos/financiero.css">
+    <link rel="shortcut icon" href="../Imagenes/logo.png" type="image/x-icon">
+</head>
+<body>
+
+<div class="gp-wrap">
+
+    <!-- ── Tabs principales ───────────────────────────────── -->
+    <div class="gp-main-tabs">
+        <button class="gp-main-tab gp-main-tab--active" data-tab="gastos">Gastos</button>
+        <button class="gp-main-tab" data-tab="resumen">Resumen</button>
+    </div>
+
+    <!-- ── Topbar: período + semanas ─────────────────────── -->
+    <div class="gp-topbar">
+        <div class="gp-period-nav">
+            <button class="gp-btn-nav" id="gp-prev">&#8249;</button>
+            <span class="gp-period-label" id="gp-period-label">—</span>
+            <button class="gp-btn-nav" id="gp-next">&#8250;</button>
+        </div>
+        <div class="gp-week-tabs" id="gp-week-tabs"></div>
+    </div>
+
+    <!-- ── Vista GASTOS ───────────────────────────────────── -->
+    <div id="gp-view-gastos">
+        <p class="gp-loading" id="gp-loading">Cargando...</p>
+        <div class="gp-grid" id="gp-grid"></div>
+        <div class="gp-balance-bar" id="gp-balance-bar" style="display:none"></div>
+    </div>
+
+    <!-- ── Vista RESUMEN ──────────────────────────────────── -->
+    <div id="gp-view-resumen" style="display:none">
+        <div class="gp-resumen-contenido" id="gp-resumen-contenido"></div>
+    </div>
+
+</div>
+
+<!-- ── Dialog: registrar gasto ───────────────────────────── -->
+<dialog id="gp-dialog-gasto" class="gp-dialog">
+    <form id="gp-form-gasto" method="dialog">
+        <h3 class="gp-dialog-titulo" id="gp-dialog-titulo">Registrar gasto</h3>
+
+        <div class="gp-dialog-metodo" id="gp-dialog-metodo">
+            <label class="gp-radio-label">
+                <input type="radio" name="gp_metodo" value="efectivo" checked> Efectivo
+            </label>
+            <label class="gp-radio-label">
+                <input type="radio" name="gp_metodo" value="transferencia"> Banco / Transferencia
+            </label>
+        </div>
+
+        <div class="gp-form-row">
+            <label class="gp-label">Descripción / Proveedor</label>
+            <input class="gp-input" type="text" id="gp-f-concepto" placeholder="Ej: Colanta, Arriendo planta..." required>
+        </div>
+        <div class="gp-form-row">
+            <label class="gp-label">Valor</label>
+            <input class="gp-input" type="number" id="gp-f-monto" placeholder="0" min="1" required>
+        </div>
+        <div class="gp-form-row">
+            <label class="gp-label">Fecha</label>
+            <input class="gp-input" type="date" id="gp-f-fecha" required>
+        </div>
+        <div class="gp-form-row">
+            <label class="gp-label">Notas <span class="gp-opcional">(opcional)</span></label>
+            <input class="gp-input" type="text" id="gp-f-notas" placeholder="Observaciones...">
+        </div>
+
+        <p class="gp-dialog-error" id="gp-dialog-error" style="display:none"></p>
+
+        <div class="gp-dialog-actions">
+            <button type="button" class="gp-btn gp-btn--outline" id="gp-btn-cancelar">Cancelar</button>
+            <button type="submit" class="gp-btn gp-btn--primary" id="gp-btn-guardar">Guardar</button>
+        </div>
+    </form>
+</dialog>
+
+<script type="module" src="./gastosPlanta.js"></script>
+</body>
+</html>
