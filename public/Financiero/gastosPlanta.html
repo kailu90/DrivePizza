@@ -14,8 +14,10 @@
 
     <!-- ── Tabs principales ───────────────────────────────── -->
     <div class="gp-main-tabs">
-        <button class="gp-main-tab gp-main-tab--active" data-tab="gastos">Gastos</button>
-        <button class="gp-main-tab" data-tab="resumen">Resumen</button>
+        <button class="gp-main-tab gp-main-tab--active" data-tab="efectivo">Gastos Efectivo</button>
+        <button class="gp-main-tab" data-tab="banco">Gastos Banco</button>
+        <button class="gp-main-tab" data-tab="ingresos">Ingresos</button>
+        <button class="gp-main-tab" data-tab="balance">Balance</button>
     </div>
 
     <!-- ── Topbar: período + semanas ─────────────────────── -->
@@ -28,16 +30,21 @@
         <div class="gp-week-tabs" id="gp-week-tabs"></div>
     </div>
 
-    <!-- ── Vista GASTOS ───────────────────────────────────── -->
-    <div id="gp-view-gastos">
+    <!-- ── Vista GASTOS (Efectivo / Banco) ───────────────────── -->
+    <div id="gp-view-main">
         <p class="gp-loading" id="gp-loading">Cargando...</p>
         <div class="gp-grid" id="gp-grid"></div>
         <div class="gp-balance-bar" id="gp-balance-bar" style="display:none"></div>
     </div>
 
-    <!-- ── Vista RESUMEN ──────────────────────────────────── -->
-    <div id="gp-view-resumen" style="display:none">
-        <div class="gp-resumen-contenido" id="gp-resumen-contenido"></div>
+    <!-- ── Vista INGRESOS ─────────────────────────────────────── -->
+    <div id="gp-view-ingresos" style="display:none">
+        <div id="gp-ingresos-contenido"></div>
+    </div>
+
+    <!-- ── Vista BALANCE ──────────────────────────────────────── -->
+    <div id="gp-view-balance" style="display:none">
+        <div id="gp-balance-contenido"></div>
     </div>
 
 </div>

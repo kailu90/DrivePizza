@@ -37,7 +37,7 @@ let _semanas  = []
 let _semIdx   = -1        // -1 = Todo el mes
 let _egresos  = []        // caja_movimientos tipo='egreso'
 let _ingresos = []        // caja_movimientos tipo='ingreso' categoria='pago_sede'
-let _vista    = 'gastos'  // 'gastos' | 'resumen'
+let _vista    = 'efectivo'  // 'efectivo' | 'banco' | 'ingresos' | 'balance'
 let _usuario  = 'Admin'
 let _esAdmin  = false
 let _dialogColKey = null  // key de la columna que abrió el dialog
@@ -61,7 +61,7 @@ verificarAccesoPlanta(async ({ username, rol }) => {
     _bindDialog()
 
     await _cargar()
-    _renderGastos()
+    _render()
 }, ['planta-admin', 'admin'])
 
 // ── Semanas ───────────────────────────────────────────────────────────────────
@@ -148,38 +148,40 @@ async function _cargar() {
 
 // ── Render central ────────────────────────────────────────────────────────────
 function _render() {
-    if (_vista === 'gastos') _renderGastos()
-    else                     _renderResumen()
+    const esGastos = _vista === 'efectivo' || _vista === 'banco'
+    document.getElementById('gp-week-tabs').style.display     = esGastos ? '' : 'none'
+    document.getElementById('gp-view-main').style.display     = esGastos ? '' : 'none'
+    document.getElementById('gp-view-ingresos').style.display = _vista === 'ingresos' ? '' : 'none'
+    document.getElementById('gp-view-balance').style.display  = _vista === 'balance'  ? '' : 'none'
+
+    if (esGastos)                _renderGastos(_vista)
+    else if (_vista === 'ingresos') _renderIngresos()
+    else                         _renderBalance()
 }
 
-// ── GASTOS: grid de 4 columnas ────────────────────────────────────────────────
-function _renderGastos() {
-    const movs = _filtrarPorPeriodo(_egresos)
-    const grid  = document.getElementById('gp-grid')
-
-    let totalEf = 0, totalBco = 0
+// ── GASTOS: grid de 4 columnas (efectivo o banco) ─────────────────────────────
+function _renderGastos(metodo) {
+    const esEfectivo = metodo === 'efectivo'
+    const movs = _filtrarPorPeriodo(_egresos).filter(m =>
+        esEfectivo ? m.metodo_pago === 'efectivo' : m.metodo_pago !== 'efectivo'
+    )
+    const grid = document.getElementById('gp-grid')
+    let totalGral = 0
 
     grid.innerHTML = COLS.map(col => {
-        const items  = movs.filter(m => col.cats.includes(m.categoria))
-        const colEf  = items.filter(m => m.metodo_pago === 'efectivo').reduce((s, m) => s + Number(m.monto), 0)
-        const colBco = items.filter(m => m.metodo_pago !== 'efectivo').reduce((s, m) => s + Number(m.monto), 0)
-        totalEf  += colEf
-        totalBco += colBco
+        const items = movs.filter(m => col.cats.includes(m.categoria))
+        const total = items.reduce((s, m) => s + Number(m.monto), 0)
+        totalGral += total
 
         const filas = items.length
             ? items.map(m => `
                 <tr class="gp-tr">
                     <td class="gp-td-desc">${_esc(m.proveedor_nombre || m.concepto || '—')}</td>
                     <td class="gp-td-fecha">${_fmtFecha(m.fecha)}</td>
-                    <td class="gp-td-metodo">
-                        <span class="gp-badge gp-badge--${m.metodo_pago === 'efectivo' ? 'ef' : 'bco'}">
-                            ${m.metodo_pago === 'efectivo' ? 'E' : 'B'}
-                        </span>
-                    </td>
                     <td class="gp-td-monto">${_fmt(m.monto)}</td>
                     ${_esAdmin ? `<td class="gp-td-del"><button class="gp-btn-del" data-id="${m.id}" title="Eliminar">✕</button></td>` : '<td></td>'}
                 </tr>`).join('')
-            : `<tr><td colspan="5" class="gp-empty">Sin registros</td></tr>`
+            : `<tr><td colspan="4" class="gp-empty">Sin registros</td></tr>`
 
         return `
         <div class="gp-col ${col.cls}">
@@ -193,7 +195,6 @@ function _renderGastos() {
                         <tr>
                             <th class="gp-th-desc">Descripción</th>
                             <th class="gp-th-fecha">Fecha</th>
-                            <th class="gp-th-metodo">M</th>
                             <th class="gp-th-monto">Valor</th>
                             <th class="gp-th-del"></th>
                         </tr>
@@ -202,51 +203,32 @@ function _renderGastos() {
                 </table>
             </div>
             <div class="gp-col-foot">
-                <div class="gp-col-subtotal">
-                    <span class="gp-sub-label">
-                        <span class="gp-badge gp-badge--ef">E</span> Efectivo
-                    </span>
-                    <span class="gp-sub-valor">${_fmt(colEf)}</span>
-                </div>
-                <div class="gp-col-subtotal">
-                    <span class="gp-sub-label">
-                        <span class="gp-badge gp-badge--bco">B</span> Banco
-                    </span>
-                    <span class="gp-sub-valor">${_fmt(colBco)}</span>
-                </div>
                 <div class="gp-col-subtotal gp-col-total-row">
                     <span class="gp-sub-label">Total</span>
-                    <span class="gp-sub-valor">${_fmt(colEf + colBco)}</span>
+                    <span class="gp-sub-valor">${_fmt(total)}</span>
                 </div>
             </div>
         </div>`
     }).join('')
 
-    // Balance bar
+    // Barra de total
     const bar = document.getElementById('gp-balance-bar')
-    const totalGral = totalEf + totalBco
+    const badge = esEfectivo
+        ? '<span class="gp-badge gp-badge--ef">E</span>'
+        : '<span class="gp-badge gp-badge--bco">B</span>'
+    const label = esEfectivo ? 'Total Gastos Efectivo' : 'Total Gastos Banco'
     bar.innerHTML = `
-        <div class="gp-bal-item">
-            <span class="gp-bal-label"><span class="gp-badge gp-badge--ef">E</span> Efectivo</span>
-            <span class="gp-bal-valor">${_fmt(totalEf)}</span>
-        </div>
-        <div class="gp-bal-sep"></div>
-        <div class="gp-bal-item">
-            <span class="gp-bal-label"><span class="gp-badge gp-badge--bco">B</span> Banco</span>
-            <span class="gp-bal-valor">${_fmt(totalBco)}</span>
-        </div>
-        <div class="gp-bal-sep"></div>
-        <div class="gp-bal-item gp-bal-total">
-            <span class="gp-bal-label">Total Gastos</span>
+        <div class="gp-bal-item gp-bal-total" style="justify-content:center;gap:1.2rem">
+            ${badge}
+            <span class="gp-bal-label">${label}</span>
             <span class="gp-bal-valor">${_fmt(totalGral)}</span>
         </div>`
     bar.style.display = ''
 
-    // Listeners "+ Agregar"
+    // Listeners "+ Agregar" — pre-selecciona método según pestaña activa
     grid.querySelectorAll('.gp-btn-add').forEach(btn => {
-        btn.addEventListener('click', () => _abrirDialog(btn.dataset.col))
+        btn.addEventListener('click', () => _abrirDialog(btn.dataset.col, metodo))
     })
-    // Listeners eliminar
     if (_esAdmin) {
         grid.querySelectorAll('.gp-btn-del').forEach(btn => {
             btn.addEventListener('click', () => _eliminarGasto(Number(btn.dataset.id)))
@@ -254,186 +236,126 @@ function _renderGastos() {
     }
 }
 
-// ── RESUMEN: balance mensual ──────────────────────────────────────────────────
-function _renderResumen() {
-    const cont = document.getElementById('gp-resumen-contenido')
+// ── INGRESOS: tabla del mes ───────────────────────────────────────────────────
+function _renderIngresos() {
+    const cont = document.getElementById('gp-ingresos-contenido')
 
-    // Totales gastos por categoría y método
-    const resCategoria = COLS.map(col => {
-        const items = _egresos.filter(m => col.cats.includes(m.categoria))
-        const ef    = items.filter(m => m.metodo_pago === 'efectivo').reduce((s, m) => s + Number(m.monto), 0)
-        const bco   = items.filter(m => m.metodo_pago !== 'efectivo').reduce((s, m) => s + Number(m.monto), 0)
-        return { label: col.label, ef, bco, total: ef + bco }
-    })
-    const totEgEf  = resCategoria.reduce((s, r) => s + r.ef, 0)
-    const totEgBco = resCategoria.reduce((s, r) => s + r.bco, 0)
+    const totEf   = _ingresos.filter(m => m.metodo_pago === 'efectivo').reduce((s, m) => s + Number(m.monto), 0)
+    const totBco  = _ingresos.filter(m => m.metodo_pago !== 'efectivo').reduce((s, m) => s + Number(m.monto), 0)
+    const totGral = totEf + totBco
+
+    const filas = _ingresos.length
+        ? _ingresos.map(m => `
+            <tr>
+                <td class="gp-rtd-label">${_esc(m.sede || '—')}</td>
+                <td class="gp-rtd-num">${_fmtFecha(m.fecha)}</td>
+                <td class="gp-rtd-num">
+                    <span class="gp-badge gp-badge--${m.metodo_pago === 'efectivo' ? 'ef' : 'bco'}">
+                        ${m.metodo_pago === 'efectivo' ? 'E' : 'B'}
+                    </span>
+                </td>
+                <td class="gp-rtd-num gp-rtd-total">${_fmt(m.monto)}</td>
+            </tr>`).join('')
+        : `<tr><td colspan="4" class="gp-empty">Sin ingresos registrados</td></tr>`
+
+    cont.innerHTML = `
+    <div class="gp-res-bloque">
+        <h3 class="gp-res-titulo">Ingresos — ${MESES[_month]} ${_year}</h3>
+        <table class="gp-res-table">
+            <thead>
+                <tr>
+                    <th>Sede / Concepto</th>
+                    <th class="gp-rth-num">Fecha</th>
+                    <th class="gp-rth-num">M</th>
+                    <th class="gp-rth-num">Valor</th>
+                </tr>
+            </thead>
+            <tbody>${filas}</tbody>
+            <tfoot>
+                <tr>
+                    <td class="gp-rtd-label"><strong>Efectivo</strong></td>
+                    <td colspan="2"></td>
+                    <td class="gp-rtd-num gp-rtd-total"><strong>${_fmt(totEf)}</strong></td>
+                </tr>
+                <tr>
+                    <td class="gp-rtd-label"><strong>Banco</strong></td>
+                    <td colspan="2"></td>
+                    <td class="gp-rtd-num gp-rtd-total"><strong>${_fmt(totBco)}</strong></td>
+                </tr>
+                <tr>
+                    <td class="gp-rtd-label"><strong>TOTAL</strong></td>
+                    <td colspan="2"></td>
+                    <td class="gp-rtd-num gp-rtd-total"><strong>${_fmt(totGral)}</strong></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>`
+}
+
+// ── BALANCE: resumen mensual ──────────────────────────────────────────────────
+function _renderBalance() {
+    const cont = document.getElementById('gp-balance-contenido')
+
+    const totEgEf  = _egresos.filter(m => m.metodo_pago === 'efectivo').reduce((s, m) => s + Number(m.monto), 0)
+    const totEgBco = _egresos.filter(m => m.metodo_pago !== 'efectivo').reduce((s, m) => s + Number(m.monto), 0)
     const totEg    = totEgEf + totEgBco
 
-    // Totales ingresos por método
     const totIngEf  = _ingresos.filter(m => m.metodo_pago === 'efectivo').reduce((s, m) => s + Number(m.monto), 0)
     const totIngBco = _ingresos.filter(m => m.metodo_pago !== 'efectivo').reduce((s, m) => s + Number(m.monto), 0)
     const totIng    = totIngEf + totIngBco
 
-    // Gastos por semana
-    const resSemana = _semanas.map((sem, i) => {
-        const movs = _filtrarPorPeriodo(_egresos, i)
-        const ef   = movs.filter(m => m.metodo_pago === 'efectivo').reduce((s, m) => s + Number(m.monto), 0)
-        const bco  = movs.filter(m => m.metodo_pago !== 'efectivo').reduce((s, m) => s + Number(m.monto), 0)
-        return { label: `Semana ${i + 1}`, ef, bco, total: ef + bco }
-    })
-
-    // Balance efectivo y banco
-    const balEf  = totIngEf  - totEgEf
-    const balBco = totIngBco - totEgBco
+    const balEf    = totIngEf  - totEgEf
+    const balBco   = totIngBco - totEgBco
+    const balTotal = balEf + balBco
 
     cont.innerHTML = `
-    <div class="gp-res-grid">
-
-        <!-- Bloque 1: Gastos por categoría -->
-        <div class="gp-res-bloque">
-            <h3 class="gp-res-titulo">Gastos del mes por categoría</h3>
-            <table class="gp-res-table">
-                <thead>
-                    <tr>
-                        <th>Categoría</th>
-                        <th class="gp-rth-num"><span class="gp-badge gp-badge--ef">E</span> Efectivo</th>
-                        <th class="gp-rth-num"><span class="gp-badge gp-badge--bco">B</span> Banco</th>
-                        <th class="gp-rth-num">Total</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${resCategoria.map(r => `
-                    <tr>
-                        <td class="gp-rtd-label">${r.label}</td>
-                        <td class="gp-rtd-num">${_fmt(r.ef)}</td>
-                        <td class="gp-rtd-num">${_fmt(r.bco)}</td>
-                        <td class="gp-rtd-num gp-rtd-total">${_fmt(r.total)}</td>
-                    </tr>`).join('')}
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <td class="gp-rtd-label"><strong>TOTAL</strong></td>
-                        <td class="gp-rtd-num"><strong>${_fmt(totEgEf)}</strong></td>
-                        <td class="gp-rtd-num"><strong>${_fmt(totEgBco)}</strong></td>
-                        <td class="gp-rtd-num gp-rtd-total"><strong>${_fmt(totEg)}</strong></td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
-
-        <!-- Bloque 2: Gastos por semana -->
-        <div class="gp-res-bloque">
-            <h3 class="gp-res-titulo">Gastos por semana</h3>
-            <table class="gp-res-table">
-                <thead>
-                    <tr>
-                        <th>Período</th>
-                        <th class="gp-rth-num"><span class="gp-badge gp-badge--ef">E</span> Efectivo</th>
-                        <th class="gp-rth-num"><span class="gp-badge gp-badge--bco">B</span> Banco</th>
-                        <th class="gp-rth-num">Total</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${resSemana.map(r => `
-                    <tr>
-                        <td class="gp-rtd-label">${r.label}</td>
-                        <td class="gp-rtd-num">${_fmt(r.ef)}</td>
-                        <td class="gp-rtd-num">${_fmt(r.bco)}</td>
-                        <td class="gp-rtd-num gp-rtd-total">${_fmt(r.total)}</td>
-                    </tr>`).join('')}
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <td class="gp-rtd-label"><strong>TOTAL</strong></td>
-                        <td class="gp-rtd-num"><strong>${_fmt(totEgEf)}</strong></td>
-                        <td class="gp-rtd-num"><strong>${_fmt(totEgBco)}</strong></td>
-                        <td class="gp-rtd-num gp-rtd-total"><strong>${_fmt(totEg)}</strong></td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
-
-        <!-- Bloque 3: Ingresos del mes -->
-        <div class="gp-res-bloque">
-            <h3 class="gp-res-titulo">Ingresos registrados del mes</h3>
-            <table class="gp-res-table">
-                <thead>
-                    <tr>
-                        <th>Concepto</th>
-                        <th class="gp-rth-num"><span class="gp-badge gp-badge--ef">E</span> Efectivo</th>
-                        <th class="gp-rth-num"><span class="gp-badge gp-badge--bco">B</span> Banco</th>
-                        <th class="gp-rth-num">Total</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td class="gp-rtd-label">Pagos de sedes</td>
-                        <td class="gp-rtd-num">${_fmt(totIngEf)}</td>
-                        <td class="gp-rtd-num">${_fmt(totIngBco)}</td>
-                        <td class="gp-rtd-num gp-rtd-total">${_fmt(totIng)}</td>
-                    </tr>
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <td class="gp-rtd-label"><strong>TOTAL</strong></td>
-                        <td class="gp-rtd-num"><strong>${_fmt(totIngEf)}</strong></td>
-                        <td class="gp-rtd-num"><strong>${_fmt(totIngBco)}</strong></td>
-                        <td class="gp-rtd-num gp-rtd-total"><strong>${_fmt(totIng)}</strong></td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
-
-        <!-- Bloque 4: Balance -->
-        <div class="gp-res-bloque gp-res-balance">
-            <h3 class="gp-res-titulo">Balance del mes</h3>
-            <div class="gp-bal-cards">
-                <div class="gp-bal-card">
-                    <div class="gp-bal-card-titulo">
-                        <span class="gp-badge gp-badge--ef">E</span> Efectivo
-                    </div>
-                    <div class="gp-bal-card-row">
-                        <span>Ingresos</span><span class="gp-color-ing">${_fmt(totIngEf)}</span>
-                    </div>
-                    <div class="gp-bal-card-row">
-                        <span>Gastos</span><span class="gp-color-eg">${_fmt(totEgEf)}</span>
-                    </div>
-                    <div class="gp-bal-card-row gp-bal-card-net">
-                        <span>Balance</span>
-                        <span class="${balEf >= 0 ? 'gp-color-pos' : 'gp-color-neg'}">${_fmt(balEf)}</span>
-                    </div>
+    <div class="gp-res-bloque">
+        <h3 class="gp-res-titulo">Balance — ${MESES[_month]} ${_year}</h3>
+        <div class="gp-bal-cards">
+            <div class="gp-bal-card">
+                <div class="gp-bal-card-titulo">
+                    <span class="gp-badge gp-badge--ef">E</span> Efectivo
                 </div>
-                <div class="gp-bal-card">
-                    <div class="gp-bal-card-titulo">
-                        <span class="gp-badge gp-badge--bco">B</span> Banco
-                    </div>
-                    <div class="gp-bal-card-row">
-                        <span>Ingresos</span><span class="gp-color-ing">${_fmt(totIngBco)}</span>
-                    </div>
-                    <div class="gp-bal-card-row">
-                        <span>Gastos</span><span class="gp-color-eg">${_fmt(totEgBco)}</span>
-                    </div>
-                    <div class="gp-bal-card-row gp-bal-card-net">
-                        <span>Balance</span>
-                        <span class="${balBco >= 0 ? 'gp-color-pos' : 'gp-color-neg'}">${_fmt(balBco)}</span>
-                    </div>
+                <div class="gp-bal-card-row">
+                    <span>Ingresos</span><span class="gp-color-ing">${_fmt(totIngEf)}</span>
                 </div>
-                <div class="gp-bal-card gp-bal-card--total">
-                    <div class="gp-bal-card-titulo">Total mes</div>
-                    <div class="gp-bal-card-row">
-                        <span>Ingresos</span><span class="gp-color-ing">${_fmt(totIng)}</span>
-                    </div>
-                    <div class="gp-bal-card-row">
-                        <span>Gastos</span><span class="gp-color-eg">${_fmt(totEg)}</span>
-                    </div>
-                    <div class="gp-bal-card-row gp-bal-card-net">
-                        <span>Balance neto</span>
-                        <span class="${(balEf + balBco) >= 0 ? 'gp-color-pos' : 'gp-color-neg'}">${_fmt(balEf + balBco)}</span>
-                    </div>
+                <div class="gp-bal-card-row">
+                    <span>Gastos</span><span class="gp-color-eg">${_fmt(totEgEf)}</span>
+                </div>
+                <div class="gp-bal-card-row gp-bal-card-net">
+                    <span>Balance</span>
+                    <span class="${balEf >= 0 ? 'gp-color-pos' : 'gp-color-neg'}">${_fmt(balEf)}</span>
+                </div>
+            </div>
+            <div class="gp-bal-card">
+                <div class="gp-bal-card-titulo">
+                    <span class="gp-badge gp-badge--bco">B</span> Banco
+                </div>
+                <div class="gp-bal-card-row">
+                    <span>Ingresos</span><span class="gp-color-ing">${_fmt(totIngBco)}</span>
+                </div>
+                <div class="gp-bal-card-row">
+                    <span>Gastos</span><span class="gp-color-eg">${_fmt(totEgBco)}</span>
+                </div>
+                <div class="gp-bal-card-row gp-bal-card-net">
+                    <span>Balance</span>
+                    <span class="${balBco >= 0 ? 'gp-color-pos' : 'gp-color-neg'}">${_fmt(balBco)}</span>
+                </div>
+            </div>
+            <div class="gp-bal-card gp-bal-card--total">
+                <div class="gp-bal-card-titulo">Total mes</div>
+                <div class="gp-bal-card-row">
+                    <span>Ingresos</span><span class="gp-color-ing">${_fmt(totIng)}</span>
+                </div>
+                <div class="gp-bal-card-row">
+                    <span>Gastos</span><span class="gp-color-eg">${_fmt(totEg)}</span>
+                </div>
+                <div class="gp-bal-card-row gp-bal-card-net">
+                    <span>Balance neto</span>
+                    <span class="${balTotal >= 0 ? 'gp-color-pos' : 'gp-color-neg'}">${_fmt(balTotal)}</span>
                 </div>
             </div>
         </div>
-
     </div>`
 }
 
@@ -467,17 +389,13 @@ async function _cambiarMes() {
     _render()
 }
 
-// ── Tabs GASTOS / RESUMEN ─────────────────────────────────────────────────────
+// ── Tabs principales ──────────────────────────────────────────────────────────
 function _bindMainTabs() {
     document.querySelectorAll('.gp-main-tab').forEach(btn => {
         btn.addEventListener('click', () => {
             _vista = btn.dataset.tab
             document.querySelectorAll('.gp-main-tab').forEach(b => b.classList.remove('gp-main-tab--active'))
             btn.classList.add('gp-main-tab--active')
-            document.getElementById('gp-view-gastos').style.display   = _vista === 'gastos'  ? '' : 'none'
-            document.getElementById('gp-view-resumen').style.display  = _vista === 'resumen' ? '' : 'none'
-            // Week tabs y balance solo en GASTOS
-            document.getElementById('gp-week-tabs').style.display = _vista === 'gastos' ? '' : 'none'
             _render()
         })
     })
@@ -539,17 +457,18 @@ function _bindDialog() {
     })
 }
 
-function _abrirDialog(colKey) {
+function _abrirDialog(colKey, metodo = 'efectivo') {
     _dialogColKey = colKey
-    const col  = COLS.find(c => c.key === colKey)
+    const col = COLS.find(c => c.key === colKey)
     document.getElementById('gp-dialog-titulo').textContent = `Registrar — ${col.label}`
     document.getElementById('gp-f-concepto').value = ''
     document.getElementById('gp-f-monto').value    = ''
     document.getElementById('gp-f-notas').value    = ''
     document.getElementById('gp-f-fecha').value    = fechaISOColombia()
     document.getElementById('gp-dialog-error').style.display = 'none'
-    // Resetear método a efectivo
-    document.querySelector('input[name="gp_metodo"][value="efectivo"]').checked = true
+    // Pre-seleccionar método según la pestaña activa
+    const radioVal = metodo === 'efectivo' ? 'efectivo' : 'transferencia'
+    document.querySelector(`input[name="gp_metodo"][value="${radioVal}"]`).checked = true
     document.getElementById('gp-dialog-gasto').showModal()
 }
 
