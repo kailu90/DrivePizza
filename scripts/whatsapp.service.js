@@ -62,6 +62,8 @@ const _msgQueues          = new Map()   // '{numero}:{phone}' → Promise activa
 const _MSG_GAP_MS = parseInt(process.env.WA_MSG_GAP_MS ?? '500', 10)
 const _reconnectAttempts  = new Map()   // numero → intentos acumulados (persiste entre reconexiones)
 const _badSessionAttempts = new Map()   // numero → intentos consecutivos de badSession (500)
+const _zombie503Attempts  = new Map()   // numero → intentos consecutivos de zombie al cierre (503 o 428 con recv=0+sent=0)
+const _zombieAliveAttempts = new Map()  // numero → intentos consecutivos de zombie_alive_check — NO resetea en CONN_OPEN, solo cuando recv>0
 
 // ── Session-level degradation tracking ───────────────────────────────────────
 // Detecta "zombie sessions": socket OPEN y heartbeats OK pero sin recibir mensajes.
@@ -443,6 +445,59 @@ function _checkZombieV2(numero, sede) {
     familyB:    detailB,
     shadowMode: true,
   })
+}
+
+// ── Zombie alive check ───────────────────────────────────────────────────────
+// Detecta zombies mientras están vivos: si a los 20 min de conectado el socket
+// no ha recibido NI enviado ningún mensaje, es un slot zombie → forzar rotación.
+// Usar recv=0 && sent=0 (si alguien envió algo, el slot sí funciona para salida).
+// stale check: si _connectedAt cambió = sesión ya reconectó → no hacer nada.
+//
+// CRÍTICO: usa _zombieAliveAttempts (contador propio) que NO resetea en CONN_OPEN.
+// Solo se resetea cuando la sesión confirma recv>0 (slot realmente sano).
+// Esto evita el loop de rotaciones rápidas que envenena la IP ante WA.
+//
+// Delays escalantes (base): arranca en intento=5 → 10min cap desde la primera detección.
+// El OR 4 hace que el primer intento post-restart llegue directo al cap (evita buildup 60s→2min).
+const ZOMBIE_ALIVE_CHECK_MS = 45 * 60_000  // 45 min — ciclo lento para no martillar el IP de WA
+
+function _scheduleZombieAliveCheck(numero, sede, openAt) {
+  setTimeout(async () => {
+    if (_connectedAt.get(numero) !== openAt) return  // sesión reconectó antes → stale
+    const entrada = sesiones.get(numero)
+    if (!entrada || entrada.status !== 'conectado') return
+
+    const ctrs = _msgCounters.get(numero) ?? { sent: 0, recv: 0 }
+    if (ctrs.recv > 0 || ctrs.sent > 0) return  // hubo tráfico → slot sano
+
+    const uptime_min = Math.round((Date.now() - openAt) / 60_000)
+    const zombieIntento = (_zombieAliveAttempts.get(numero) || 4) + 1  // arranca en 5 → cap 10min directo
+    _zombieAliveAttempts.set(numero, zombieIntento)
+
+    // Delay escalante: 60s → 2min → 5min → 10min cap (más conservador que antes)
+    const baseDelay = Math.min(60_000 * Math.pow(2, zombieIntento - 1), 10 * 60_000)
+    const delay     = Math.round(baseDelay * (0.8 + Math.random() * 0.4))
+
+    _waLog('ZOMBIE_ALIVE_ROTATE', { numero, sede, uptime_min, recv: ctrs.recv, sent: ctrs.sent,
+      intento: zombieIntento, delay_seg: Math.round(delay / 1000) })
+
+    _logConnEvent('WA_CONN_RECONNECTING', {
+      numero, sede, statusCode: null, reason: 'zombie_alive_detected',
+      retryAttempt: zombieIntento, scheduledDelayMs: delay,
+      metadata: { path: 'zombie_alive', uptime_min },
+    })
+
+    const { lockOwner } = entrada
+    if (entrada.heartbeatInterval) clearInterval(entrada.heartbeatInterval)
+    if (entrada.reconcileInterval) clearInterval(entrada.reconcileInterval)
+    entrada.status = 'reconectando'
+    broadcast({ tipo: 'wa:status', numero, sede, status: 'reconectando', codigo: null })
+    await _upsertSesion(numero, sede, 'reconectando')
+    try { entrada.socket?.end() } catch {}
+    sesiones.delete(numero)
+    await _releaseLock(numero, lockOwner)
+    setTimeout(() => iniciarSesion(numero, sede), delay)
+  }, ZOMBIE_ALIVE_CHECK_MS)
 }
 
 // ── Rotación preventiva de socket ────────────────────────────────────────────
@@ -1464,6 +1519,7 @@ export async function iniciarSesion(numero, sede) {
       entrada.qr     = null
       _reconnectAttempts.delete(numero)
       _badSessionAttempts.delete(numero)
+      _zombie503Attempts.delete(numero)
       broadcast({ tipo: 'wa:status', numero, sede, status: 'conectado' })
       // ── WA_CONN_OPEN ──────────────────────────────────────────────────────
       const _inc      = _incidents.get(numero)
@@ -1490,6 +1546,8 @@ export async function iniciarSesion(numero, sede) {
       setTimeout(() => _checkSessionDegraded(numero, sede), SESSION_DEGRADED_CHECK_MS * 3)
       // Rotación preventiva (piloto Megamall): ventana 42-46 min + jitter
       _scheduleProactiveRotation(numero, sede, _connectedAt.get(numero))
+      // Zombie alive: si a los 45 min no llegó nada → slot zombie → rotar
+      _scheduleZombieAliveCheck(numero, sede, _connectedAt.get(numero))
       // socketRecovered: marcar fase 1 del recovery si hay pendiente
       if (_recoveryPending.has(numero)) {
         const _rp = _recoveryPending.get(numero)
@@ -1721,6 +1779,33 @@ export async function iniciarSesion(numero, sede) {
         return
       }
 
+      // ── 2.5. Zombie: dar tiempo a WA para limpiar el slot ───────────────────
+      // recv=0+sent=0 al cierre = sesión que nunca enrutó mensajes (slot zombie).
+      // Reconectar en 3s reasigna el mismo slot sin que WA lo haya limpiado.
+      // Aplica a: 503 "Stream Errored", 428 "Connection Terminated", 515 "restart required" sin tráfico.
+      // (428 con recv>0 = proactive rotation sana → queda excluida por la condición)
+      // Delay escalante: 30–45s → 60–90s → 2–3min → 5min (cap).
+      if ((codigo === 503 || codigo === 428 || codigo === 515) && _ctrs.recv === 0 && _ctrs.sent === 0) {
+        const zombieIntento = (_zombie503Attempts.get(numero) || 0) + 1
+        _zombie503Attempts.set(numero, zombieIntento)
+        const baseDelay = Math.min(30_000 * Math.pow(2, zombieIntento - 1), 5 * 60_000)
+        const delay = Math.round(baseDelay * (0.8 + Math.random() * 0.4))
+        _waLog('CONN', { numero, sede, evento: 'zombie_slow_retry',
+          codigo, intento: zombieIntento, delay_seg: Math.round(delay / 1000) })
+        _logConnEvent('WA_CONN_RECONNECTING', {
+          numero, sede, statusCode: codigo, reason: razon,
+          retryAttempt: zombieIntento, scheduledDelayMs: delay,
+          metadata: { path: 'zombie' },
+        })
+        entrada.status = 'reconectando'
+        broadcast({ tipo: 'wa:status', numero, sede, status: 'reconectando', codigo })
+        await _upsertSesion(numero, sede, 'reconectando')
+        sesiones.delete(numero)
+        await _releaseLock(numero, lockOwner)
+        setTimeout(() => iniciarSesion(numero, sede), delay)
+        return
+      }
+
       // ── 3. Contador de intentos persistente entre reconexiones ──
       const MAX_RECONEXIONES = 5
       const intentos = (_reconnectAttempts.get(numero) || 0) + 1
@@ -1890,6 +1975,8 @@ export async function iniciarSesion(numero, sede) {
         _onSignalRecovered(numero, remitente)
         // Contabilizar mensajes entrantes para estadísticas de conexión
         const _mcr = _msgCounters.get(numero); if (_mcr) _mcr.recv++
+        // Slot confirmado sano → resetear contador zombie_alive (evita delay escalado innecesario)
+        if (_zombieAliveAttempts.has(numero)) _zombieAliveAttempts.delete(numero)
 
         // trafficConfirmed: primer entrante tras recovery (fase 2 — TTF real)
         if (_recoveryPending.has(numero)) {
