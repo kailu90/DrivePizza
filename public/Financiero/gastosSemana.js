@@ -68,20 +68,25 @@ verificarAccesoPlanta(async () => {
 }, ['planta-admin', 'admin'])
 
 // ── Semanas del mes ───────────────────────────────────────────────────────────
+// Misma lógica que _semanasDelMes() en cuadreCaja.js:
+// cursor a mediodía para evitar desfases de DST; avance con setDate+1.
 function _calcularSemanas() {
     _semanas = []
-    let cursor = new Date(_year, _month, 1)
-    const ultDia = ultimoDiaDelMes(_year, _month)
-    while (cursor <= ultDia) {
+    let cursor = new Date(_year, _month, 1, 12, 0, 0)
+    while (cursor.getMonth() === _month) {
         const sem = getPeriodoParaFecha(cursor)
         _semanas.push(sem)
-        cursor = new Date(sem.hasta.getTime() + 86_400_000)   // siguiente día
+        const siguiente = new Date(sem.hasta)
+        siguiente.setDate(siguiente.getDate() + 1)
+        siguiente.setHours(12, 0, 0, 0)
+        cursor = siguiente
     }
 }
 
 function _semanaActual() {
-    const hoy = fechaISOColombia()
-    const idx = _semanas.findIndex(s => toISO(s.desde) <= hoy && hoy <= toISO(s.hasta))
+    const hoyISO = fechaISOColombia()
+    const hoy    = new Date(hoyISO + 'T12:00:00')
+    const idx    = _semanas.findIndex(s => hoy >= s.desde && hoy <= s.hasta)
     return idx >= 0 ? idx : _semanas.length - 1
 }
 
