@@ -36,8 +36,6 @@ import {
     pedidosLiquidables, devolucionesLiquidables,
 } from '../Shared/semanas.js';
 
-CargarSidebar();
-
 // ── Estado global ─────────────────────────────────────────────────────────────
 let _usuario       = 'Admin';
 let _esAdmin       = false;      // planta-admin | admin — puede eliminar movimientos
@@ -68,13 +66,20 @@ let _abonoCtx  = null;  // { semIdx, sedeName, periodoRef, totalNeto, refId }
 let _ajusteCtx = null;  // { semIdx, sedeName, periodoRef }
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
+const _enIframe = window !== window.top;
+
 verificarAccesoPlanta(async ({ username, rol }) => {
     _usuario = username || 'Admin';
     _esAdmin = ['planta-admin', 'admin'].includes(rol);
-    CargarHeader(capitalizarSede('Planta'));
-    CargarFooter();
+    if (!_enIframe) {
+        CargarHeader(capitalizarSede('Planta'));
+        CargarSidebar();
+        CargarFooter();
+    } else {
+        document.body.classList.add('loaded');
+    }
     _init().catch(err => { console.error('[cuadreCaja] init error:', err); revelarSplash(); });
-});
+}, ['planta-admin', 'admin']);
 
 // ── Inicialización ────────────────────────────────────────────────────────────
 async function _init() {
@@ -91,8 +96,8 @@ async function _init() {
     _sedes       = sedesData || [];
     _proveedores = provData  || [];
 
-    // Mostrar ítems de sidebar exclusivos para admin
-    if (_esAdmin) {
+    // Mostrar ítems de sidebar exclusivos para admin (solo en modo standalone)
+    if (_esAdmin && !_enIframe) {
         document.querySelectorAll('.sidebar__item--fin-admin').forEach(el => el.style.display = '');
     }
 

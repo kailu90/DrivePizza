@@ -104,8 +104,13 @@ verificarAccesoFinanciero(async ({ username, sede, rol, sedeActiva }) => {
                 labelEl.textContent = capitalizarSede(sedeActiva)
                 labelEl.style.display = 'block'
             }
+        } else if (rol === 'planta-admin') {
+            // planta-admin: solo ve la sección Planta, sin selector de sedes
+            document.querySelectorAll('.fin-admin-only').forEach(el => {
+                el.style.display = ''
+            })
         } else {
-            // admin: mostrar selector de sede + items exclusivos de admin
+            // admin: selector de sede + items exclusivos de admin
             const selectEl = document.getElementById('fin-sede-select')
             if (selectEl) {
                 selectEl.style.display = 'block'

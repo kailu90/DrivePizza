@@ -9,6 +9,7 @@ const LOGIN_URL = '../index.html'
  * Roles permitidos:
  *   'admin'        → sedeActiva = null  (acceso total, usa selector de sede)
  *   'admin-{sede}' → sedeActiva = sede  (fijo, solo ve su sede)
+ *   'planta-admin' → sedeActiva = null  (acceso a cuadre de planta)
  *
  * @param {Function} onSuccess  Recibe { uid, username, sede, rol, sedeActiva }
  */
@@ -25,10 +26,11 @@ export function verificarAccesoFinanciero(onSuccess) {
 
             if (perfilError || !perfil) { window.top.location.href = LOGIN_URL; return }
 
-            const esAdmin     = perfil.rol === 'admin'
-            const esAdminSede = perfil.rol.startsWith('admin-')
+            const esAdmin       = perfil.rol === 'admin'
+            const esAdminSede   = perfil.rol.startsWith('admin-')
+            const esPlantaAdmin = perfil.rol === 'planta-admin'
 
-            if (!esAdmin && !esAdminSede) { window.top.location.href = LOGIN_URL; return }
+            if (!esAdmin && !esAdminSede && !esPlantaAdmin) { window.top.location.href = LOGIN_URL; return }
 
             const sedeActiva = esAdminSede ? perfil.rol.replace('admin-', '') : null
 

@@ -40,6 +40,10 @@ verificarAccesoPlanta(async ({ sede, rol }) => {
         _interceptarSidebar();
         _setActiveLink(_currentPage);
         _actualizarBadgeSiropes();
+        // planta-admin puede navegar al módulo Financiero
+        if (rol === 'planta-admin') {
+            document.querySelectorAll('.sidebar__item--fin-link').forEach(el => el.style.display = '');
+        }
     });
 });
 

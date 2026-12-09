@@ -21,6 +21,17 @@
 <div id="header-container"></div>
 <div id="sidebar-container"></div>
 
+<script>
+    // En modo iframe (Financiero shell) eliminar márgenes del sidebar
+    if (window !== window.top) {
+        document.addEventListener('DOMContentLoaded', () => {
+            const main = document.getElementById('dashboard__main');
+            if (main) { main.style.marginLeft = '0'; main.style.marginTop = '0'; }
+            document.getElementById('toggle-btn')?.remove();
+        });
+    }
+</script>
+
 <main class="dashboard__main" id="dashboard__main">
     <button class="toggle-btn" id="toggle-btn"><</button>
 
