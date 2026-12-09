@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Financiero Sidebar</title>
+</head>
+<body>
+
+<aside class="sidebar is-open" id="sidebar">
+
+    <!-- Sede activa: label fijo (admin-sede) o selector (admin) -->
+    <div class="fin-sede-header" id="fin-sede-header">
+        <span class="fin-sede-label" id="fin-sede-label" style="display:none"></span>
+        <select class="fin-sede-select" id="fin-sede-select" style="display:none">
+            <option value="">Todas las sedes</option>
+        </select>
+    </div>
+
+    <nav class="sidebar__nav" id="sidebarNav">
+        <ul class="sidebar__list">
+
+            <li class="sidebar__item">
+                <a class="sidebar__link" href="./resumen.html">Inicio</a>
+            </li>
+
+            <li class="sidebar__section-label">Caja</li>
+            <li class="sidebar__item">
+                <a class="sidebar__link" href="./cuadreSede.html">Cuadre de caja</a>
+            </li>
+            <li class="sidebar__item">
+                <a class="sidebar__link" href="./historialCierres.html">Historial de cierres</a>
+            </li>
+
+            <li class="sidebar__section-label">Reportes</li>
+            <li class="sidebar__item">
+                <a class="sidebar__link" href="./liquidacion.html">Liquidación semanal</a>
+            </li>
+
+            <!-- Solo visible para admin (todas las sedes) -->
+            <li class="sidebar__section-label fin-admin-only" style="display:none">Planta</li>
+            <li class="sidebar__item fin-admin-only" style="display:none">
+                <a class="sidebar__link" href="../Planta/cuadreCaja.html" target="_top">Cuadre Planta</a>
+            </li>
+
+        </ul>
+    </nav>
+
+</aside>
+
+</body>
+</html>

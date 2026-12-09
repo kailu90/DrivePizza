@@ -18,13 +18,13 @@ const confirmationModal       = document.getElementById("confirmation_modal")
 const confirmationForgotModal = document.getElementById("confirmation_forgot_modal")
 
 const REDIRECT_ROL = {
-    admin:            'selector.html',
-    planta:           'Planta/planta-shell.html',
-    'planta-admin':   'Planta/planta-shell.html',
-    callcenter:       'CallCenter/callcenter-shell.html',
+    admin:              'selector.html',
+    planta:             'Planta/planta-shell.html',
+    'planta-admin':     'Planta/planta-shell.html',
+    callcenter:         'CallCenter/callcenter-shell.html',
     'callcenter-admin': 'CallCenter/callcenter-shell.html',
-    pizzeria:         'Pizzerias/pizzerias.html',
-    gastrofusion:     'Pizzerias/pizzerias.html',
+    pizzeria:           'Pizzerias/pizzerias.html',
+    gastrofusion:       'Pizzerias/pizzerias.html',
 }
 
 
@@ -192,7 +192,9 @@ login_form.addEventListener("submit", async (e) => {
         if (!perfil) { await supabase.auth.signOut(); ocultarOverlay(); displayLoginError("No se encontró perfil de usuario."); return }
         if (!perfil.active) { await supabase.auth.signOut(); ocultarOverlay(); displayLoginError("Tu cuenta está pendiente de aprobación por el administrador."); return }
 
-        window.location.href = REDIRECT_ROL[perfil.rol] || 'index.html'
+        const destino = REDIRECT_ROL[perfil.rol]
+            ?? (perfil.rol.startsWith('admin-') ? 'Financiero/financiero-shell.html' : null)
+        window.location.href = destino || 'index.html'
     } catch (error) {
         console.error("Error al iniciar sesión:", error)
         ocultarOverlay()

@@ -79,6 +79,11 @@
             color: var(--color-secundario);
         }
 
+        .sel-btn--financiero {
+            background-color: var(--color-primario);
+            color: var(--color-secundario);
+        }
+
         .sel-btn__icon {
             font-size: 2rem;
         }
@@ -113,6 +118,10 @@
                 <span class="sel-btn__icon">📞</span>
                 Call Center
             </a>
+            <a href="Financiero/financiero-shell.html" class="sel-btn sel-btn--financiero" id="sel-btn-fin">
+                <span class="sel-btn__icon">$</span>
+                Financiero
+            </a>
         </div>
 
         <button class="sel-logout" id="sel-btn-logout">Cerrar sesión</button>
@@ -140,6 +149,9 @@
         });
         document.getElementById('sel-btn-cc').addEventListener('click', () => {
             sessionStorage.setItem('admin_via_selector', '1');
+        });
+        document.getElementById('sel-btn-fin').addEventListener('click', () => {
+            sessionStorage.setItem('fin_via_selector', '1');
         });
 
         document.getElementById('sel-btn-logout').addEventListener('click', async () => {

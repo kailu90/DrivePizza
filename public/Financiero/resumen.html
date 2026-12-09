@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inicio — Financiero</title>
+    <link rel="stylesheet" href="../Estilos/styles.css">
+    <link rel="stylesheet" href="../Estilos/financiero.css">
+</head>
+<body>
+
+<main class="fin-resumen-wrap">
+    <div class="fin-resumen-header">
+        <h1 class="fin-resumen-titulo">Módulo Financiero</h1>
+        <p class="fin-resumen-sede" id="fin-resumen-sede"></p>
+    </div>
+
+    <div class="fin-resumen-cards" id="fin-resumen-cards">
+        <a class="fin-card" href="./cuadreSede.html" id="fin-card-cuadre">
+            <span class="fin-card__icon">&#9744;</span>
+            <span class="fin-card__title">Cuadre de caja</span>
+            <span class="fin-card__desc">Registro diario de ingresos y egresos</span>
+        </a>
+        <a class="fin-card" href="./historialCierres.html" id="fin-card-hist">
+            <span class="fin-card__icon">&#9776;</span>
+            <span class="fin-card__title">Historial de cierres</span>
+            <span class="fin-card__desc">Consulta cierres anteriores</span>
+        </a>
+        <a class="fin-card" href="./liquidacion.html" id="fin-card-liq">
+            <span class="fin-card__icon">&#9636;</span>
+            <span class="fin-card__title">Liquidación semanal</span>
+            <span class="fin-card__desc">Resumen de ventas por semana</span>
+        </a>
+    </div>
+</main>
+
+<script type="module">
+    const params = new URLSearchParams(window.location.search)
+    const sede   = params.get('sede')
+
+    // Muestra nombre de sede o "Todas las sedes"
+    const label = sede
+        ? sede.charAt(0).toUpperCase() + sede.slice(1)
+        : 'Todas las sedes'
+    document.getElementById('fin-resumen-sede').textContent = label
+
+    // Propaga ?sede= a los links de las cards
+    if (sede) {
+        document.querySelectorAll('.fin-card').forEach(a => {
+            const url = new URL(a.getAttribute('href'), window.location.href)
+            url.searchParams.set('sede', sede)
+            a.href = url.pathname + url.search
+        })
+    }
+
+    document.body.classList.add('loaded')
+</script>
+</body>
+</html>
