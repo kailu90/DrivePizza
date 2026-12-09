@@ -34,8 +34,6 @@ export function verificarAccesoFinanciero(onSuccess) {
 
             const sedeActiva = esAdminSede ? perfil.rol.replace('admin-', '') : null
 
-            if (esAdmin) MostrarBotonSelector()
-
             onSuccess({
                 uid:         user.id,
                 username:    perfil.username,
@@ -43,6 +41,7 @@ export function verificarAccesoFinanciero(onSuccess) {
                 rol:         perfil.rol,
                 sedeActiva,
             })
+            if (esAdmin) MostrarBotonSelector()
         } catch (err) {
             console.error('financieroAuth — error verificando acceso:', err)
             window.top.location.href = LOGIN_URL
