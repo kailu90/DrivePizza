@@ -292,6 +292,8 @@ export const menuData = {
     "Calzones": [
         { nombre: "Calzone Clásico (Panzerotti)",  sabores: 'clasicos', opciones: preciosCalzones.calzoneClasico,  descripcion: "Especialidad preparada con masa de pizza doblada y horneada, rellena de queso mozzarella e ingredientes clásicos seleccionados." },
         { nombre: "Calzone Especial (Panzerotti)", sabores: 'tipicosEspeciales', opciones: preciosCalzones.calzoneEspecial, descripcion: "Especialidad preparada con masa de pizza doblada y horneada, rellena de queso mozzarella e ingredientes típicos y especiales seleccionados." },
+        { nombre: "Calzone Carbonara", opciones: preciosCalzones.calzoneEspecial, opcionesCiudad: { cartago: { "Pequeño": 38000, "Grande": 58000 } }, descripcion: "Especialidad preparada con masa de pizza doblada y horneada, rellena de queso mozzarella e ingredientes especiales seleccionados." },
+        { nombre: "Calzone Camarón a la Criolla", opciones: preciosCalzones.calzoneEspecial, opcionesCiudad: { cartago: { "Pequeño": 38000, "Grande": 58000 } }, descripcion: "Especialidad preparada con masa de pizza doblada y horneada, rellena de queso mozzarella e ingredientes especiales seleccionados." },
     ],
     "Stromboli": [
         { nombre: "Stromboli Clásico",  sabores: 'clasicos', opciones: preciosStromboli.stromboliClasico,  descripcion: "Especialidad preparada con masa de pizza enrollada y horneada, rellena de queso mozzarella e ingredientes clásicos seleccionados." },
