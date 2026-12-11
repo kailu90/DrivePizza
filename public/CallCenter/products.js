@@ -279,8 +279,8 @@ const menuData = {
     "Calzones": [
         { nombre: "Clásico", opciones: preciosCalzones.calzoneClasico },
         { nombre: "Especial", opciones: preciosCalzones.calzoneEspecial },
-        { nombre: "Calzone Carbonara", opciones: preciosCalzones.calzoneEspecial, opcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } } },
-        { nombre: "Calzone Camarón a la Criolla", opciones: preciosCalzones.calzoneEspecial, opcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } } },
+        { nombre: "Calzone Carbonara", opciones: preciosCalzones.calzoneEspecial, opcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } }, esAdicionable: true, tamanoRaw: "Plato" },
+        { nombre: "Calzone Camarón a la Criolla", opciones: preciosCalzones.calzoneEspecial, opcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } }, esAdicionable: true, tamanoRaw: "Plato" },
     ],
     //*****Variedades de los sabores de las Stromboli*******/
     "Stromboli": [
