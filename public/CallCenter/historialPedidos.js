@@ -709,7 +709,7 @@ function abrirDetalle(p) {
         : "";
 
     let cancelArea = "";
-    const puedeCancelarPedido = (['callcenter', 'admin'].includes(rolUsuario) ||
+    const puedeCancelarPedido = (['callcenter', 'callcenter-admin', 'admin'].includes(rolUsuario) ||
         (rolUsuario === "pizzeria" && p.sede === sedeUsuario)) &&
         p.estado === "en preparacion" && (!p.tipo || p.tipo === "pedido");
     const puedeCancelarReserva = rolUsuario === "callcenter" &&
