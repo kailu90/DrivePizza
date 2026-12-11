@@ -198,8 +198,8 @@ const menuData = {
         { nombre: "Teriyaki", opciones: preciosPizzas.especial , descripcion: "Carne a la bolognesa o pollo desmechado, vegetales al wok (cebolla, zuquini y pimentón asado) eb salsa teriyaki."},
         { nombre: "Paisa", opciones: preciosPizzas.especial , descripcion: "Tocineta, chorizo de ternera, jamón y maiz tierno."},
         { nombre: "Bolognesa", opciones: preciosPizzas.especial , descripcion: "Carne a la bolognesa y tocineta."},
-        { nombre: "Camaron a la criolla", opciones: preciosPizzas.especial , descripcion: "Queso mozzarella, cebolla, perejil y camarón."},
-        { nombre: "Carbonara", opciones: preciosPizzas.especialSinPorcion , descripcion: "Queso mozzarella, tocineta, pollo, champiñones, rúgula, parmesano y salsa carbonara."},
+        { nombre: "Camaron a la criolla", opciones: preciosPizzas.especial , descripcion: "Queso mozzarella, cebolla, perejil y camarón.", calzoneOpcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } }, calzoneTamanoRaw: "Plato" },
+        { nombre: "Carbonara", opciones: preciosPizzas.especialSinPorcion , descripcion: "Queso mozzarella, tocineta, pollo, champiñones, rúgula, parmesano y salsa carbonara.", calzoneOpcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } }, calzoneTamanoRaw: "Plato" },
         { nombre: "La Majestuosa", opciones: preciosPizzas.majestuosaPequeña , descripcion: "Queso mozzarella, stroganoff lomo de res, champiñones salteados, tomates cherry, queso brie, vinagre balsámico al brandy, cebolla crocante y albahaca.", noNuestro: true, noCalzone: true, noMitad: true },
         { nombre: "Topetunas", opciones: preciosPizzas.especial , descripcion: "Queso mozzarella, tomate, pepperoni y aceitunas."}  
     ],
@@ -279,8 +279,6 @@ const menuData = {
     "Calzones": [
         { nombre: "Clásico", opciones: preciosCalzones.calzoneClasico },
         { nombre: "Especial", opciones: preciosCalzones.calzoneEspecial },
-        { nombre: "Calzone Carbonara", opciones: preciosCalzones.calzoneEspecial, opcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } }, esAdicionable: true, tamanoRaw: "Plato" },
-        { nombre: "Calzone Camarón a la Criolla", opciones: preciosCalzones.calzoneEspecial, opcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } }, esAdicionable: true, tamanoRaw: "Plato" },
     ],
     //*****Variedades de los sabores de las Stromboli*******/
     "Stromboli": [

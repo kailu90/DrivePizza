@@ -490,13 +490,17 @@ function renderProducts(categoria) {
             if (menuData[key]) {
                 const saboresTransformados = menuData[key]
                     .filter(p => !p.noCalzone)
-                    .map(saborOriginal => ({
-                    ...saborOriginal,
-                    nombre: `Calzone ${saborOriginal.nombre}`,
-                    opciones: preciosCalzones.calzoneEspecial,
-                    esAdicionable: true,
-                    tamanoRaw: "Unidad"
-                }));
+                    .map(saborOriginal => {
+                        const t = {
+                            ...saborOriginal,
+                            nombre: `Calzone ${saborOriginal.nombre}`,
+                            opciones: preciosCalzones.calzoneEspecial,
+                            esAdicionable: true,
+                            tamanoRaw: saborOriginal.calzoneTamanoRaw ?? "Unidad"
+                        };
+                        if (saborOriginal.calzoneOpcionesCiudad) t.opcionesCiudad = saborOriginal.calzoneOpcionesCiudad;
+                        return t;
+                    });
                 productos = [...productos, ...saboresTransformados];
             }
         });
