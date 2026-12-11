@@ -479,7 +479,7 @@ function renderProducts(categoria) {
                     nombre: `Calzone ${saborOriginal.nombre}`,
                     opciones: preciosCalzones.calzoneClasico,
                     esAdicionable: true,
-                    tamanoRaw: "Unidad"
+                    tamanoRaw: "Plato"
                 }));
                 productos = [...productos, ...saboresTransformados];
             }
@@ -496,7 +496,7 @@ function renderProducts(categoria) {
                             nombre: `Calzone ${saborOriginal.nombre}`,
                             opciones: preciosCalzones.calzoneEspecial,
                             esAdicionable: true,
-                            tamanoRaw: saborOriginal.calzoneTamanoRaw ?? "Unidad"
+                            tamanoRaw: saborOriginal.calzoneTamanoRaw ?? "Plato"
                         };
                         if (saborOriginal.calzoneOpcionesCiudad) t.opcionesCiudad = saborOriginal.calzoneOpcionesCiudad;
                         return t;
