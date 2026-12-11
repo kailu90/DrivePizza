@@ -240,7 +240,7 @@ const menuData = {
         { nombre: "Pizzeta Venecia", opciones: preciosPizzas.premium   , descripcion: "Pesto, queso mozzarella, tomates confitados y queso filadelfia.", noNuestro: true },
         { nombre: "Pizzeta Salami", opciones: preciosPizzas.premium  , descripcion: "Pesto, queso mozzarella, salami madurado y queso filadelfia."},
         { nombre: "Pizzeta Genova", opciones: preciosPizzas.premium   , descripcion: "Pesto, queso mozzarella, queso de búfala, tomate cherry, albahaca y queso parmesano."}, 
-        { nombre: "Pizzeta Pecatriz",      opciones: preciosPizzas.pecatriz,            descripcion: "Queso mozzarella, salsa napolitana, striacettela, carnes maduradas, aderezo de tomate." },
+        { nombre: "Pizzeta Pecatriz",      opciones: preciosPizzas.pecatriz,            descripcion: "Queso mozzarella, salsa napolitana, striacettela, carnes maduradas, aderezo de tomate.", noMitad: true },
         { nombre: "Pizzeta la Majestuosa", opciones: preciosPizzas.majestuosaPizzeta  , descripcion: "Queso mozzarella, stroganoff lomo de res, champiñones salteados, tomates cherry, queso brie, vinagre balsámico al brandy, cebolla crocante y albahaca.", noNuestro: true }
     ],
     //*****Variedades de los sabores de las Adiciones********/
