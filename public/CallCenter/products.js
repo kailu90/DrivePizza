@@ -9,7 +9,8 @@ const preciosPizzas = {
     tipica:        { "Porción": 15500, "Pequeña": 44000, "Mediana": 55000, "Grande": 74000, "Jumbo": 92000 },
     majestuosaPequeña: { "Pequeña": 49000 },
     premium:       { "Pizzeta": 20000 }, 
-    majestuosaPizzeta:    { "Pizzeta": 24000 }    
+    majestuosaPizzeta:    { "Pizzeta": 24000 },
+    pecatriz:             { "Pizzeta": 24000, "Pequeña": 49000 }
 };
 const preciosPastas = {
     spaguettiSencillo:     { "pollo": 28000 , "carne": 28000 , "champiñones": 28000},
@@ -239,6 +240,7 @@ const menuData = {
         { nombre: "Pizzeta Venecia", opciones: preciosPizzas.premium   , descripcion: "Pesto, queso mozzarella, tomates confitados y queso filadelfia.", noNuestro: true },
         { nombre: "Pizzeta Salami", opciones: preciosPizzas.premium  , descripcion: "Pesto, queso mozzarella, salami madurado y queso filadelfia."},
         { nombre: "Pizzeta Genova", opciones: preciosPizzas.premium   , descripcion: "Pesto, queso mozzarella, queso de búfala, tomate cherry, albahaca y queso parmesano."}, 
+        { nombre: "Pizzeta Pecatriz",      opciones: preciosPizzas.pecatriz,            descripcion: "Queso mozzarella, salsa napolitana, striacettela, carnes maduradas, aderezo de tomate." },
         { nombre: "Pizzeta la Majestuosa", opciones: preciosPizzas.majestuosaPizzeta  , descripcion: "Queso mozzarella, stroganoff lomo de res, champiñones salteados, tomates cherry, queso brie, vinagre balsámico al brandy, cebolla crocante y albahaca.", noNuestro: true }
     ],
     //*****Variedades de los sabores de las Adiciones********/
