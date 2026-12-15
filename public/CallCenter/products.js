@@ -91,8 +91,8 @@ const preciosBebidas = {
     // Jugos Naturales
     jugoEnAgua:         { "Mango": 9000 , "Fresa": 9000 , "Mora": 9000 , "Mandarina": 9000 , "naranja": 9000 , "lulo": 9000 , "Guanabana": 9000 , "Maracuyá": 9000 },
     jugoEnLeche:        { "Mango": 10000 , "Fresa": 10000 , "Mora": 10000  , "Mandarina": 10000 , "naranja": 10000 , "lulo": 10000 , "Guanabana": 10000 , "Maracuyá": 10000 },
-    granizada:          { "Limon": 9000 , "Naranja": 9000  , "Mora": 9000 , "lulo": 9000 , "Guanabana": 9000 , "mandarina": 9000 },
-    granizadaEspecial:  { "MaracuMango": 10000 , "Maracuyá": 10000 , "Frutos Rojos": 10000 , "Fresa": 10000  , "Frutos Blancos": 10000 , "Frutos Amarillos": 10000 },
+    granizada:          { "Limon": 10000 , "Naranja": 10000  , "Mora": 10000 , "lulo": 10000 , "Guanabana": 10000 , "mandarina": 10000 },
+    granizadaEspecial:  { "MaracuMango": 12000 , "Maracuyá": 12000 , "Frutos Rojos": 12000 , "Fresa": 12000  , "Frutos Blancos": 12000 , "Frutos Amarillos": 12000 },
 
     // Limonadas
     limonada:    { "Natural": 10000 , "Cerezada": 12000 , "Coco": 14000 , "Hierbabuena": 11000 , "frutos Rojos": 14000 },   
