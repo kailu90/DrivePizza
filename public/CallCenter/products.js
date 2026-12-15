@@ -7,10 +7,10 @@ const preciosPizzas = {
     especialSinPorcion: { "Pequeña": 58000, "Mediana": 69000, "Grande": 102000, "Jumbo": 140000 },
     clasica:       { "Porción": 15000, "Pequeña": 37000, "Mediana": 49000, "Grande": 72000, "Jumbo": 93000 },
     tipica:        { "Porción": 17000, "Pequeña": 51000, "Mediana": 64000, "Grande": 92000, "Jumbo": 115000 },
-    majestuosaPequeña: { "Pequeña": 49000 },
+    majestuosaPequeña: { "Pequeña": 58000 },
     premium:       { "Pizzeta": 24000 },
     majestuosaPizzeta:    { "Pizzeta": 26000 },
-    pecatriz:             { "Pizzeta": 26000, "Pequeña": 49000 }
+    pecatriz:             { "Pizzeta": 26000, "Pequeña": 58000 }
 };
 const preciosPastas = {
     spaguettiSencillo:     { "pollo": 32000 , "carne": 32000 , "champiñones": 32000},
@@ -129,6 +129,62 @@ const preciosAdicionesCartago = {
     superiorPlato5: { ...preciosAdiciones.superior,   "Pizzeta": 6000, "Plato": 5000 },  // Aguacate, Pepperoni
     gourmet:        { ...preciosAdiciones.gourmet,    "Pizzeta": 7000, "Plato": 12000 },
 };
+// ── Precios Cartago — temporales hasta actualización (eliminar bloque + opcionesCiudad asociados) ──
+const preciosPizzasCartago = {
+    superEstofada:      { "Porción": 16500, "Pequeña": 49000, "Mediana": 60000, "Grande": 85000, "Jumbo": 115000 },
+    estofada:           { "Porción": 15500, "Pequeña": 44000, "Mediana": 55000, "Grande": 74000, "Jumbo": 92000 },
+    especial:           { "Porción": 16500, "Pequeña": 49000, "Mediana": 60000, "Grande": 85000, "Jumbo": 115000 },
+    especialSinPorcion: { "Pequeña": 49000, "Mediana": 60000, "Grande": 85000, "Jumbo": 115000 },
+    clasica:            { "Porción": 13000, "Pequeña": 32000, "Mediana": 42000, "Grande": 58000, "Jumbo": 75000 },
+    tipica:             { "Porción": 15500, "Pequeña": 44000, "Mediana": 55000, "Grande": 74000, "Jumbo": 92000 },
+    premium:            { "Pizzeta": 20000 },
+    majestuosaPizzeta:  { "Pizzeta": 24000 },
+};
+const preciosPastasCartago = {
+    spaguettiSencillo:  { "pollo": 28000, "carne": 28000, "champiñones": 28000 },
+    spaguettiMixto:     { "pollo/champiñon": 28000, "pollo/carne": 28000, "carne/champiñones": 28000 },
+    spaguettiRemix:     { "Unidad": 28000 },
+    macaroniSencillo:   { "pollo": 28000, "carne": 28000, "champiñones": 28000 },
+    macaroniMixto:      { "pollo/champiñon": 28000, "pollo/carne": 28000, "carne/champiñones": 28000 },
+    macaroniRemix:      { "Unidad": 28000 },
+    fetuccineSencillo:  { "pollo": 28000, "carne": 28000, "champiñones": 28000 },
+    fetuccineMixto:     { "pollo/champiñon": 28000, "pollo/carne": 28000, "carne/champiñones": 28000 },
+    fetuccineRemix:     { "Unidad": 28000 },
+    carbonara:          { "Unidad": 30000 },
+    alfredo:            { "Unidad": 29000 },
+    pestoCamaron:       { "Unidad": 29000 },
+    matriziana:         { "Unidad": 28000 },
+    marinera:           { "Unidad": 34000 },
+};
+const preciosLasañasCartago = {
+    lasañaSencilla:    { "pollo": 26000, "carne": 26000, "champiñones": 26000 },
+    lasañaMixta:       { "pollo/champiñon": 26000, "pollo/carne": 26000, "carne/champiñones": 26000 },
+    lasañaRemix:       { "Unidad": 26000 },
+    lasañaVegetariana: { "Unidad": 26000 },
+    lasañaDrive:       { "Unidad": 30000 },
+};
+const preciosCalzonesCartago = {
+    calzoneClasico:  { "pequeño": 29000, "Grande": 45000 },
+    calzoneEspecial: { "pequeño": 32000, "Grande": 49000 },
+};
+const preciosStrombolicartago = {
+    stromboliClasico:  { "unidad": 20000 },
+    stromboliEspecial: { "unidad": 23000 },
+};
+const preciosHamburguesasCartago = {
+    hamburguesaClasica:    { "Unidad": 24000 },
+    hamburguesaPollo:      { "Unidad": 24000 },
+    hamburguesaDobleCarne: { "Unidad": 35000 },
+    hamburguesaEstofada:   { "Res": 28000, "Pollo": 28000, "Mixta": 35000 },
+};
+const preciosSandwichesCartago = {
+    sandwicheJamon: { "Unidad": 20000 },
+    sandwichePollo: { "Unidad": 23000 },
+    sandwicheAtun:  { "Unidad": 25000 },
+};
+const preciosEnsaladasCartago = { "Unidad": 28000 };
+const preciosMaicitosCartago   = { "Unidad": 20000 };
+
 const preciosBordes= {
     "Pequeña": 14000, 
     "Mediana": 18000, 
@@ -154,94 +210,94 @@ const menuData = {
     ],
 //*******Variedades Pastas***********/    
     "Pastas": [
-        { nombre: "Pasta Carbonara", opciones: preciosPastas.carbonara, descripcion: "Spaguetti en salsa carbonara con tocineta."},
-        { nombre: "Pasta Alfredo", opciones: preciosPastas.alfredo , descripcion: "Salsa alfredo y pollo." },
-        { nombre: "Pasta Pesto Camaron", opciones: preciosPastas.pestoCamaron , descripcion: "Salsa pesto, camarones, tomates cherry y queso parmesano."  },
-        { nombre: "Pasta Matriziana", opciones: preciosPastas.matriziana, descripcion: "Salsa napolitana, tocineta, tomate en julianas, pimienta roja y queso parmesano." },
-        { nombre: "Pasta Marinera", opciones: preciosPastas.marinera, descripcion: "Pulpo, anillos de calamar y camarones en salsa aurora o salsa blanca y queso parmesano.", noNuestro: true, variantes: ["Salsa Blanca", "Salsa Napolitana"] },
-        { nombre: "Pasta Spaguetti Sencillo", opciones: preciosPastas.spaguettiSencillo , descripcion: "1 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado." },
-        { nombre: "Pasta Spaguetti Mixto", opciones: preciosPastas.spaguettiMixto , descripcion: "2 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado."  },
-        { nombre: "Pasta Spaguetti Remix", opciones: preciosPastas.spaguettiRemix , descripcion: "3 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado."  },
-        { nombre: "Macaroni Sencillo", opciones: preciosPastas.macaroniSencillo , descripcion: "1 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado." },
-        { nombre: "Macaroni Mixto", opciones: preciosPastas.macaroniMixto , descripcion: "2 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado."  },
-        { nombre: "Macaroni Remix", opciones: preciosPastas.macaroniRemix , descripcion: "3 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado."  },
-        { nombre: "Fetuccine sencillo", opciones: preciosPastas.fetuccineSencillo,  descripcion: "1 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado." },
-        { nombre: "Fetuccine mixto", opciones: preciosPastas.fetuccineMixto,  descripcion: "2 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado."  },
-        { nombre: "Fetuccine remix", opciones: preciosPastas.fetuccineRemix,  descripcion: "3 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado."  },
+        { nombre: "Pasta Carbonara", opciones: preciosPastas.carbonara, opcionesCiudad: { cartago: preciosPastasCartago.carbonara }, descripcion: "Spaguetti en salsa carbonara con tocineta."},
+        { nombre: "Pasta Alfredo", opciones: preciosPastas.alfredo , opcionesCiudad: { cartago: preciosPastasCartago.alfredo }, descripcion: "Salsa alfredo y pollo." },
+        { nombre: "Pasta Pesto Camaron", opciones: preciosPastas.pestoCamaron , opcionesCiudad: { cartago: preciosPastasCartago.pestoCamaron }, descripcion: "Salsa pesto, camarones, tomates cherry y queso parmesano."  },
+        { nombre: "Pasta Matriziana", opciones: preciosPastas.matriziana, opcionesCiudad: { cartago: preciosPastasCartago.matriziana }, descripcion: "Salsa napolitana, tocineta, tomate en julianas, pimienta roja y queso parmesano." },
+        { nombre: "Pasta Marinera", opciones: preciosPastas.marinera, opcionesCiudad: { cartago: preciosPastasCartago.marinera }, descripcion: "Pulpo, anillos de calamar y camarones en salsa aurora o salsa blanca y queso parmesano.", noNuestro: true, variantes: ["Salsa Blanca", "Salsa Napolitana"] },
+        { nombre: "Pasta Spaguetti Sencillo", opciones: preciosPastas.spaguettiSencillo , opcionesCiudad: { cartago: preciosPastasCartago.spaguettiSencillo }, descripcion: "1 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado." },
+        { nombre: "Pasta Spaguetti Mixto", opciones: preciosPastas.spaguettiMixto , opcionesCiudad: { cartago: preciosPastasCartago.spaguettiMixto }, descripcion: "2 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado."  },
+        { nombre: "Pasta Spaguetti Remix", opciones: preciosPastas.spaguettiRemix , opcionesCiudad: { cartago: preciosPastasCartago.spaguettiRemix }, descripcion: "3 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado."  },
+        { nombre: "Macaroni Sencillo", opciones: preciosPastas.macaroniSencillo , opcionesCiudad: { cartago: preciosPastasCartago.macaroniSencillo }, descripcion: "1 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado." },
+        { nombre: "Macaroni Mixto", opciones: preciosPastas.macaroniMixto , opcionesCiudad: { cartago: preciosPastasCartago.macaroniMixto }, descripcion: "2 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado."  },
+        { nombre: "Macaroni Remix", opciones: preciosPastas.macaroniRemix , opcionesCiudad: { cartago: preciosPastasCartago.macaroniRemix }, descripcion: "3 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado."  },
+        { nombre: "Fetuccine sencillo", opciones: preciosPastas.fetuccineSencillo,  opcionesCiudad: { cartago: preciosPastasCartago.fetuccineSencillo }, descripcion: "1 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado." },
+        { nombre: "Fetuccine mixto", opciones: preciosPastas.fetuccineMixto,  opcionesCiudad: { cartago: preciosPastasCartago.fetuccineMixto }, descripcion: "2 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado."  },
+        { nombre: "Fetuccine remix", opciones: preciosPastas.fetuccineRemix,  opcionesCiudad: { cartago: preciosPastasCartago.fetuccineRemix }, descripcion: "3 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado."  },
     ],
 //*******Variedades Lasañas**********/  
     "Lasañas": [
-        { nombre: "Lasaña Sencilla", opciones: preciosLasañas.lasañaSencilla , descripcion: "1 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado." },
-        { nombre: "Lasaña Mixta", opciones: preciosLasañas.lasañaMixta , descripcion: "2 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado."  },
-        { nombre: "Lasaña Remix", opciones: preciosLasañas.lasañaRemix , descripcion: "3 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado."  },
-        { nombre: "Lasaña Vegetariana", opciones: preciosLasañas.lasañaVegetariana , descripcion: "Cebolla, tomate, pimentón asado, aceitunas, champiñones y salsa napolitana."  },
-        { nombre: "Lasaña Drive", opciones: preciosLasañas.lasañaDrive , descripcion: "Pollo, maíz, tocineta,  y salsa de la casa."  }
+        { nombre: "Lasaña Sencilla", opciones: preciosLasañas.lasañaSencilla , opcionesCiudad: { cartago: preciosLasañasCartago.lasañaSencilla }, descripcion: "1 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado." },
+        { nombre: "Lasaña Mixta", opciones: preciosLasañas.lasañaMixta , opcionesCiudad: { cartago: preciosLasañasCartago.lasañaMixta }, descripcion: "2 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado."  },
+        { nombre: "Lasaña Remix", opciones: preciosLasañas.lasañaRemix , opcionesCiudad: { cartago: preciosLasañasCartago.lasañaRemix }, descripcion: "3 proteina (Carne,Pollo o champiñones) preparado con salsa napolitana y queso gratinado."  },
+        { nombre: "Lasaña Vegetariana", opciones: preciosLasañas.lasañaVegetariana , opcionesCiudad: { cartago: preciosLasañasCartago.lasañaVegetariana }, descripcion: "Cebolla, tomate, pimentón asado, aceitunas, champiñones y salsa napolitana."  },
+        { nombre: "Lasaña Drive", opciones: preciosLasañas.lasañaDrive , opcionesCiudad: { cartago: preciosLasañasCartago.lasañaDrive }, descripcion: "Pollo, maíz, tocineta,  y salsa de la casa."  }
     ],
 //*****Variedades de los sabores de las pizzas********/
     "Pizzas Super Estofadas": [
-        { nombre: "Super Estofada de Carnes", opciones: preciosPizzas.superEstofada, esEstofada: true, descripcion: "Doble porción de queso mozarella, queso crema, jamón, cabano, salami y pollo.", descripcionCiudad: { cartago: "Doble porción de queso mozarella, queso crema, jamón, ranchera, salami y pollo." } },
-        { nombre: "Super Estofada Hawaiana", opciones: preciosPizzas.superEstofada, esEstofada: true, descripcion: "Doble porción de queso mozarella, queso crema, jamón y piña." },
+        { nombre: "Super Estofada de Carnes", opciones: preciosPizzas.superEstofada, opcionesCiudad: { cartago: preciosPizzasCartago.superEstofada }, esEstofada: true, descripcion: "Doble porción de queso mozarella, queso crema, jamón, cabano, salami y pollo.", descripcionCiudad: { cartago: "Doble porción de queso mozarella, queso crema, jamón, ranchera, salami y pollo." } },
+        { nombre: "Super Estofada Hawaiana", opciones: preciosPizzas.superEstofada, opcionesCiudad: { cartago: preciosPizzasCartago.superEstofada }, esEstofada: true, descripcion: "Doble porción de queso mozarella, queso crema, jamón y piña." },
     ],
     "Pizzas Estofadas": [
-        { nombre: "Estofada de Carnes", opciones: preciosPizzas.estofada, esEstofada: true, descripcion: "Queso mozarella, jamón, cabano, salami, pollo, champiñon y salsa napolitana." },
-        { nombre: "Estofada Hawaiana", opciones: preciosPizzas.estofada, esEstofada: true, descripcion: "Queso mozarella. jamón, piña y salsa napolitana." },
-        { nombre: "Estofada Suprema", opciones: preciosPizzas.estofada, esEstofada: true, descripcion: "Queso mozarella, jamón, cabano, salami, cebolla, pimentón asado, queso y salsa napolitana." },
-        { nombre: "Estofada Triple Queso", opciones: preciosPizzas.estofada, esEstofada: true, descripcion: "Triple porción de queso mozarella." }
+        { nombre: "Estofada de Carnes", opciones: preciosPizzas.estofada, opcionesCiudad: { cartago: preciosPizzasCartago.estofada }, esEstofada: true, descripcion: "Queso mozarella, jamón, cabano, salami, pollo, champiñon y salsa napolitana." },
+        { nombre: "Estofada Hawaiana", opciones: preciosPizzas.estofada, opcionesCiudad: { cartago: preciosPizzasCartago.estofada }, esEstofada: true, descripcion: "Queso mozarella. jamón, piña y salsa napolitana." },
+        { nombre: "Estofada Suprema", opciones: preciosPizzas.estofada, opcionesCiudad: { cartago: preciosPizzasCartago.estofada }, esEstofada: true, descripcion: "Queso mozarella, jamón, cabano, salami, cebolla, pimentón asado, queso y salsa napolitana." },
+        { nombre: "Estofada Triple Queso", opciones: preciosPizzas.estofada, opcionesCiudad: { cartago: preciosPizzasCartago.estofada }, esEstofada: true, descripcion: "Triple porción de queso mozarella." }
     ],
     "Pizzas Especiales": [
-        { nombre: "Drive", opciones: preciosPizzas.especial , descripcion: "Queso mozzarella, pollo, champiñones, maíz tierno y maduro."},
-        { nombre: "Criolla", opciones: preciosPizzas.especial , descripcion: "Carne deshilachada, tocineta y maiz tierno."},
-        { nombre: "Mexicana", opciones: preciosPizzas.especial , descripcion: "Carne a la bolognesa, jamón, tomate, cilantro, jalapeño y tostacos." },
-        { nombre: "Hawaiana Chic", opciones: preciosPizzas.especial , descripcion: "Queso mozarella, piña, tocineta, jamón y salsa BBQ."},
-        { nombre: "Suprema Pepperoni", opciones: preciosPizzas.especial , descripcion: "Queso mozzarella, jamón, ranchera, pepperoni, pimentón, cebolla y oregano"},
-        { nombre: "Especial de carnes", opciones: preciosPizzas.especial , descripcion: "Queso mozzarella, jamón, cabano, salami, pollo y champiñones.", descripcionCiudad: { cartago: "Queso mozzarella, jamón, ranchera, salami, pollo y champiñones." } },
-        { nombre: "Carnivora", opciones: preciosPizzas.especial , descripcion: "Jamón, salchicha, salami, chorizo de ternera y tocineta." },
-        { nombre: "Teriyaki", opciones: preciosPizzas.especial , descripcion: "Carne a la bolognesa o pollo desmechado, vegetales al wok (cebolla, zuquini y pimentón asado) eb salsa teriyaki."},
-        { nombre: "Paisa", opciones: preciosPizzas.especial , descripcion: "Tocineta, chorizo de ternera, jamón y maiz tierno."},
-        { nombre: "Bolognesa", opciones: preciosPizzas.especial , descripcion: "Carne a la bolognesa y tocineta."},
-        { nombre: "Camaron a la criolla", opciones: preciosPizzas.especial , descripcion: "Queso mozzarella, cebolla, perejil y camarón.", calzoneOpcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } }, calzoneTamanoRaw: "Plato" },
-        { nombre: "Carbonara", opciones: preciosPizzas.especialSinPorcion , descripcion: "Queso mozzarella, tocineta, pollo, champiñones, rúgula, parmesano y salsa carbonara.", calzoneOpcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } }, calzoneTamanoRaw: "Plato" },
-        { nombre: "La Majestuosa", opciones: preciosPizzas.majestuosaPequeña , descripcion: "Queso mozzarella, stroganoff lomo de res, champiñones salteados, tomates cherry, queso brie, vinagre balsámico al brandy, cebolla crocante y albahaca.", noNuestro: true, noCalzone: true, noMitad: true },
-        { nombre: "Topetunas", opciones: preciosPizzas.especial , descripcion: "Queso mozzarella, tomate, pepperoni y aceitunas."}  
+        { nombre: "Drive", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Queso mozzarella, pollo, champiñones, maíz tierno y maduro."},
+        { nombre: "Criolla", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Carne deshilachada, tocineta y maiz tierno."},
+        { nombre: "Mexicana", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Carne a la bolognesa, jamón, tomate, cilantro, jalapeño y tostacos." },
+        { nombre: "Hawaiana Chic", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Queso mozarella, piña, tocineta, jamón y salsa BBQ."},
+        { nombre: "Suprema Pepperoni", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Queso mozzarella, jamón, ranchera, pepperoni, pimentón, cebolla y oregano"},
+        { nombre: "Especial de carnes", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Queso mozzarella, jamón, cabano, salami, pollo y champiñones.", descripcionCiudad: { cartago: "Queso mozzarella, jamón, ranchera, salami, pollo y champiñones." } },
+        { nombre: "Carnivora", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Jamón, salchicha, salami, chorizo de ternera y tocineta." },
+        { nombre: "Teriyaki", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Carne a la bolognesa o pollo desmechado, vegetales al wok (cebolla, zuquini y pimentón asado) eb salsa teriyaki."},
+        { nombre: "Paisa", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Tocineta, chorizo de ternera, jamón y maiz tierno."},
+        { nombre: "Bolognesa", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Carne a la bolognesa y tocineta."},
+        { nombre: "Camaron a la criolla", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Queso mozzarella, cebolla, perejil y camarón.", calzoneOpcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } }, calzoneTamanoRaw: "Plato" },
+        { nombre: "Carbonara", opciones: preciosPizzas.especialSinPorcion , opcionesCiudad: { cartago: preciosPizzasCartago.especialSinPorcion }, descripcion: "Queso mozzarella, tocineta, pollo, champiñones, rúgula, parmesano y salsa carbonara.", calzoneOpcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } }, calzoneTamanoRaw: "Plato" },
+        { nombre: "La Majestuosa", opciones: preciosPizzas.majestuosaPequeña , opcionesCiudad: { cartago: { "Pequeña": 49000 } }, descripcion: "Queso mozzarella, stroganoff lomo de res, champiñones salteados, tomates cherry, queso brie, vinagre balsámico al brandy, cebolla crocante y albahaca.", noNuestro: true, noCalzone: true, noMitad: true },
+        { nombre: "Topetunas", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Queso mozzarella, tomate, pepperoni y aceitunas."}
     ],
     "Pizzas Clásicas": [
-        { nombre: "Pollo", opciones: preciosPizzas.clasica , descripcion: "Queso mozzarella y pollo." },
-        { nombre: "Hawaiana", opciones: preciosPizzas.clasica , descripcion: "Queso mozzarella, jamón y piña."},
-        { nombre: "Tres Carnes", opciones: preciosPizzas.clasica , descripcion: "Queso Mozzarella, jamón, cabano y salami.", descripcionCiudad: { cartago: "Queso Mozzarella, jamón, ranchera y salami." } },
-        { nombre: "Jamon", opciones: preciosPizzas.clasica , descripcion: "Queso mozzarella y jamón." },
-        { nombre: "Margarita", opciones: preciosPizzas.clasica , descripcion: "Queso mozzarella y orégano." },
-        { nombre: "Napolitana", opciones: preciosPizzas.clasica , descripcion: "Queso mozzarella, tomate y orégano."},
-        { nombre: "Doble Queso", opciones: preciosPizzas.clasica , descripcion: "Doble porción de queso mozzarella."},
-        { nombre: "Champiñones", opciones: preciosPizzas.clasica ,  descripcion: "Queso mozzarella y champiñones."},
-        { nombre: "Bocadillo", opciones: preciosPizzas.clasica , descripcion: "Queso mozzarella y bocadillo."} 
+        { nombre: "Pollo", opciones: preciosPizzas.clasica , opcionesCiudad: { cartago: preciosPizzasCartago.clasica }, descripcion: "Queso mozzarella y pollo." },
+        { nombre: "Hawaiana", opciones: preciosPizzas.clasica , opcionesCiudad: { cartago: preciosPizzasCartago.clasica }, descripcion: "Queso mozzarella, jamón y piña."},
+        { nombre: "Tres Carnes", opciones: preciosPizzas.clasica , opcionesCiudad: { cartago: preciosPizzasCartago.clasica }, descripcion: "Queso Mozzarella, jamón, cabano y salami.", descripcionCiudad: { cartago: "Queso Mozzarella, jamón, ranchera y salami." } },
+        { nombre: "Jamon", opciones: preciosPizzas.clasica , opcionesCiudad: { cartago: preciosPizzasCartago.clasica }, descripcion: "Queso mozzarella y jamón." },
+        { nombre: "Margarita", opciones: preciosPizzas.clasica , opcionesCiudad: { cartago: preciosPizzasCartago.clasica }, descripcion: "Queso mozzarella y orégano." },
+        { nombre: "Napolitana", opciones: preciosPizzas.clasica , opcionesCiudad: { cartago: preciosPizzasCartago.clasica }, descripcion: "Queso mozzarella, tomate y orégano."},
+        { nombre: "Doble Queso", opciones: preciosPizzas.clasica , opcionesCiudad: { cartago: preciosPizzasCartago.clasica }, descripcion: "Doble porción de queso mozzarella."},
+        { nombre: "Champiñones", opciones: preciosPizzas.clasica , opcionesCiudad: { cartago: preciosPizzasCartago.clasica },  descripcion: "Queso mozzarella y champiñones."},
+        { nombre: "Bocadillo", opciones: preciosPizzas.clasica , opcionesCiudad: { cartago: preciosPizzasCartago.clasica }, descripcion: "Queso mozzarella y bocadillo."}
     ],
     "Pizzas Típicas": [
-        { nombre: "Pollo Champiñones", opciones: preciosPizzas.tipica , descripcion: "Queso mozzarella, pollo y champiñones."},
-        { nombre: "Pepperoni", opciones: preciosPizzas.tipica , descripcion: "Queso mozzarella y pepperoni."},   
-        { nombre: "Maduro tocineta", opciones: preciosPizzas.tipica , descripcion: "Queso mozzarella, maduro y tocineta."},
-        { nombre: "Toc", opciones: preciosPizzas.tipica , descripcion: "Queso mozzarella, tocineta, maíz tierno y queso cheddar."},
-        { nombre: "Suprema", opciones: preciosPizzas.tipica , descripcion: "Queso mozzarella, jamón, cabano, salami, pimentón, cebolla y orégano."},
-        { nombre: "Suprema de Pollo", opciones: preciosPizzas.tipica , descripcion: "Queso mozzarella, pollo, pimentón, cebolla y orégano."},
-        { nombre: "Pollo Bbq", opciones: preciosPizzas.tipica , descripcion: "Queso mozzarella, pollo aderezado con salsa BBQ."},
-        { nombre: "Pollo Miel - Mostaza", opciones: preciosPizzas.tipica , descripcion: "Pollo y salsa miel mostaza." },
-        { nombre: "Vegetariana", opciones: preciosPizzas.tipica , descripcion: "Queso mozarella, pimentón, tomate, cebolla, champiñones y orégano."},
-        { nombre: "Ciruelas y Tocineta", opciones: preciosPizzas.tipica , descripcion: "Ciruelas pasas y tocineta."},
-        { nombre: "Bocadillo Tocineta", opciones: preciosPizzas.tipica , descripcion: "Queso mozzarella, tocineta y bocadillo."}   
+        { nombre: "Pollo Champiñones", opciones: preciosPizzas.tipica , opcionesCiudad: { cartago: preciosPizzasCartago.tipica }, descripcion: "Queso mozzarella, pollo y champiñones."},
+        { nombre: "Pepperoni", opciones: preciosPizzas.tipica , opcionesCiudad: { cartago: preciosPizzasCartago.tipica }, descripcion: "Queso mozzarella y pepperoni."},
+        { nombre: "Maduro tocineta", opciones: preciosPizzas.tipica , opcionesCiudad: { cartago: preciosPizzasCartago.tipica }, descripcion: "Queso mozzarella, maduro y tocineta."},
+        { nombre: "Toc", opciones: preciosPizzas.tipica , opcionesCiudad: { cartago: preciosPizzasCartago.tipica }, descripcion: "Queso mozzarella, tocineta, maíz tierno y queso cheddar."},
+        { nombre: "Suprema", opciones: preciosPizzas.tipica , opcionesCiudad: { cartago: preciosPizzasCartago.tipica }, descripcion: "Queso mozzarella, jamón, cabano, salami, pimentón, cebolla y orégano."},
+        { nombre: "Suprema de Pollo", opciones: preciosPizzas.tipica , opcionesCiudad: { cartago: preciosPizzasCartago.tipica }, descripcion: "Queso mozzarella, pollo, pimentón, cebolla y orégano."},
+        { nombre: "Pollo Bbq", opciones: preciosPizzas.tipica , opcionesCiudad: { cartago: preciosPizzasCartago.tipica }, descripcion: "Queso mozzarella, pollo aderezado con salsa BBQ."},
+        { nombre: "Pollo Miel - Mostaza", opciones: preciosPizzas.tipica , opcionesCiudad: { cartago: preciosPizzasCartago.tipica }, descripcion: "Pollo y salsa miel mostaza." },
+        { nombre: "Vegetariana", opciones: preciosPizzas.tipica , opcionesCiudad: { cartago: preciosPizzasCartago.tipica }, descripcion: "Queso mozarella, pimentón, tomate, cebolla, champiñones y orégano."},
+        { nombre: "Ciruelas y Tocineta", opciones: preciosPizzas.tipica , opcionesCiudad: { cartago: preciosPizzasCartago.tipica }, descripcion: "Ciruelas pasas y tocineta."},
+        { nombre: "Bocadillo Tocineta", opciones: preciosPizzas.tipica , opcionesCiudad: { cartago: preciosPizzasCartago.tipica }, descripcion: "Queso mozzarella, tocineta y bocadillo."}
     ],
     "Pizzetas Premium": [
-        { nombre: "Pizzeta carbonara", opciones: { "Pizzeta": 26000 } , descripcion: "Queso mozzarella, tocineta, pollo, champiñones, rúgula, parmesano y salsa carbonara."},
-        { nombre: "Pizzeta Milan", opciones: preciosPizzas.premium  , descripcion: "Queso mozzarella, tocineta, BBQ sailor y queso filadelfia."},   
-        { nombre: "Pizzeta Iberica", opciones: preciosPizzas.premium  , descripcion: "Queso mozzarella, pepperoni, chorizo español, jamón serrano, salami y queso parmesano."},
-        { nombre: "Pizzeta California", opciones: preciosPizzas.premium   , descripcion: "Queso mozzarella, tomate cherry, champiñones, cebolla caramelizada, tocineta y queso parmesano."},
-        { nombre: "Pizzeta Cuatro Quesos", opciones:preciosPizzas.premium  , descripcion: "Queso mozzarella, queso azul, qeuso filadelfia, queso parmesano, tomates secos y ralladura de limón."},
-        { nombre: "Pizzeta del Huerto", opciones: preciosPizzas.premium   , descripcion: "Queso mozzarella, cahmpiñones, jamón, tomate cherry, aderezo césar y rúgula."},
-        { nombre: "Pizzeta Florencia", opciones: preciosPizzas.premium  , descripcion: "Pesto, qeuso mozzarella, balsámico, jamón serrano, rúgula y queso filadelfia."},
-        { nombre: "Pizzeta Livorno", opciones: preciosPizzas.premium  , descripcion: "Pesto, queso mozzarella, camarones, tomate cherry y queso parmesano." },
-        { nombre: "Pizzeta Venecia", opciones: preciosPizzas.premium   , descripcion: "Pesto, queso mozzarella, tomates confitados y queso filadelfia.", noNuestro: true },
-        { nombre: "Pizzeta Salami", opciones: preciosPizzas.premium  , descripcion: "Pesto, queso mozzarella, salami madurado y queso filadelfia."},
-        { nombre: "Pizzeta Genova", opciones: preciosPizzas.premium   , descripcion: "Pesto, queso mozzarella, queso de búfala, tomate cherry, albahaca y queso parmesano."}, 
-        { nombre: "Pizzeta Pecatriz",      opciones: preciosPizzas.pecatriz,            descripcion: "Queso mozzarella, salsa napolitana, striacettela, carnes maduradas, aderezo de tomate.", noMitad: true },
-        { nombre: "Pizzeta la Majestuosa", opciones: preciosPizzas.majestuosaPizzeta  , descripcion: "Queso mozzarella, stroganoff lomo de res, champiñones salteados, tomates cherry, queso brie, vinagre balsámico al brandy, cebolla crocante y albahaca.", noNuestro: true }
+        { nombre: "Pizzeta carbonara", opciones: { "Pizzeta": 26000 } , opcionesCiudad: { cartago: preciosPizzasCartago.premium }, descripcion: "Queso mozzarella, tocineta, pollo, champiñones, rúgula, parmesano y salsa carbonara."},
+        { nombre: "Pizzeta Milan", opciones: preciosPizzas.premium  , opcionesCiudad: { cartago: preciosPizzasCartago.premium }, descripcion: "Queso mozzarella, tocineta, BBQ sailor y queso filadelfia."},
+        { nombre: "Pizzeta Iberica", opciones: preciosPizzas.premium  , opcionesCiudad: { cartago: preciosPizzasCartago.premium }, descripcion: "Queso mozzarella, pepperoni, chorizo español, jamón serrano, salami y queso parmesano."},
+        { nombre: "Pizzeta California", opciones: preciosPizzas.premium   , opcionesCiudad: { cartago: preciosPizzasCartago.premium }, descripcion: "Queso mozzarella, tomate cherry, champiñones, cebolla caramelizada, tocineta y queso parmesano."},
+        { nombre: "Pizzeta Cuatro Quesos", opciones:preciosPizzas.premium  , opcionesCiudad: { cartago: preciosPizzasCartago.premium }, descripcion: "Queso mozzarella, queso azul, qeuso filadelfia, queso parmesano, tomates secos y ralladura de limón."},
+        { nombre: "Pizzeta del Huerto", opciones: preciosPizzas.premium   , opcionesCiudad: { cartago: preciosPizzasCartago.premium }, descripcion: "Queso mozzarella, cahmpiñones, jamón, tomate cherry, aderezo césar y rúgula."},
+        { nombre: "Pizzeta Florencia", opciones: preciosPizzas.premium  , opcionesCiudad: { cartago: preciosPizzasCartago.premium }, descripcion: "Pesto, qeuso mozzarella, balsámico, jamón serrano, rúgula y queso filadelfia."},
+        { nombre: "Pizzeta Livorno", opciones: preciosPizzas.premium  , opcionesCiudad: { cartago: preciosPizzasCartago.premium }, descripcion: "Pesto, queso mozzarella, camarones, tomate cherry y queso parmesano." },
+        { nombre: "Pizzeta Venecia", opciones: preciosPizzas.premium   , opcionesCiudad: { cartago: preciosPizzasCartago.premium }, descripcion: "Pesto, queso mozzarella, tomates confitados y queso filadelfia.", noNuestro: true },
+        { nombre: "Pizzeta Salami", opciones: preciosPizzas.premium  , opcionesCiudad: { cartago: preciosPizzasCartago.premium }, descripcion: "Pesto, queso mozzarella, salami madurado y queso filadelfia."},
+        { nombre: "Pizzeta Genova", opciones: preciosPizzas.premium   , opcionesCiudad: { cartago: preciosPizzasCartago.premium }, descripcion: "Pesto, queso mozzarella, queso de búfala, tomate cherry, albahaca y queso parmesano."},
+        { nombre: "Pizzeta Peccatrice",      opciones: preciosPizzas.pecatriz,            opcionesCiudad: { cartago: { "Pizzeta": 24000, "Pequeña": 49000 } }, descripcion: "Queso mozzarella, salsa napolitana, striacettela, carnes maduradas, aderezo de tomate.", noMitad: true },
+        { nombre: "Pizzeta la Majestuosa", opciones: preciosPizzas.majestuosaPizzeta  , opcionesCiudad: { cartago: preciosPizzasCartago.majestuosaPizzeta }, descripcion: "Queso mozzarella, stroganoff lomo de res, champiñones salteados, tomates cherry, queso brie, vinagre balsámico al brandy, cebolla crocante y albahaca.", noNuestro: true }
     ],
     //*****Variedades de los sabores de las Adiciones********/
      "Adiciones": [
@@ -279,25 +335,25 @@ const menuData = {
     ],
     //*****Variedades de los sabores de las Calzones*******/
     "Calzones": [
-        { nombre: "Clásico", opciones: preciosCalzones.calzoneClasico },
-        { nombre: "Especial", opciones: preciosCalzones.calzoneEspecial },
+        { nombre: "Clásico", opciones: preciosCalzones.calzoneClasico, opcionesCiudad: { cartago: preciosCalzonesCartago.calzoneClasico } },
+        { nombre: "Especial", opciones: preciosCalzones.calzoneEspecial, opcionesCiudad: { cartago: preciosCalzonesCartago.calzoneEspecial } },
     ],
     //*****Variedades de los sabores de las Stromboli*******/
     "Stromboli": [
-        { nombre: "Clásico", opciones: preciosStromboli.stromboliClasico },
-        { nombre: "Especial", opciones: preciosStromboli.stromboliEspecial },
+        { nombre: "Clásico", opciones: preciosStromboli.stromboliClasico, opcionesCiudad: { cartago: preciosStrombolicartago.stromboliClasico } },
+        { nombre: "Especial", opciones: preciosStromboli.stromboliEspecial, opcionesCiudad: { cartago: preciosStrombolicartago.stromboliEspecial } },
     ],
     //*****Variedades de los sabores de los Maicitos*******/
     "Maicitos": [
-        { nombre: "Maicitos Gratinados", opciones: preciosMaicitos.maicitosGratinados , descripcion: "Queso mozzarella, queso cheddar, maíz, tocineta y queso parmesano."},
+        { nombre: "Maicitos Gratinados", opciones: preciosMaicitos.maicitosGratinados , opcionesCiudad: { cartago: preciosMaicitosCartago }, descripcion: "Queso mozzarella, queso cheddar, maíz, tocineta y queso parmesano."},
     ],
     //**Variedades de Hamburguesas**/
       "Hamburguesas": [
-        { nombre: "hamburguesa Clasica", opciones: preciosHamburguesas.hamburguesaClasica , descripcion: "Carne de res, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa. Acompañada con papas.", descripcionCiudad: { cartago: "Carne de res, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa." }, tieneCombo: true },
-        { nombre: "Hamburguesa Pollo", opciones: preciosHamburguesas.hamburguesaPollo , descripcion: "Filete de pollo, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa. Acompañada con papas.", descripcionCiudad: { cartago: "Filete de pollo, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa." }, tieneCombo: true },
+        { nombre: "hamburguesa Clasica", opciones: preciosHamburguesas.hamburguesaClasica , opcionesCiudad: { cartago: preciosHamburguesasCartago.hamburguesaClasica }, descripcion: "Carne de res, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa. Acompañada con papas.", descripcionCiudad: { cartago: "Carne de res, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa." }, tieneCombo: true },
+        { nombre: "Hamburguesa Pollo", opciones: preciosHamburguesas.hamburguesaPollo , opcionesCiudad: { cartago: preciosHamburguesasCartago.hamburguesaPollo }, descripcion: "Filete de pollo, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa. Acompañada con papas.", descripcionCiudad: { cartago: "Filete de pollo, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa." }, tieneCombo: true },
         { nombre: "Hamburguesa Mixta", opciones: { "Filete de pollo": 39000 }, opcionesCiudad: { cartago: { "Filete de pollo": 39000, "Pollo desmechado": 40000 } }, descripcion: "Carne de res 140 gr y filete de pollo/pollo desmechado, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa. Acompañada con papas.", descripcionCiudad: { cartago: "Carne de res 140 gr y filete de pollo/pollo desmechado, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa." }, tieneCombo: true },
-        { nombre: "Hamburguesa Doble Carne", opciones: preciosHamburguesas.hamburguesaDobleCarne, descripcion: "Doble Carne de res, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa. Acompañada con papas.", descripcionCiudad: { cartago: "Doble Carne de res, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa." }, tieneCombo: true },
-        { nombre: "Hamburguesa Estofada", opciones: preciosHamburguesas.hamburguesaEstofada, subOpciones: { "Pollo": ["Filete pechuga", "Pollo desmechado"], "Mixta": ["Mixta con Filete", "Mixta con Pollo desmechado"] }, descripcion: "Pan con masa de pizza, carne de res o pollo, doble porción de queso mozarella, jamón, vegetales, salsa de la casa. Acompañada con papas.", descripcionCiudad: { cartago: "Pan con masa de pizza, carne de res o pollo, doble porción de queso mozarella, jamón, vegetales, salsa de la casa." }, tieneCombo: true },
+        { nombre: "Hamburguesa Doble Carne", opciones: preciosHamburguesas.hamburguesaDobleCarne, opcionesCiudad: { cartago: preciosHamburguesasCartago.hamburguesaDobleCarne }, descripcion: "Doble Carne de res, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa. Acompañada con papas.", descripcionCiudad: { cartago: "Doble Carne de res, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa." }, tieneCombo: true },
+        { nombre: "Hamburguesa Estofada", opciones: preciosHamburguesas.hamburguesaEstofada, opcionesCiudad: { cartago: preciosHamburguesasCartago.hamburguesaEstofada }, subOpciones: { "Pollo": ["Filete pechuga", "Pollo desmechado"], "Mixta": ["Mixta con Filete", "Mixta con Pollo desmechado"] }, descripcion: "Pan con masa de pizza, carne de res o pollo, doble porción de queso mozarella, jamón, vegetales, salsa de la casa. Acompañada con papas.", descripcionCiudad: { cartago: "Pan con masa de pizza, carne de res o pollo, doble porción de queso mozarella, jamón, vegetales, salsa de la casa." }, tieneCombo: true },
         // ── Solo Cartago ──────────────────────────────────────────────────────
         { nombre: "Hamburguesa La Propia", opciones: preciosHamburguesas.hamburguesaLaPropia, comboPrecioFijo: 35000, descripcion: "Pan brioche, salsa tártara de la casa, tomate, lechuga, mermelada de frutos amarillos, tocineta, queso philadelphia, carne artesanal 100% res y mix de quesos.", tieneCombo: true, soloSedePrado: true, noNuestro: true },
         { nombre: "Hamburguesa La Golosa", opciones: preciosHamburguesas.hamburguesaCartago , descripcion: "Pan brioche sellado, tocineta a la parrilla, dip umani, cogollo europeo, tomate confitado en vino tinto con notas de ron sailor, 150g de carne Angus, croqueta de mix de queso, queso ricotta, queso cheddar y mayonesa trufada.", tieneCombo: true, soloSedePrado: true, noNuestro: true },
@@ -305,17 +361,17 @@ const menuData = {
     ],    
     //**Variedades de Sanduches***/
     "Sandwiches": [
-        { nombre: "Sandwiche Jamon", opciones: preciosSandwiches.sandwicheJamon, descripcion: "Pan italiano, jamón, queso fundido, tocineta, lechuga, tomate, cebolla y salsas, con papas chips."},
-        { nombre: "Sandwiche Pollo", opciones: preciosSandwiches.sandwichePollo, descripcion: "Pan italiano, pollo, queso fundido, tocineta, lechuga, tomate, cebolla y salsas, con papas chips."},
-        { nombre: "Sandwiche Atun", opciones: preciosSandwiches.sandwicheAtun , descripcion: "Pan italiano, atún, queso fundido, tocineta, lechuga, tomate, cebolla y salsas, con papas chips."}
+        { nombre: "Sandwiche Jamon", opciones: preciosSandwiches.sandwicheJamon, opcionesCiudad: { cartago: preciosSandwichesCartago.sandwicheJamon }, descripcion: "Pan italiano, jamón, queso fundido, tocineta, lechuga, tomate, cebolla y salsas, con papas chips."},
+        { nombre: "Sandwiche Pollo", opciones: preciosSandwiches.sandwichePollo, opcionesCiudad: { cartago: preciosSandwichesCartago.sandwichePollo }, descripcion: "Pan italiano, pollo, queso fundido, tocineta, lechuga, tomate, cebolla y salsas, con papas chips."},
+        { nombre: "Sandwiche Atun", opciones: preciosSandwiches.sandwicheAtun , opcionesCiudad: { cartago: preciosSandwichesCartago.sandwicheAtun }, descripcion: "Pan italiano, atún, queso fundido, tocineta, lechuga, tomate, cebolla y salsas, con papas chips."}
     ],
     //**Variedades de Ensaladas***/
     "Ensaladas": [
-        { nombre: "Ensalada Drive", opciones: preciosEnsaladas.ensaladaDrive, descripcion: "Lechuga, jamón, pollo, queso, mozarrella, maíz, piña, tomate y salsa de la casa."},
-        { nombre: "Ensalada Mi Cuate", opciones: preciosEnsaladas.ensaladaMiCuate, descripcion: "3 tipos de lechuga, pollo, aguacate, pica de gallo, tocineta, queso, maíz tierno, nachos, salsa miel-mostaza y salsa picante."},
-        { nombre: "Ensalada Premium", opciones: preciosEnsaladas.ensaladaPremium , descripcion: "3 tipos de lechugas, pollo, queso, tomate, ajonjolí, tocineta en salsa miel-mostaza."},
-        { nombre: "Ensalada Cesar", opciones: preciosEnsaladas.ensaladaCesar , descripcion: "3 tipos de lechuga, pollo, crutones de pan, queso parmesano, queso mozarrella con salsa cesar a base de anchoas."},
-        { nombre: "Ensalada Balsámica", opciones: preciosEnsaladas.ensaladaBalsámica , descripcion: "3 tipos de lechuga, pollo, queso, tomate, maíz tierno, queso mozarrella, crutones de pan, vinagre balsámico y pimienta."}
+        { nombre: "Ensalada Drive", opciones: preciosEnsaladas.ensaladaDrive, opcionesCiudad: { cartago: preciosEnsaladasCartago }, descripcion: "Lechuga, jamón, pollo, queso, mozarrella, maíz, piña, tomate y salsa de la casa."},
+        { nombre: "Ensalada Mi Cuate", opciones: preciosEnsaladas.ensaladaMiCuate, opcionesCiudad: { cartago: preciosEnsaladasCartago }, descripcion: "3 tipos de lechuga, pollo, aguacate, pica de gallo, tocineta, queso, maíz tierno, nachos, salsa miel-mostaza y salsa picante."},
+        { nombre: "Ensalada Premium", opciones: preciosEnsaladas.ensaladaPremium , opcionesCiudad: { cartago: preciosEnsaladasCartago }, descripcion: "3 tipos de lechugas, pollo, queso, tomate, ajonjolí, tocineta en salsa miel-mostaza."},
+        { nombre: "Ensalada Cesar", opciones: preciosEnsaladas.ensaladaCesar , opcionesCiudad: { cartago: preciosEnsaladasCartago }, descripcion: "3 tipos de lechuga, pollo, crutones de pan, queso parmesano, queso mozarrella con salsa cesar a base de anchoas."},
+        { nombre: "Ensalada Balsámica", opciones: preciosEnsaladas.ensaladaBalsámica , opcionesCiudad: { cartago: preciosEnsaladasCartago }, descripcion: "3 tipos de lechuga, pollo, queso, tomate, maíz tierno, queso mozarrella, crutones de pan, vinagre balsámico y pimienta."}
     ],
     //**Variedades de Bebidas***/
      "Refrescos": [
