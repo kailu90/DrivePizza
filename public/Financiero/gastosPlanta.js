@@ -37,7 +37,7 @@ let _semanas  = []
 let _semIdx   = -1        // -1 = Todo el mes
 let _egresos  = []        // caja_movimientos tipo='egreso'
 let _ingresos = []        // caja_movimientos tipo='ingreso' categoria='pago_sede'
-let _vista    = 'efectivo'  // 'efectivo' | 'banco' | 'ingresos' | 'balance'
+let _vista    = 'balance'   // 'efectivo' | 'banco' | 'ingresos' | 'balance'
 let _usuario  = 'Admin'
 let _esAdmin  = false
 let _dialogColKey = null  // key de la columna que abrió el dialog
