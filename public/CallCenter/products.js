@@ -89,8 +89,8 @@ const preciosBebidas = {
     bretaña:            { "300 ml": 4000 , "1.5 lts": 9000 },
 
     // Jugos Naturales
-    jugoEnAgua:         { "Mango": 9000 , "Fresa": 9000 , "Mora": 9000 , "Mandarina": 9000 , "naranja": 9000 , "lulo": 9000 , "Guanabana": 9000 , "Maracuyá": 9000 },
-    jugoEnLeche:        { "Mango": 10000 , "Fresa": 10000 , "Mora": 10000  , "Mandarina": 10000 , "naranja": 10000 , "lulo": 10000 , "Guanabana": 10000 , "Maracuyá": 10000 },
+    jugoEnAgua:         { "Mango": 10000 , "Fresa": 10000 , "Mora": 10000 , "Mandarina": 10000 , "naranja": 10000 , "lulo": 10000 , "Guanabana": 10000 , "Maracuyá": 10000 },
+    jugoEnLeche:        { "Mango": 12000 , "Fresa": 12000 , "Mora": 12000  , "Mandarina": 12000 , "naranja": 12000 , "lulo": 12000 , "Guanabana": 12000 , "Maracuyá": 12000 },
     granizada:          { "Limon": 10000 , "Naranja": 10000  , "Mora": 10000 , "lulo": 10000 , "Guanabana": 10000 , "mandarina": 10000 },
     granizadaEspecial:  { "MaracuMango": 12000 , "Maracuyá": 12000 , "Frutos Rojos": 12000 , "Fresa": 12000  , "Frutos Blancos": 12000 , "Frutos Amarillos": 12000 },
 
