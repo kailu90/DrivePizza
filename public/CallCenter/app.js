@@ -478,6 +478,7 @@ function renderProducts(categoria) {
                     ...saborOriginal,
                     nombre: `Calzone ${saborOriginal.nombre}`,
                     opciones: preciosCalzones.calzoneClasico,
+                    opcionesCiudad: { cartago: preciosCalzonesCartago.calzoneClasico },
                     esAdicionable: true,
                     tamanoRaw: "Plato"
                 }));
@@ -490,17 +491,14 @@ function renderProducts(categoria) {
             if (menuData[key]) {
                 const saboresTransformados = menuData[key]
                     .filter(p => !p.noCalzone)
-                    .map(saborOriginal => {
-                        const t = {
-                            ...saborOriginal,
-                            nombre: `Calzone ${saborOriginal.nombre}`,
-                            opciones: preciosCalzones.calzoneEspecial,
-                            esAdicionable: true,
-                            tamanoRaw: saborOriginal.calzoneTamanoRaw ?? "Plato"
-                        };
-                        if (saborOriginal.calzoneOpcionesCiudad) t.opcionesCiudad = saborOriginal.calzoneOpcionesCiudad;
-                        return t;
-                    });
+                    .map(saborOriginal => ({
+                        ...saborOriginal,
+                        nombre: `Calzone ${saborOriginal.nombre}`,
+                        opciones: preciosCalzones.calzoneEspecial,
+                        opcionesCiudad: saborOriginal.calzoneOpcionesCiudad ?? { cartago: preciosCalzonesCartago.calzoneEspecial },
+                        esAdicionable: true,
+                        tamanoRaw: saborOriginal.calzoneTamanoRaw ?? "Plato"
+                    }));
                 productos = [...productos, ...saboresTransformados];
             }
         });
@@ -514,6 +512,7 @@ function renderProducts(categoria) {
                     ...saborOriginal,
                     nombre: `Stromboli ${saborOriginal.nombre}`,
                     opciones: preciosStromboli.stromboliClasico,
+                    opcionesCiudad: { cartago: preciosStrombolicartago.stromboliClasico },
                     esAdicionable: true,
                     tamanoRaw: "Unidad"
                 }));
@@ -530,6 +529,7 @@ function renderProducts(categoria) {
                     ...saborOriginal,
                     nombre: `Stromboli ${saborOriginal.nombre}`,
                     opciones: preciosStromboli.stromboliEspecial,
+                    opcionesCiudad: { cartago: preciosStrombolicartago.stromboliEspecial },
                     esAdicionable: true,
                     tamanoRaw: "Unidad"
                 }));
