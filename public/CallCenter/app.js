@@ -976,6 +976,9 @@ function abrirSeleccion(producto) {
 
 // ── SEGUNDO SABOR: abre el modal de selección ─────────────────────
 function abrirSegundoSabor(sabor1, tamano, precio1) {
+    const ciudad = (localStorage.getItem('cc_ciudad') || 'bucaramanga').toLowerCase();
+    const sede   = document.querySelector('.sede-btn.active')?.dataset.sede || '';
+
     // Reúne todos los sabores de pizza que tienen el mismo tamaño
     const llavesPizzas = ["Pizzas Super Estofadas", "Pizzas Estofadas", "Pizzas Especiales", "Pizzas Clásicas", "Pizzas Típicas"];
     let todosSabores = [];
@@ -983,12 +986,13 @@ function abrirSegundoSabor(sabor1, tamano, precio1) {
         if (menuData[key]) todosSabores = [...todosSabores, ...menuData[key]];
     });
 
-    // Excluye el sabor ya elegido, los que no tienen ese tamaño, y los no combinables
-    const saboresDisponibles = todosSabores.filter(s =>
-        s.nombre !== sabor1.nombre && s.opciones[tamano] !== undefined && !s.noMitad // ≠ sabor, disponible en tamaño, combinable ½+½
-    );
+    // Excluye el sabor ya elegido, los que no tienen ese tamaño (en precios efectivos), y los no combinables
+    const saboresDisponibles = todosSabores.filter(s => {
+        const opRes = _resolverOpciones(s, s.opciones, ciudad, sede);
+        return s.nombre !== sabor1.nombre && opRes[tamano] !== undefined && !s.noMitad;
+    });
 
-    _mezclaState = { saboresDisponibles, sabor1, tamano, precio1 };
+    _mezclaState = { saboresDisponibles, sabor1, tamano, precio1, ciudad, sede };
 
     const modal = document.getElementById('modal-seleccion');
     const titulo = document.getElementById('modal-titulo');
@@ -1029,7 +1033,7 @@ function filtrarSabores2(filtro) {
 function renderGridSabores2(sabores) {
     const grid = document.getElementById('sabores2-grid');
     if (!grid || !_mezclaState) return;
-    const { sabor1, tamano, precio1 } = _mezclaState;
+    const { sabor1, tamano, precio1, ciudad, sede } = _mezclaState;
 
     if (sabores.length === 0) {
         grid.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">No se encontraron sabores.</p>';
@@ -1037,7 +1041,7 @@ function renderGridSabores2(sabores) {
     }
 
     grid.innerHTML = sabores.map(s => {
-        const precio2 = s.opciones[tamano];
+        const precio2 = _resolverOpciones(s, s.opciones, ciudad, sede)[tamano];
         const precioFinal = Math.max(precio1, precio2);
         return `
             <button class="btn-sabor2" data-nombre="${s.nombre}" data-precio2="${precio2}">
