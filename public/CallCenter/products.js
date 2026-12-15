@@ -84,7 +84,7 @@ const preciosBebidas = {
     gaseosa250ml:       { "Pepsi": 4000, "Colombiana": 4000, "Manzana": 4000, "Piña": 4000, "Kola": 4000, "Uva": 4000, "7 up": 4000, "naranja": 4000 },
     gaseosa400ml:       { "Pepsi": 7000, "Colombiana": 7000, "Manzana": 7000, "Piña": 7000, "Kola": 7000, "Uva": 7000 , "7 up": 7000 , "naranja": 7000 },
     gaseosa1500ml:      { "Pepsi": 12000, "Colombiana": 12000, "Manzana": 12000, "Piña": 12000, "Kola": 12000, "Uva": 12000 , "7 up": 12000 , "naranja": 12000 },
-    jugoHit500ml:       { "Tropical": 6000, "Mora": 6000, "Naranja/Piña": 6000, "Mango": 6000 },
+    jugoHit500ml:       { "Tropical": 7000, "Mora": 7000, "Naranja/Piña": 7000, "Mango": 7000 },
     agua:               { "Sin gas": 6000 , "Con gas": 6000 },
     bretaña:            { "300 ml": 4000 , "1.5 lts": 9000 },
 
@@ -106,10 +106,10 @@ const preciosBebidas = {
     vasoMichelado:      { "Unidad": 2200 },   
 
     // Otros
-    MrTea:      { "Limon": 6000, "Durazno": 6000  },
-    H2OH:       { "Limon": 6000, "Maracuyá": 6000 , "Limonata": 6000  },
-    HatsuSoda:  { "Rojo": 8000, "Blanco": 8000, "Negro": 8000 , "Rosado": 8000 , "Verde": 8000 },
-    Hatsu:      { "Rojo": 10000, "Blanco": 10000, "Negro": 10000 , "Rosado": 10000 , "Verde": 10000 , "lila": 10000 , "Amarillo": 10000 , "Fucsia": 10000 , "Azul": 10000}
+    MrTea:      { "Limon": 7000, "Durazno": 7000  },
+    H2OH:       { "Limon": 7000, "Maracuyá": 7000 , "Limonata": 7000  },
+    HatsuSoda:  { "Rojo": 9000, "Blanco": 9000, "Negro": 9000 , "Rosado": 9000 , "Verde": 9000 },
+    Hatsu:      { "Rojo": 12000, "Blanco": 12000, "Negro": 12000 , "Rosado": 12000 , "Verde": 12000 , "lila": 12000 , "Amarillo": 12000 , "Fucsia": 12000 , "Azul": 12000}
 };
 const preciosEntradas = {
     panDeAjo:    { "Unidad": 3500 },
