@@ -1,79 +1,79 @@
 
 //******DEFINICIÓN DE PRECIOS POR CLASES**//
 const preciosPizzas = {
-    superEstofada: { "Porción": 16500, "Pequeña": 49000, "Mediana": 60000, "Grande": 85000, "Jumbo": 115000 },
-    estofada:      { "Porción": 15500, "Pequeña": 44000, "Mediana": 55000, "Grande": 74000, "Jumbo": 92000 },
-    especial:      { "Porción": 16500, "Pequeña": 49000, "Mediana": 60000, "Grande": 85000, "Jumbo": 115000 },
-    especialSinPorcion: { "Pequeña": 49000, "Mediana": 60000, "Grande": 85000, "Jumbo": 115000 },
-    clasica:       { "Porción": 13000, "Pequeña": 32000, "Mediana": 42000, "Grande": 58000, "Jumbo": 75000 },
-    tipica:        { "Porción": 15500, "Pequeña": 44000, "Mediana": 55000, "Grande": 74000, "Jumbo": 92000 },
+    superEstofada: { "Porción": 18500, "Pequeña": 58000, "Mediana": 69000, "Grande": 102000, "Jumbo": 140000 },
+    estofada:      { "Porción": 17000, "Pequeña": 51000, "Mediana": 64000, "Grande": 92000, "Jumbo": 115000 },
+    especial:      { "Porción": 18500, "Pequeña": 58000, "Mediana": 69000, "Grande": 102000, "Jumbo": 140000 },
+    especialSinPorcion: { "Pequeña": 58000, "Mediana": 69000, "Grande": 102000, "Jumbo": 140000 },
+    clasica:       { "Porción": 15000, "Pequeña": 37000, "Mediana": 49000, "Grande": 72000, "Jumbo": 93000 },
+    tipica:        { "Porción": 17000, "Pequeña": 51000, "Mediana": 64000, "Grande": 92000, "Jumbo": 115000 },
     majestuosaPequeña: { "Pequeña": 49000 },
-    premium:       { "Pizzeta": 20000 }, 
-    majestuosaPizzeta:    { "Pizzeta": 24000 },
-    pecatriz:             { "Pizzeta": 24000, "Pequeña": 49000 }
+    premium:       { "Pizzeta": 24000 },
+    majestuosaPizzeta:    { "Pizzeta": 26000 },
+    pecatriz:             { "Pizzeta": 26000, "Pequeña": 49000 }
 };
 const preciosPastas = {
-    spaguettiSencillo:     { "pollo": 28000 , "carne": 28000 , "champiñones": 28000},
-    spaguettiMixto:        { "pollo/champiñon": 28000 , "pollo/carne": 28000 , "carne/champiñones": 28000 },
-    spaguettiRemix:        { "Unidad": 28000 },
-    macaroniSencillo:      { "pollo": 28000 , "carne": 28000 , "champiñones": 28000},
-    macaroniMixto:         { "pollo/champiñon": 28000 , "pollo/carne": 28000 , "carne/champiñones": 28000 },
-    macaroniRemix:         { "Unidad": 28000 },
-    fetuccine:     { "Unidad": 28000 },
-    fetuccineSencillo:     { "pollo": 28000 , "carne": 28000 , "champiñones": 28000},
-    fetuccineMixto:        { "pollo/champiñon": 28000 , "pollo/carne": 28000 , "carne/champiñones": 28000 },
-    fetuccineRemix:        { "Unidad": 28000 },
-    carbonara:     { "Unidad": 30000 },
-    alfredo:       { "Unidad": 29000 },
-    pestoCamaron:  { "Unidad": 29000 },
-    matriziana:    { "Unidad": 28000 },
-    marinera:      { "Unidad": 34000 },
+    spaguettiSencillo:     { "pollo": 32000 , "carne": 32000 , "champiñones": 32000},
+    spaguettiMixto:        { "pollo/champiñon": 32000 , "pollo/carne": 32000 , "carne/champiñones": 32000 },
+    spaguettiRemix:        { "Unidad": 32000 },
+    macaroniSencillo:      { "pollo": 32000 , "carne": 32000 , "champiñones": 32000},
+    macaroniMixto:         { "pollo/champiñon": 32000 , "pollo/carne": 32000 , "carne/champiñones": 32000 },
+    macaroniRemix:         { "Unidad": 32000 },
+    fetuccine:     { "Unidad": 32000 },
+    fetuccineSencillo:     { "pollo": 32000 , "carne": 32000 , "champiñones": 32000},
+    fetuccineMixto:        { "pollo/champiñon": 32000 , "pollo/carne": 32000 , "carne/champiñones": 32000 },
+    fetuccineRemix:        { "Unidad": 32000 },
+    carbonara:     { "Unidad": 33000 },
+    alfredo:       { "Unidad": 32000 },
+    pestoCamaron:  { "Unidad": 34000 },
+    matriziana:    { "Unidad": 31000 },
+    marinera:      { "Unidad": 41000 },
 };
 const preciosLasañas = {
-    lasañaSencilla:        { "pollo": 26000 , "carne": 26000 , "champiñones": 26000},
-    lasañaMixta:        { "pollo/champiñon": 26000 , "pollo/carne": 26000 , "carne/champiñones": 26000 },
-    lasañaRemix:        { "Unidad": 26000 },
-    lasañaVegetariana:  { "Unidad": 26000 },
-    lasañaDrive:   { "Unidad": 30000 },
+    lasañaSencilla:        { "pollo": 29000 , "carne": 29000 , "champiñones": 29000},
+    lasañaMixta:        { "pollo/champiñon": 29000 , "pollo/carne": 29000 , "carne/champiñones": 29000 },
+    lasañaRemix:        { "Unidad": 29000 },
+    lasañaVegetariana:  { "Unidad": 29000 },
+    lasañaDrive:   { "Unidad": 29000 },
 };
 const preciosCalzones = {
-    calzoneClasico: { "pequeño": 29000, "Grande": 45000 },
-    calzoneEspecial: { "pequeño": 32000, "Grande": 49000 }
+    calzoneClasico: { "pequeño": 33000, "Grande": 54000 },
+    calzoneEspecial: { "pequeño": 37000, "Grande": 59000 }
 };
 const preciosStromboli = {
-    stromboliClasico:   { "unidad": 20000 },
-    stromboliEspecial: { "unidad": 23000 }
+    stromboliClasico:   { "unidad": 23000 },
+    stromboliEspecial: { "unidad": 26000 }
 };
 const preciosHamburguesas = {
-    hamburguesaClasica: { "Unidad": 24000 },
-    hamburguesaPollo: { "Unidad": 24000 },
+    hamburguesaClasica: { "Unidad": 28000 },
+    hamburguesaPollo: { "Unidad": 28000 },
     hamburguesaMixta: { "Unidad": 32000 },
-    hamburguesaDobleCarne: { "Unidad": 35000 },
-    hamburguesaEstofada: { "Res": 28000, "Pollo": 28000, "Mixta": 35000, },
+    hamburguesaDobleCarne: { "Unidad": 39000 },
+    hamburguesaEstofada: { "Res": 32000, "Pollo": 32000, "Mixta": 41000, },
     hamburguesaCartago:  { "Unidad": 30000 },
     hamburguesaLaPropia: { "Unidad": 30000 }
 };
 const preciosEnsaladas = {
-    ensaladaDrive:      { "Unidad": 28000 },
-    ensaladaMiCuate:    { "Unidad": 28000 },
-    ensaladaPremium:    { "Unidad": 28000 },
-    ensaladaCesar:      { "Unidad": 28000 },
-    ensaladaBalsámica:  { "Unidad": 28000 }
+    ensaladaDrive:      { "Unidad": 33000 },
+    ensaladaMiCuate:    { "Unidad": 33000 },
+    ensaladaPremium:    { "Unidad": 33000 },
+    ensaladaCesar:      { "Unidad": 33000 },
+    ensaladaBalsámica:  { "Unidad": 33000 }
 };
 const preciosSandwiches = {
-    sandwicheJamon:     { "Unidad": 20000 },
-    sandwichePollo:     { "Unidad": 23000 }, 
-    sandwicheAtun:      { "Unidad": 25000 }
+    sandwicheJamon:     { "Unidad": 23000 },
+    sandwichePollo:     { "Unidad": 28000 },
+    sandwicheAtun:      { "Unidad": 30000 }
 };
 const preciosMaicitos = {
-    maicitosGratinados: { "Unidad": 20000 },
+    maicitosGratinados: { "Unidad": 24000 },
 };
 const preciosAdiciones = {
     // "Plato" = tamanoRaw para Pastas, Lasañas y Ensaladas (separado de "Porción" de pizzas)
-    basicas:    { "Porción": 3000, "Plato": 3000, "Pequeña": 8000, "Mediana": 10000, "Grande": 12000, "Jumbo": 14000, "Unidad": 3000, "Pizzeta": 3000, "Hamburguesa": 3000 },
-    intermedia: { "Porción": 4000, "Plato": 4000, "Pequeña": 11000, "Mediana": 13000, "Grande": 16000, "Jumbo": 18000, "Unidad": 4000, "Pizzeta": 4000, "Hamburguesa": 4000 },
-    superior:   { "Porción": 5000, "Plato": 5000, "Pequeña": 13000, "Mediana": 15000, "Grande": 18000, "Jumbo": 20000, "Unidad": 5000, "Pizzeta": 5000, "Hamburguesa": 5000 },
-    gourmet:    { "Porción": 6000, "Plato": 6000, "Pequeña": 16000, "Mediana": 20000, "Grande": 28000, "Jumbo": 34000, "Unidad": 6000, "Pizzeta": 6000, "Hamburguesa": 6000 },
+    basicas:    { "Porción": 3000, "Plato": 3000, "Pequeña": 10000, "Mediana": 12000, "Grande": 14000, "Jumbo": 16000, "Unidad": 3000, "Pizzeta": 3000, "Hamburguesa": 3000 },
+    intermedia: { "Porción": 4000, "Plato": 4000, "Pequeña": 13000, "Mediana": 15000, "Grande": 18000, "Jumbo": 20000, "Unidad": 4000, "Pizzeta": 4000, "Hamburguesa": 4000 },
+    superior:   { "Porción": 5000, "Plato": 5000, "Pequeña": 15000, "Mediana": 17000, "Grande": 20000, "Jumbo": 22000, "Unidad": 5000, "Pizzeta": 5000, "Hamburguesa": 5000 },
+    gourmet:    { "Porción": 10000, "Plato": 10000, "Pequeña": 20000, "Mediana": 24000, "Grande": 32000, "Jumbo": 40000, "Unidad": 10000, "Pizzeta": 10000, "Hamburguesa": 10000 },
     salsas:     { "Salsa Drive": 4000, "Salsa Cuate": 4000, "Salsa Napolitana": 4000, "Salsa de la casa": 4000 },
     hamburguesa: { "Hamburguesa": 8000 },
     salsaPiña:  { "unidad": 2000 }
@@ -229,7 +229,7 @@ const menuData = {
         { nombre: "Bocadillo Tocineta", opciones: preciosPizzas.tipica , descripcion: "Queso mozzarella, tocineta y bocadillo."}   
     ],
     "Pizzetas Premium": [
-        { nombre: "Pizzeta carbonara", opciones: preciosPizzas.premium , descripcion: "Queso mozzarella, tocineta, pollo, champiñones, rúgula, parmesano y salsa carbonara."},
+        { nombre: "Pizzeta carbonara", opciones: { "Pizzeta": 26000 } , descripcion: "Queso mozzarella, tocineta, pollo, champiñones, rúgula, parmesano y salsa carbonara."},
         { nombre: "Pizzeta Milan", opciones: preciosPizzas.premium  , descripcion: "Queso mozzarella, tocineta, BBQ sailor y queso filadelfia."},   
         { nombre: "Pizzeta Iberica", opciones: preciosPizzas.premium  , descripcion: "Queso mozzarella, pepperoni, chorizo español, jamón serrano, salami y queso parmesano."},
         { nombre: "Pizzeta California", opciones: preciosPizzas.premium   , descripcion: "Queso mozzarella, tomate cherry, champiñones, cebolla caramelizada, tocineta y queso parmesano."},
