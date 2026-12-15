@@ -82,8 +82,8 @@ const preciosBebidas = {
 
     // Refrescos   
     gaseosa250ml:       { "Pepsi": 4000, "Colombiana": 4000, "Manzana": 4000, "Piña": 4000, "Kola": 4000, "Uva": 4000, "7 up": 4000, "naranja": 4000 },
-    gaseosa400ml:       { "Pepsi": 6000, "Colombiana": 6000, "Manzana": 6000, "Piña": 6000, "Kola": 6000, "Uva": 6000 , "7 up": 6000 , "naranja": 6000 },
-    gaseosa1500ml:      { "Pepsi": 9000, "Colombiana": 9000, "Manzana": 9000, "Piña": 9000, "Kola": 9000, "Uva": 9000 , "7 up": 9000 , "naranja": 9000 },
+    gaseosa400ml:       { "Pepsi": 7000, "Colombiana": 7000, "Manzana": 7000, "Piña": 7000, "Kola": 7000, "Uva": 7000 , "7 up": 7000 , "naranja": 7000 },
+    gaseosa1500ml:      { "Pepsi": 12000, "Colombiana": 12000, "Manzana": 12000, "Piña": 12000, "Kola": 12000, "Uva": 12000 , "7 up": 12000 , "naranja": 12000 },
     jugoHit500ml:       { "Tropical": 6000, "Mora": 6000, "Naranja/Piña": 6000, "Mango": 6000 },
     agua:               { "Sin gas": 6000 , "Con gas": 6000 },
     bretaña:            { "300 ml": 4000 , "1.5 lts": 9000 },
@@ -95,10 +95,10 @@ const preciosBebidas = {
     granizadaEspecial:  { "MaracuMango": 10000 , "Maracuyá": 10000 , "Frutos Rojos": 10000 , "Fresa": 10000  , "Frutos Blancos": 10000 , "Frutos Amarillos": 10000 },
 
     // Limonadas
-    limonada:    { "Natural": 9000 , "Cerezada": 10000 , "Coco": 11000 , "Hierbabuena": 9000 , "frutos Rojos": 11000 },   
+    limonada:    { "Natural": 10000 , "Cerezada": 12000 , "Coco": 14000 , "Hierbabuena": 11000 , "frutos Rojos": 14000 },   
 
     // Sodas
-    sodas:    { "Frutos Rojos": 12000 , "Frutos Amarillos": 12000 , "Lychee": 12000 , "Tamarindo": 12000 },   
+    sodas:    { "Frutos Rojos": 14000 , "Frutos Amarillos": 14000 , "Lychee": 14000 , "Tamarindo": 14000 },   
     
     // Cervezas
     cervezaNacional:    { "Club Colombia": 9000 , "Heineken": 9000 , "Sol": 9000 },
