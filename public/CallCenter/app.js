@@ -860,7 +860,7 @@ function abrirSeleccion(producto) {
     if (producto.esPizza) {
         // Layout especial: botón tamaño + botón ½+½ para tamaños mixables
         gridOpciones.className = 'opciones-grid opciones-pizza';
-        gridOpciones.innerHTML = Object.entries(producto.opciones).map(([tam, pre]) => {
+        gridOpciones.innerHTML = Object.entries(opEfectivas).map(([tam, pre]) => {
             const mixable = TAMANOS_MIXABLES.has(tam) && !producto.noMitad; // habilita el botón ½+½ en este tamaño
             if (tam === 'Porción' && !producto.esEstofada && ciudad === 'bucaramanga') {
                 return `
