@@ -1,4 +1,5 @@
-import { supabase } from './supabaseConfig.js'
+import { supabase }               from '../Api/supabaseConfig.js'  // public schema: auth + accesos + usuarios
+import { supabase as supabasePM } from './supabaseConfig.js'           // puertomarino schema: sedes
 import { mostrarSkeleton, ocultarSkeleton } from '../Shared/skeleton.js'
 import { mostrarOverlay, ocultarOverlay }   from '../Shared/overlay.js'
 
@@ -6,13 +7,6 @@ mostrarSkeleton('login')
 
 const loginForm    = document.getElementById('login_form')
 const errorMessage = document.getElementById('login_error')
-
-// TODO: ajustar destinos cuando estén definidos los roles de admin
-const REDIRECT_ROL = {
-    'pm-cc':       'shell.html',
-    'pm-cc-admin': 'shell.html',
-    'pm-admin':    'shell.html',
-}
 
 // ── Login ─────────────────────────────────────────────────────────────────────
 loginForm.addEventListener('submit', async (e) => {
@@ -34,11 +28,13 @@ loginForm.addEventListener('submit', async (e) => {
         const { data: authData, error: authError } = await supabase.auth.signInWithPassword({ email: emailForAuth, password })
         if (authError) throw authError
 
-        const { data: perfil } = await supabase.from('usuarios').select('*').eq('id', authData.user.id).single()
-        if (!perfil)        { await supabase.auth.signOut(); ocultarOverlay(); displayError('No se encontró perfil de usuario.'); return }
-        if (!perfil.active) { await supabase.auth.signOut(); ocultarOverlay(); displayError('Tu cuenta está pendiente de aprobación.'); return }
+        const { data: acceso } = await supabase.from('accesos')
+            .select('rol, active').eq('user_id', authData.user.id).eq('cliente', 'puertomarino').single()
 
-        window.location.href = REDIRECT_ROL[perfil.rol] || 'index.html'
+        if (!acceso)        { await supabase.auth.signOut(); ocultarOverlay(); displayError('No tienes acceso a Puerto Marino.'); return }
+        if (!acceso.active) { await supabase.auth.signOut(); ocultarOverlay(); displayError('Tu cuenta está pendiente de aprobación.'); return }
+
+        window.location.href = 'shell.html'
     } catch (err) {
         ocultarOverlay()
         const msg = err.message?.includes('Invalid')   ? 'Usuario o contraseña incorrectos.'
@@ -55,7 +51,7 @@ document.getElementById('btn-toggle-pass')?.addEventListener('click', () => {
     const iconOn  = document.getElementById('icon-eye')
     const iconOff = document.getElementById('icon-eye-off')
     const visible = input.type === 'text'
-    input.type         = visible ? 'password' : 'text'
+    input.type            = visible ? 'password' : 'text'
     iconOn.style.display  = visible ? '' : 'none'
     iconOff.style.display = visible ? 'none' : ''
 })
@@ -69,17 +65,17 @@ const confirmationModal    = document.getElementById('confirmation_modal')
 if (btnCreateAccount)     btnCreateAccount.addEventListener('click', () => registrationModal.classList.add('active'))
 if (closeRegistrationBtn) closeRegistrationBtn.addEventListener('click', () => registrationModal.classList.remove('active'))
 
-// Cargar sedes al abrir el modal
+// Cargar sedes de Puerto Marino al abrir el modal
 let _sedesLoaded = false
 if (btnCreateAccount) btnCreateAccount.addEventListener('click', async () => {
     if (_sedesLoaded) return
     _sedesLoaded = true
-    const { data: sedes } = await supabase.from('sedes').select('id, name').order('name')
+    const { data: sedes } = await supabasePM.from('sedes').select('id, name').order('name')
     const sel = document.getElementById('reg_sede')
     if (!sel || !sedes?.length) return
     sedes.forEach(s => {
         const o = document.createElement('option')
-        o.value = s.name.toLowerCase()
+        o.value       = s.name.toLowerCase()
         o.textContent = s.name
         sel.appendChild(o)
     })
@@ -102,16 +98,21 @@ document.getElementById('register_form')?.addEventListener('submit', async (e) =
         const { data: authData, error: authError } = await supabase.auth.signUp({ email, password: pass })
         if (authError) throw authError
 
-        const { error: perfilError } = await supabase.from('usuarios').insert({
-            id:       authData.user.id,
-            username,
-            email,
-            sede,
-            rol:      'pm-cc',
-            active:   false,
-            status:   'pending',
+        // Crear perfil en public.usuarios si no existe (puede ser usuario de DrivePizza)
+        await supabase.from('usuarios').upsert(
+            { id: authData.user.id, username, email, sede: null, rol: 'pm-cc', active: false, status: 'pending' },
+            { onConflict: 'id', ignoreDuplicates: true }
+        )
+
+        // Crear acceso a Puerto Marino
+        const { error: accesoError } = await supabase.from('accesos').insert({
+            user_id: authData.user.id,
+            cliente: 'puertomarino',
+            rol:     'pm-cc',
+            sede:    sede || null,
+            active:  false,
         })
-        if (perfilError) throw perfilError
+        if (accesoError) throw accesoError
 
         ocultarOverlay()
         registrationModal.classList.remove('active')
@@ -131,18 +132,18 @@ document.getElementById('btn_close_confirmation')?.addEventListener('click', () 
 })
 
 // ── Olvidé contraseña ─────────────────────────────────────────────────────────
-const btnForgotPass          = document.getElementById('btn_forgot_pass')
-const forgotModal            = document.getElementById('forgot_modal')
-const closeForgotBtn         = document.querySelector('.close_forgot_modal_btn')
+const btnForgotPass           = document.getElementById('btn_forgot_pass')
+const forgotModal             = document.getElementById('forgot_modal')
+const closeForgotBtn          = document.querySelector('.close_forgot_modal_btn')
 const confirmationForgotModal = document.getElementById('confirmation_forgot_modal')
 
-if (btnForgotPass) btnForgotPass.addEventListener('click', () => forgotModal.classList.add('active'))
+if (btnForgotPass)  btnForgotPass.addEventListener('click', () => forgotModal.classList.add('active'))
 if (closeForgotBtn) closeForgotBtn.addEventListener('click', () => forgotModal.classList.remove('active'))
 
 document.getElementById('forgot_form')?.addEventListener('submit', async (e) => {
     e.preventDefault()
-    const email  = document.getElementById('forgot_email').value.trim().toLowerCase()
-    const errEl  = document.getElementById('forgot_error')
+    const email = document.getElementById('forgot_email').value.trim().toLowerCase()
+    const errEl = document.getElementById('forgot_error')
     mostrarOverlay('Enviando enlace...')
     try {
         await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/PuertoMarino/index.html` })

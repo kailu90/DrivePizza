@@ -33,26 +33,19 @@
 </div>
 
 <script type="module">
-    import { supabase }  from './supabaseConfig.js'
-    import { initNavPM } from './nav.js'
-
-    const ROLES_VALIDOS = ['pm-cc', 'pm-cc-admin', 'pm-admin']
+    import { supabase }                from './supabaseConfig.js'
+    import { checkAuthPM, signOutPM }  from './authPM.js'
+    import { initNavPM }               from './nav.js'
 
     ;(async () => {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) { window.top.location.href = './index.html'; return }
+        const usuario = await checkAuthPM()
+        if (!usuario) { window.top.location.href = './index.html'; return }
 
-        const { data: perfil } = await supabase.from('usuarios').select('*').eq('id', user.id).single()
-        if (!perfil || !perfil.active || !ROLES_VALIDOS.includes(perfil.rol)) {
-            window.top.location.href = './index.html'; return
-        }
-
-        window._usuarioPM = { uid: user.id, username: perfil.username, sede: perfil.sede, rol: perfil.rol }
-
-        initNavPM('historial', { rol: perfil.rol })
+        window._usuarioPM = usuario
+        initNavPM('historial', { rol: usuario.rol })
 
         document.getElementById('btn-logout').addEventListener('click', async () => {
-            await supabase.auth.signOut()
+            await signOutPM()
             window.parent.postMessage({ type: 'logout' }, '*')
         })
 
@@ -61,7 +54,7 @@
     })()
 
     window.addEventListener('message', (e) => {
-        if (e.data?.type === 'frame-visible') { /* aplicar params (filtros, tipo) y refrescar */ }
+        if (e.data?.type === 'frame-visible') { /* aplicar params y refrescar */ }
         if (e.data?.type === 'frame-hidden')  { /* limpiar estado temporal */ }
     })
 </script>
