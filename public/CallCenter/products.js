@@ -34,7 +34,7 @@ const preciosLasañas = {
     lasañaMixta:        { "pollo/champiñon": 29000 , "pollo/carne": 29000 , "carne/champiñones": 29000 },
     lasañaRemix:        { "Unidad": 29000 },
     lasañaVegetariana:  { "Unidad": 29000 },
-    lasañaDrive:   { "Unidad": 29000 },
+    lasañaDrive:   { "Unidad": 34000 },
 };
 const preciosCalzones = {
     calzoneClasico: { "pequeño": 33000, "Grande": 54000 },
@@ -161,7 +161,7 @@ const preciosLasañasCartago = {
     lasañaMixta:       { "pollo/champiñon": 29000, "pollo/carne": 29000, "carne/champiñones": 29000 },
     lasañaRemix:       { "Unidad": 29000 },
     lasañaVegetariana: { "Unidad": 29000 },
-    lasañaDrive:       { "Unidad": 29000 },
+    lasañaDrive:       { "Unidad": 34000 },
 };
 const preciosCalzonesCartago = {
     calzoneClasico:  { "pequeño": 33000, "Grande": 54000 },
