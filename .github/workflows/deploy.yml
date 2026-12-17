@@ -36,11 +36,17 @@ jobs:
       - name: Notificar nueva versión a clientes conectados
         run: |
           CHANGED=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }} 2>/dev/null || git diff --name-only HEAD~1 HEAD)
-          HAS_LD=$(echo "$CHANGED"     | grep -c '^public/LasDelicias/' || true)
-          HAS_DP=$(echo "$CHANGED"     | grep -cv '^public/LasDelicias/' || true)
-          if   [ "$HAS_LD" -gt 0 ] && [ "$HAS_DP" -gt 0 ]; then SCOPE="all"
-          elif [ "$HAS_LD" -gt 0 ];                         then SCOPE="lasdelicias"
-          else                                                    SCOPE="drivepizza"
+          HAS_PM=$(echo "$CHANGED" | grep -c 'public/PuertoMarino/' || true)
+          HAS_LD=$(echo "$CHANGED" | grep -c 'public/LasDelicias/'  || true)
+          HAS_DP=$(echo "$CHANGED" | grep -v 'public/LasDelicias/' | grep -v 'public/PuertoMarino/' | grep -c 'public/' || true)
+          COUNT=0
+          [ "$HAS_PM" -gt 0 ] && COUNT=$((COUNT+1))
+          [ "$HAS_LD" -gt 0 ] && COUNT=$((COUNT+1))
+          [ "$HAS_DP" -gt 0 ] && COUNT=$((COUNT+1))
+          if   [ "$COUNT" -gt 1 ];  then SCOPE="all"
+          elif [ "$HAS_PM" -gt 0 ]; then SCOPE="puertomarino"
+          elif [ "$HAS_LD" -gt 0 ]; then SCOPE="lasdelicias"
+          else                           SCOPE="drivepizza"
           fi
           echo "Scope de deploy: $SCOPE"
           curl -s -X POST https://api.everest-central.com/deploy/notify \

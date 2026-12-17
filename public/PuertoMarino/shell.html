@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puerto Marino — CallCenter</title>
+    <link rel="shortcut icon" href="./Imagenes/favicon.png" type="image/x-icon">
+    <link rel="stylesheet" href="../Estilos/styles.css">
+    <link rel="stylesheet" href="./Estilos/theme.css">
+    <link rel="prefetch" href="./callcenter.html">
+    <link rel="prefetch" href="./historialPedidos.html">
+    <style>
+        html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+
+        #cc-wrap {
+            position: fixed;
+            top: 0; right: 0; bottom: 0; left: 0;
+        }
+        #cc-frame { width: 100%; height: 100%; border: none; display: block; }
+
+        /* ── Banner nueva versión ── */
+        #banner-nueva-version {
+            display: none;
+            position: fixed; top: 0; left: 0; right: 0;
+            background: var(--pm-azul); color: var(--pm-blanco);
+            padding: 10px 20px;
+            text-align: center;
+            font-family: 'Manrope', sans-serif; font-size: 14px;
+            z-index: 99999;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        #banner-nueva-version button {
+            margin-left: 16px;
+            background: var(--pm-blanco); color: var(--pm-azul);
+            border: none; border-radius: 6px;
+            padding: 4px 14px; font-size: 13px;
+            font-weight: 600; cursor: pointer;
+        }
+
+        /* ── Overlay de navegación ── */
+        #nav-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: var(--pm-fondo, #F0F7FC);
+            z-index: 8000;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: .5rem;
+        }
+        #nav-overlay.visible { display: flex; }
+
+        .nav-logo {
+            width: 88px; height: 88px;
+            border-radius: 20px; object-fit: cover;
+            animation: nav-pulse 1.2s ease-in-out infinite;
+        }
+        .nav-slogan {
+            display: flex; flex-direction: column; align-items: center;
+            font-family: 'Manrope', 'Arial Black', sans-serif;
+            font-size: 1.9rem; font-weight: 800;
+            letter-spacing: .06em; text-transform: uppercase;
+            line-height: 1;
+        }
+        .nav-slogan-left  { color: var(--pm-azul,  #0D4C73); animation: nav-slide-left  .4s .25s ease both; }
+        .nav-slogan-right { color: var(--pm-cyan,   #00A8C8); animation: nav-slide-right .4s .45s ease both; }
+
+        @keyframes nav-pulse      { 0%,100%{transform:scale(1);opacity:.9} 50%{transform:scale(1.07);opacity:1} }
+        @keyframes nav-slide-left  { from{transform:translateX(-70px);opacity:0} to{transform:translateX(0);opacity:1} }
+        @keyframes nav-slide-right { from{transform:translateX( 70px);opacity:0} to{transform:translateX(0);opacity:1} }
+    </style>
+</head>
+<body>
+
+<div id="banner-nueva-version">
+    Hay una nueva versión disponible.
+    <button onclick="location.reload()">Recargar ahora</button>
+</div>
+
+<div id="cc-wrap">
+    <iframe id="cc-frame" src="./callcenter.html"></iframe>
+</div>
+
+<div id="nav-overlay" class="visible">
+    <!-- Reemplazar con logo real cuando esté disponible -->
+    <div class="nav-slogan">
+        <span class="nav-slogan-left">PUERTO</span>
+        <span class="nav-slogan-right">MARINO</span>
+    </div>
+</div>
+
+<script type="module">
+    import { supabase } from './supabaseConfig.js'
+    import { WS_URL }   from '../Api/config.js'
+
+    // ── Overlay de navegación ─────────────────────────────────────────────────
+    const _overlay    = document.getElementById('nav-overlay')
+    const MIN_OVERLAY_MS = 300
+    let _overlayShownAt  = performance.now()
+    let _overlayFallback = null
+    let _overlayHideTimer = null
+
+    function hideOverlay() {
+        clearTimeout(_overlayFallback)
+        clearTimeout(_overlayHideTimer)
+        _overlayFallback  = null
+        const elapsed = performance.now() - _overlayShownAt
+        const wait    = Math.max(0, MIN_OVERLAY_MS - elapsed)
+        _overlayHideTimer = setTimeout(() => {
+            _overlayHideTimer = null
+            _overlay.classList.remove('visible')
+        }, wait)
+    }
+    function _showOverlay() {
+        clearTimeout(_overlayHideTimer)
+        _overlayHideTimer = null
+        _overlayShownAt   = performance.now()
+        _overlay.classList.add('visible')
+        clearTimeout(_overlayFallback)
+        _overlayFallback  = setTimeout(() => hideOverlay(), 3000)
+    }
+    _overlayFallback = setTimeout(() => hideOverlay(), 3000)
+
+    function _listenForFrameNav(frame) {
+        try {
+            frame.contentWindow?.addEventListener('pagehide', () => {
+                clearTimeout(_overlayHideTimer)
+                _overlayHideTimer = null
+                _overlayShownAt   = performance.now()
+                _overlay.classList.add('visible')
+                clearTimeout(_overlayFallback)
+                _overlayFallback  = setTimeout(() => hideOverlay(), 3000)
+            }, { once: true })
+        } catch(e) {}
+    }
+
+    document.getElementById('cc-frame').addEventListener('load', () => {
+        hideOverlay()
+        _listenForFrameNav(document.getElementById('cc-frame'))
+    })
+
+    // ── Multi-iframe: frame historial (precargado) ────────────────────────────
+    let _historialFrame         = null
+    let _historialFrameReady    = false
+    let _historialPendingParams = null
+
+    function _preloadHistorialFrame() {
+        if (_historialFrame) return
+        _historialFrame = document.createElement('iframe')
+        _historialFrame.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;border:none;display:none;'
+        _historialFrame.addEventListener('load', () => {
+            _historialFrameReady = true
+            _listenForFrameNav(_historialFrame)
+            if (_historialFrame.style.display !== 'none') {
+                hideOverlay()
+                _historialFrame.contentWindow?.postMessage({ type: 'frame-visible', params: _historialPendingParams || {} }, '*')
+                _historialPendingParams = null
+            }
+        }, { once: true })
+        _historialFrame.src = './historialPedidos.html'
+        document.getElementById('cc-wrap').appendChild(_historialFrame)
+    }
+
+    // ── URLs de cada módulo en cc-frame ──────────────────────────────────────
+    const PAGE_URLS = {
+        home:         './callcenter.html',
+        pedidos:      './pedidosCallCenter.html',
+        reservas:     './reservas.html',
+        clientes:     './clientes.html',
+        asesores:     './reporteAsesores.html',
+        fidelizacion: './fidelizacion.html',
+        barrios:      './adminBarrios.html',
+        metricas:     './metricas.html',
+    }
+
+    // ── Gestión de vistas ─────────────────────────────────────────────────────
+    function _switchView(target, params = {}) {
+        const ccFrame = document.getElementById('cc-frame')
+
+        if (target === 'historial') {
+            if (_historialFrameReady) {
+                _historialFrame.style.display = 'block'
+                _historialFrame.contentWindow?.postMessage({ type: 'frame-visible', params }, '*')
+            } else if (_historialFrame) {
+                _historialPendingParams = params
+                _showOverlay()
+                _historialFrame.style.display = 'block'
+            } else {
+                _showOverlay()
+                _historialFrame = document.createElement('iframe')
+                _historialFrame.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;border:none;display:block;'
+                _historialFrame.addEventListener('load', () => {
+                    _historialFrameReady = true
+                    hideOverlay()
+                    _historialFrame.contentWindow?.postMessage({ type: 'frame-visible', params }, '*')
+                    _listenForFrameNav(_historialFrame)
+                }, { once: true })
+                _historialFrame.src = './historialPedidos.html'
+                document.getElementById('cc-wrap').appendChild(_historialFrame)
+            }
+            ccFrame.contentWindow?.postMessage({ type: 'frame-hidden' }, '*')
+            ccFrame.style.display = 'none'
+            return
+        }
+
+        // Resto de módulos → cc-frame
+        if (_historialFrame) {
+            _historialFrame.contentWindow?.postMessage({ type: 'frame-hidden' }, '*')
+            _historialFrame.style.display = 'none'
+        }
+        ccFrame.style.display = 'block'
+
+        const url = PAGE_URLS[target]
+        if (!url) return
+
+        const currentHref = (() => { try { return ccFrame.contentWindow?.location?.href || '' } catch { return '' } })()
+        const targetFile  = url.replace('./', '')
+        if (currentHref.includes(targetFile)) {
+            ccFrame.contentWindow?.postMessage({ type: 'frame-visible', params }, '*')
+        } else {
+            ccFrame.src = url
+        }
+    }
+
+    // ── Mensajes desde iframes ────────────────────────────────────────────────
+    window.addEventListener('message', (e) => {
+        if (e.data?.type === 'logout') {
+            supabase.auth.signOut().finally(() => {
+                window.location.href = './index.html'
+            })
+            return
+        }
+        if (e.data?.type === 'nav-switch') _switchView(e.data.page, e.data.params)
+        if (e.data?.type === 'nueva-version') {
+            const s = e.data.scope
+            if (!s || s === 'all' || s === 'puertomarino') {
+                document.getElementById('banner-nueva-version').style.display = 'block'
+            }
+        }
+    })
+
+    // ── Auth ──────────────────────────────────────────────────────────────────
+    // TODO: ajustar roles cuando estén configurados en la tabla puertomarino.usuarios
+    const ROLES_VALIDOS = ['pm-cc', 'pm-cc-admin', 'pm-admin']
+
+    window._usuarioPMPromise = (async () => {
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) { window.location.href = './index.html'; return }
+
+        try {
+            const { data, error } = await supabase.from('usuarios').select('*').eq('id', user.id).single()
+            if (error || !data)   { window.location.href = './index.html'; return }
+            if (!data.active)     { window.location.href = './index.html'; return }
+            if (!ROLES_VALIDOS.includes(data.rol)) { window.location.href = './index.html'; return }
+
+            window._usuarioPM = {
+                uid:      user.id,
+                email:    user.email,
+                username: data.username || user.email,
+                sede:     data.sede     || '',
+                rol:      data.rol      || '',
+            }
+
+            setTimeout(_preloadHistorialFrame, 1500)
+            return window._usuarioPM
+        } catch (err) {
+            console.error('[PM shell] Error cargando usuario:', err)
+            window.location.href = './index.html'
+        } finally {
+            document.body.classList.add('loaded')
+        }
+    })()
+
+    // ── WS backend — notificación de nueva versión ───────────────────────────
+    let _wsRetry = 0
+    function initWs() {
+        const ws = new WebSocket(WS_URL)
+        ws.onopen  = () => { _wsRetry = 0 }
+        ws.onmessage = (e) => {
+            try {
+                const msg = JSON.parse(e.data)
+                if (msg.tipo === 'nueva-version') {
+                    const s = msg.scope
+                    if (!s || s === 'all' || s === 'puertomarino') {
+                        document.getElementById('banner-nueva-version').style.display = 'block'
+                    }
+                }
+            } catch {}
+        }
+        ws.onclose = () => {
+            const delay = Math.min(1000 * 2 ** _wsRetry, 30_000)
+            _wsRetry++
+            setTimeout(initWs, delay)
+        }
+    }
+    initWs()
+</script>
+
+</body>
+</html>

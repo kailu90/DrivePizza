@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puerto Marino — Pedidos Activos</title>
+    <link rel="stylesheet" href="../Estilos/styles.css">
+    <link rel="stylesheet" href="./Estilos/theme.css">
+</head>
+<body class="pm-page">
+
+<header class="pm-header">
+    <div class="pm-header__logo">
+        <span>Puerto Marino</span>
+    </div>
+    <div id="header-controls">
+        <button id="btn-logout" class="btn-historial with-tooltip" data-tooltip="Cerrar sesión">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+        </button>
+    </div>
+</header>
+
+<div id="workspace">
+    <div class="pm-wip">
+        <p class="pm-wip__title">Pedidos Activos</p>
+        <p class="pm-wip__sub">Módulo en construcción</p>
+    </div>
+</div>
+
+<script type="module">
+    import { supabase }  from './supabaseConfig.js'
+    import { initNavPM } from './nav.js'
+
+    const ROLES_VALIDOS = ['pm-cc', 'pm-cc-admin', 'pm-admin']
+
+    ;(async () => {
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) { window.top.location.href = './index.html'; return }
+
+        const { data: perfil } = await supabase.from('usuarios').select('*').eq('id', user.id).single()
+        if (!perfil || !perfil.active || !ROLES_VALIDOS.includes(perfil.rol)) {
+            window.top.location.href = './index.html'; return
+        }
+
+        window._usuarioPM = { uid: user.id, username: perfil.username, sede: perfil.sede, rol: perfil.rol }
+
+        initNavPM('pedidos', { rol: perfil.rol })
+
+        document.getElementById('btn-logout').addEventListener('click', async () => {
+            await supabase.auth.signOut()
+            window.parent.postMessage({ type: 'logout' }, '*')
+        })
+
+        window.parent.postMessage({ type: 'frame-ready' }, '*')
+        document.body.classList.add('loaded')
+    })()
+
+    window.addEventListener('message', (e) => {
+        if (e.data?.type === 'frame-visible') { /* recargar pedidos activos */ }
+        if (e.data?.type === 'frame-hidden')  { /* pausar suscripción realtime */ }
+    })
+</script>
+
+</body>
+</html>
