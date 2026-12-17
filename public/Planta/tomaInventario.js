@@ -698,12 +698,14 @@ async function exportarToma(toma, boton, mes, archivo = `toma_inventario_${toma.
             'Stock contado', true);
         const preciosToma = new Map(toma.productos.map(p => [String(p.productoId), Number(p.precio)]));
         const hojaSalidas = await crearHojaSalidasEmbalajes(XLSX, embalajes, mes, preciosToma);
+        const hojaDetallePedidos = await crearHojaDetallePedidos(XLSX, mes, productos, nombresCategorias);
 
         const libro = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(libro, hojaConteo, 'Productos contados');
         XLSX.utils.book_append_sheet(libro, hojaExcluidos, 'Excluidos (catálogo actual)');
         XLSX.utils.book_append_sheet(libro, hojaEmbalajes, 'Embalajes');
         XLSX.utils.book_append_sheet(libro, hojaSalidas, 'Salidas de embalajes');
+        XLSX.utils.book_append_sheet(libro, hojaDetallePedidos, 'Detalle Productos');
         XLSX.writeFile(libro, archivo);
     } catch (error) {
         console.error('Error exportando toma de inventario:', error);
@@ -818,6 +820,65 @@ async function cargarSalidasEmbalajes(embalajes, mes) {
         porSede: [...porSede].sort(([a], [b]) => a.localeCompare(b, 'es')),
         totales, primerDia, ultimoDia,
     };
+}
+
+async function crearHojaDetallePedidos(XLSX, mes, productos, nombresCategorias) {
+    const [anio, numeroMes] = mes.split('-').map(Number);
+    const primerDia  = `${mes}-01`;
+    const ultimoDia  = new Date(Date.UTC(anio, numeroMes, 0)).toISOString().slice(0, 10);
+    const limiteConsulta = sumarDiasISO(ultimoDia, 2);
+
+    const nombreCatMap = new Map(
+        productos.map(p => [(p.name || '').trim().toLowerCase(), nombresCategorias.get(String(p.idCategory)) || '—'])
+    );
+
+    const resumenMap = new Map();
+    const pagina = 1000;
+    for (let offset = 0; ; offset += pagina) {
+        const { data, error } = await supabase.from('pedidos_planta')
+            .select('delivery_date, products, eliminado')
+            .in('status', ['entregado', 'pagado'])
+            .gte('delivery_date', primerDia)
+            .lt('delivery_date', limiteConsulta)
+            .range(offset, offset + pagina - 1);
+        if (error) throw error;
+        for (const pedido of data || []) {
+            if (pedido.eliminado) continue;
+            const fechaEntrega = fechaISOColombia(pedido.delivery_date);
+            if (fechaEntrega < primerDia || fechaEntrega > ultimoDia) continue;
+            for (const prod of pedido.products || []) {
+                const nombre = (prod.name || '').trim();
+                const cantidad = Number(prod.quantity);
+                if (!nombre || !Number.isFinite(cantidad) || cantidad <= 0) continue;
+                if (!resumenMap.has(nombre)) {
+                    resumenMap.set(nombre, { categoria: nombreCatMap.get(nombre.toLowerCase()) || '—', cantidad: 0 });
+                }
+                resumenMap.get(nombre).cantidad += cantidad;
+            }
+        }
+        if (!data || data.length < pagina) break;
+    }
+
+    const filaEncabezados = 4;
+    const filas = [...resumenMap.entries()]
+        .sort(([nomA, a], [nomB, b]) => {
+            const catCmp = (a.categoria || '').localeCompare(b.categoria || '', 'es');
+            return catCmp !== 0 ? catCmp : nomA.localeCompare(nomB, 'es');
+        })
+        .map(([nombre, r]) => [nombre, r.categoria, r.cantidad]);
+    const ultimaFila = filaEncabezados + filas.length;
+
+    const hoja = XLSX.utils.aoa_to_sheet([
+        ['Total de productos', { t: 'n', v: filas.length }],
+        [],
+        [],
+        ['Producto', 'Categoría', 'Cantidad'],
+        ...filas,
+    ]);
+    hoja['!cols'] = [{ wch: 36 }, { wch: 24 }, { wch: 12 }];
+    if (filas.length) hoja['!autofilter'] = { ref: `A${filaEncabezados}:C${ultimaFila}` };
+    estilizarTablaExcel(XLSX, hoja, filaEncabezados, ultimaFila, 3, [filaEncabezados]);
+    return hoja;
 }
 
 function crearHojaToma(XLSX, productos, encabezadoStock, mostrarTotalUnidades = false) {
