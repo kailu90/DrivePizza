@@ -11,20 +11,21 @@ import { openBarriosModal }                 from './modalBarrios.js';
 import { domicilios as domiciliosLocal }    from './domicilios.js';
 import { invalidarCacheBarrios }            from './barriosService.js';
 import { getSedes }                         from '../DrivePizza/Shared/sedesService.js';
-import { revelarSplash }                    from '../DrivePizza/Shared/components.js';
+import { revelarSplash, capitalizarSede }  from '../DrivePizza/Shared/components.js';
 
 const _barriosBC = (() => { try { return new BroadcastChannel('barrios'); } catch { return null; } })();
 function _broadcastBarrios(sede) { _barriosBC?.postMessage({ sede: sede ?? null }); }
 
-const ROLES_PERMITIDOS = ['admin', 'callcenter-admin', 'callcenter'];
-const ROLES_EDITOR     = ['admin', 'callcenter-admin'];
+const ROLES_PERMITIDOS = ['admin', 'callcenter-admin', 'callcenter', 'pizzeria'];
+const ROLES_EDITOR     = ['admin', 'callcenter-admin', 'pizzeria'];
 
 let _sede           = '';
 let _barrios        = [];
 let _query          = '';
 let _soloSinCoords  = false;
 let _usuario        = '';
-let _esEditor       = false; // true solo para admin y callcenter-admin
+let _esEditor       = false; // true para admin, callcenter-admin y pizzeria
+let _esPizzeria     = false; // true solo para pizzeria (sede fija del perfil)
 let _modalDetalleId = null;
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
@@ -37,7 +38,7 @@ mostrarSkeleton('historial');
 
         const { data: usuario } = await supabase
             .from('usuarios')
-            .select('username, rol')
+            .select('username, rol, sede')
             .eq('id', user.id)
             .single();
 
@@ -47,12 +48,20 @@ mostrarSkeleton('historial');
             return;
         }
 
-        _usuario  = usuario.username || '';
-        _esEditor = ROLES_EDITOR.includes(usuario.rol);
+        _usuario    = usuario.username || '';
+        _esEditor   = ROLES_EDITOR.includes(usuario.rol);
+        _esPizzeria = usuario.rol === 'pizzeria';
+
+        // Guard: pizzería sin sede configurada → bloquear acceso
+        if (_esPizzeria && !usuario.sede) {
+            alert('Tu usuario no tiene sede asignada. Contacta al administrador.');
+            window.top.location.href = '../Pizzerias/pizzerias.html';
+            return;
+        }
 
         document.getElementById('username').textContent = _usuario;
         document.getElementById('btn-home').onclick = () => {
-            window.location.href = './callcenter.html';
+            window.location.href = _esPizzeria ? '../Pizzerias/pizzerias.html' : './callcenter.html';
         };
         document.getElementById('btn-logout').addEventListener('click', async () => {
             if (confirm('¿Cerrar sesión?')) {
@@ -61,7 +70,8 @@ mostrarSkeleton('historial');
             }
         });
 
-        initNavButtons('adminBarrios', { onBarrios: openBarriosModal });
+        // initNavButtons es callcenter-específico; pizzería usa su propio header
+        if (!_esPizzeria) initNavButtons('adminBarrios', { onBarrios: openBarriosModal });
 
         // Solo editores ven controles de escritura
         if (!_esEditor) {
@@ -75,22 +85,36 @@ mostrarSkeleton('historial');
             document.getElementById('migration-banner').style.display = 'none';
         }
 
-        const _SEDES_EXCL = new Set(['planta produccion', 'gastrofusion']);
-        const sedes = (await getSedes()).filter(s => {
-            const n = s.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-            return !_SEDES_EXCL.has(n);
-        });
-        const nav   = document.getElementById('admin-sede-nav');
-        sedes.forEach((s, i) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'sede-btn' + (i === 0 ? ' active' : '');
-            btn.dataset.sede = s.name.toLowerCase();
-            btn.textContent  = s.name;
-            nav.appendChild(btn);
-        });
-        _sede = sedes[0]?.name.toLowerCase() || '';
-        document.getElementById('ab-titulo').textContent = sedes[0]?.name || '';
+        const nav = document.getElementById('admin-sede-nav');
+        if (_esPizzeria) {
+            // Sede fija: tomada del perfil, sin selector de sedes
+            _sede = usuario.sede.toLowerCase();
+            const label = document.createElement('div');
+            label.style.cssText = 'padding:6px 4px;font-size:13px;font-weight:700;color:var(--color-primario);';
+            label.textContent = capitalizarSede(_sede);
+            nav.appendChild(label);
+            // Colapsar sidebar: solo la sede propia, sin navegar a otras
+            const sidebar = document.querySelector('.ab-sidebar');
+            if (sidebar) sidebar.style.display = 'none';
+            const layout = document.querySelector('.ab-layout');
+            if (layout) layout.style.gridTemplateColumns = '1fr';
+        } else {
+            const _SEDES_EXCL = new Set(['planta produccion', 'gastrofusion']);
+            const sedes = (await getSedes()).filter(s => {
+                const n = s.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                return !_SEDES_EXCL.has(n);
+            });
+            sedes.forEach((s, i) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'sede-btn' + (i === 0 ? ' active' : '');
+                btn.dataset.sede = s.name.toLowerCase();
+                btn.textContent  = s.name;
+                nav.appendChild(btn);
+            });
+            _sede = sedes[0]?.name.toLowerCase() || '';
+        }
+        document.getElementById('ab-titulo').textContent = capitalizarSede(_sede);
 
         document.body.classList.add('loaded');
         revelarSplash();
@@ -466,11 +490,13 @@ async function _cargarLog() {
     const tbody = document.getElementById('log-tbody');
     tbody.innerHTML = '<tr><td colspan="7" class="barrios-empty">Cargando...</td></tr>';
 
-    const { data, error } = await supabase
+    let _logQuery = supabase
         .from('barrios_log')
         .select('*')
         .order('created_at', { ascending: false })
         .limit(200);
+    if (_esPizzeria) _logQuery = _logQuery.eq('sede', _sede);
+    const { data, error } = await _logQuery;
 
     if (error) {
         tbody.innerHTML = '<tr><td colspan="7" class="barrios-empty" style="color:#c0392b;">Error al cargar el log.</td></tr>';
