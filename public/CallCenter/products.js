@@ -375,7 +375,7 @@ const menuData = {
     ],
     //**Variedades de Bebidas***/
      "Refrescos": [
-        { nombre: "Jugo Hit 500 ml", opciones: preciosBebidas.jugoHit500ml, opcionesSede: { nuestro: { "Tropical": 6000, "Mora": 6000, "Naranja/Piña": 6000, "Mango": 6000, "Lulo": 6000 } }, descripcion: "Jugo hit 500 ml plástica."},
+        { nombre: "Jugo Hit 500 ml", opciones: preciosBebidas.jugoHit500ml, opcionesSede: { nuestro: { "Tropical": 7000, "Mora": 7000, "Naranja/Piña": 7000, "Mango": 7000, "Lulo": 7000 } }, descripcion: "Jugo hit 500 ml plástica."},
         { nombre: "Gaseosa 250 ml", opciones: preciosBebidas.gaseosa250ml, opcionesCiudad: { cartago: { "Pepsi": 4000, "Manzana": 4000, "Uva": 4000, "Colombiana": 4000, "Naranja": 4000 } }, opcionesSede: { nuestro: { "Pepsi": 4000, "Manzana": 4000, "Uva": 4000, "Canada Dry": 4000, "Colombiana": 4000, "Naranja": 4000 } }, noSedes: ['cabecera', 'cañaveral', 'piedecuesta', 'prado'], descripcion: "Sabores postobón." },
         { nombre: "Gaseosa 400 ml", opciones: preciosBebidas.gaseosa400ml, opcionesCiudad: { cartago: { "Pepsi": 7000, "Manzana": 7000, "Uva": 7000, "Colombiana": 7000, "Naranja": 7000 } }, opcionesSede: { nuestro: { "Pepsi": 7000, "Manzana": 7000, "Uva": 7000, "Canada Dry": 7000, "Colombiana": 7000, "Naranja": 7000, "Tamarindo": 7000 } }, descripcion: "Sabores postobón."},
         { nombre: "Gaseosa 1.5 lts", opciones: preciosBebidas.gaseosa1500ml, opcionesCiudad: { cartago: { "Pepsi": 12000, "Manzana": 12000, "Uva": 12000, "Colombiana": 12000, "Naranja": 12000 } }, opcionesSede: { nuestro: { "Pepsi": 12000, "Manzana": 12000, "Uva": 12000, "Canada Dry": 12000, "Colombiana": 12000, "Naranja": 12000, "Tamarindo": 12000 } }, descripcion: "Sabores postobón."},
