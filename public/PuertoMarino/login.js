@@ -191,3 +191,8 @@ document.getElementById('btn_close_confirmation_reset')?.addEventListener('click
 function displayError(msg) {
     errorMessage.textContent = msg
 }
+
+window.addEventListener('load', () => {
+    document.body.classList.add('loaded')
+    ocultarSkeleton('contenido-principal')
+})
