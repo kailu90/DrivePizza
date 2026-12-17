@@ -25,18 +25,10 @@ function _renderAcomps(ciudad) {
 }
 
 // ── Filtro de menuData por ciudad ─────────────────────────────────────────────
-// Se ejecuta una sola vez al cargar app.js, antes de cualquier función.
-// Solo elimina CATEGORÍAS completas (Otros en BGA). El filtro de productos
-// individuales se aplica dinámicamente en renderProducts() para evitar que un
-// timing race con cc_ciudad (que se setea de forma async en la auth) borre
-// permanentemente productos de ciudades específicas (ej: hamburguesas Cartago).
-(function _filtrarMenuPorCiudad() {
-    const ciudad      = (localStorage.getItem('cc_ciudad') || 'bucaramanga').toLowerCase();
-    const excluirCats = new Set(MENU_EXCLUIR?.[ciudad]?.categorias || []);
-    for (const cat of Object.keys(menuData)) {
-        if (excluirCats.has(cat)) delete menuData[cat];
-    }
-})();
+// La exclusión de categorías por ciudad se aplica dinámicamente en renderCategories()
+// mediante MENU_EXCLUIR[ciudad].categorias — no se muta menuData al cargar porque
+// cc_ciudad puede no estar seteado aún (auth es async) y causaría borrado permanente
+// para ciudades distintas a bucaramanga (ej: Otros desaparecía en Cartago).
 
 // ── Activar / desactivar todas las promociones ────────────────────────────
 // Promos activas hasta el 30 nov — se desactivan automáticamente desde el 1 dic.
