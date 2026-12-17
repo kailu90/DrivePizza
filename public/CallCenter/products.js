@@ -377,12 +377,12 @@ const menuData = {
      "Refrescos": [
         { nombre: "Jugo Hit 500 ml", opciones: preciosBebidas.jugoHit500ml, opcionesSede: { nuestro: { "Tropical": 6000, "Mora": 6000, "Naranja/Piña": 6000, "Mango": 6000, "Lulo": 6000 } }, descripcion: "Jugo hit 500 ml plástica."},
         { nombre: "Gaseosa 250 ml", opciones: preciosBebidas.gaseosa250ml, opcionesCiudad: { cartago: { "Pepsi": 4000, "Manzana": 4000, "Uva": 4000, "Colombiana": 4000, "Naranja": 4000 } }, opcionesSede: { nuestro: { "Pepsi": 4000, "Manzana": 4000, "Uva": 4000, "Canada Dry": 4000, "Colombiana": 4000, "Naranja": 4000 } }, noSedes: ['cabecera', 'cañaveral', 'piedecuesta', 'prado'], descripcion: "Sabores postobón." },
-        { nombre: "Gaseosa 400 ml", opciones: preciosBebidas.gaseosa400ml, opcionesCiudad: { cartago: { "Pepsi": 7000, "Manzana": 7000, "Uva": 7000, "Colombiana": 7000, "Naranja": 7000 } }, opcionesSede: { nuestro: { "Pepsi": 6000, "Manzana": 6000, "Uva": 6000, "Canada Dry": 6000, "Colombiana": 6000, "Naranja": 6000, "Tamarindo": 6000 } }, descripcion: "Sabores postobón."},
-        { nombre: "Gaseosa 1.5 lts", opciones: preciosBebidas.gaseosa1500ml, opcionesCiudad: { cartago: { "Pepsi": 12000, "Manzana": 12000, "Uva": 12000, "Colombiana": 12000, "Naranja": 12000 } }, opcionesSede: { nuestro: { "Pepsi": 9000, "Manzana": 9000, "Uva": 9000, "Canada Dry": 9000, "Colombiana": 9000, "Naranja": 9000, "Tamarindo": 9000 } }, descripcion: "Sabores postobón."},
+        { nombre: "Gaseosa 400 ml", opciones: preciosBebidas.gaseosa400ml, opcionesCiudad: { cartago: { "Pepsi": 7000, "Manzana": 7000, "Uva": 7000, "Colombiana": 7000, "Naranja": 7000 } }, opcionesSede: { nuestro: { "Pepsi": 7000, "Manzana": 7000, "Uva": 7000, "Canada Dry": 7000, "Colombiana": 7000, "Naranja": 7000, "Tamarindo": 7000 } }, descripcion: "Sabores postobón."},
+        { nombre: "Gaseosa 1.5 lts", opciones: preciosBebidas.gaseosa1500ml, opcionesCiudad: { cartago: { "Pepsi": 12000, "Manzana": 12000, "Uva": 12000, "Colombiana": 12000, "Naranja": 12000 } }, opcionesSede: { nuestro: { "Pepsi": 12000, "Manzana": 12000, "Uva": 12000, "Canada Dry": 12000, "Colombiana": 12000, "Naranja": 12000, "Tamarindo": 12000 } }, descripcion: "Sabores postobón."},
         { nombre: "Agua", opciones: preciosBebidas.agua },
         { nombre: "Bretaña", opciones: preciosBebidas.bretaña, noNuestro: true },
         { nombre: "Mr Tea", opciones: preciosBebidas.MrTea },
-        { nombre: "H2OH", opciones: preciosBebidas.H2OH, opcionesCiudad: { cartago: { "Limon": 7000, "Maracuyá": 7000, "Limonata": 7000 } }, opcionesSede: { nuestro: { "Limon": 6000, "Maracuyá": 6000, "Limonata": 6000, "Manzana": 6000 } } },
+        { nombre: "H2OH", opciones: preciosBebidas.H2OH, opcionesCiudad: { cartago: { "Limon": 7000, "Maracuyá": 7000, "Limonata": 7000 } }, opcionesSede: { nuestro: { "Limon": 7000, "Maracuyá": 7000, "Limonata": 7000, "Manzana": 7000 } } },
         { nombre: "Tea Hatsu", opciones: preciosBebidas.Hatsu, opcionesCiudad: { cartago: { "Rojo": 12000, "Blanco": 12000, "Negro": 12000, "Rosado": 12000, "Verde": 12000 } } },
     ],
     "Jugos Naturales": [
