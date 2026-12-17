@@ -921,7 +921,7 @@ function abrirSeleccion(producto) {
 
         const _opBase    = producto.opcionesCiudad?.[ciudad] ?? producto.opciones ?? {};
         const _opNuestro = (ciudad === 'cartago' && producto.opcionesSede?.nuestro) ? producto.opcionesSede.nuestro : {};
-        const _opDisplay = { ..._opBase, ..._opNuestro };
+        const _opDisplay = { ..._opNuestro, ..._opBase }; // _opBase gana en claves compartidas; _opNuestro aporta sus exclusivos
         const _excluSivasNuestro = new Set(Object.keys(_opNuestro).filter(k => !_opBase[k]));
         gridOpciones.innerHTML = toggleHtml + Object.entries(_opDisplay).map(([tam, pre]) => {
             const badgeEx = _excluSivasNuestro.has(tam) ? `<span class="badge-solo-nuestro">⭐ Solo Nuestro</span>` : '';
