@@ -248,6 +248,27 @@ async function generarInforme() {
                 }
             });
 
+        // Hoja Detalle Productos — agrupado por producto, suma de cantidades
+        const resumenMap = new Map();
+        filasDetalle.forEach(fila => {
+            const nombre = fila['Producto'];
+            if (!nombre || nombre === '(sin productos)') return;
+            if (!resumenMap.has(nombre)) {
+                resumenMap.set(nombre, { categoria: fila['Categoria'], cantidad: 0 });
+            }
+            resumenMap.get(nombre).cantidad += (fila['Cantidad'] || 0);
+        });
+        const filasDetalleProductos = [...resumenMap.entries()]
+            .sort(([nomA, a], [nomB, b]) => {
+                const catCmp = (a.categoria || '').localeCompare(b.categoria || '', 'es');
+                return catCmp !== 0 ? catCmp : nomA.localeCompare(nomB, 'es');
+            })
+            .map(([nombre, r]) => ({
+                'Producto':  nombre,
+                'Categoria': r.categoria,
+                'Cantidad':  r.cantidad,
+            }));
+
         // Hoja 4: Movimientos
         const filasMovimientos = movimientosData.map(m => ({
             'Fecha':      formatFecha(m.fecha),
@@ -307,6 +328,13 @@ async function generarInforme() {
         boldHeader(wsDetalle);
         window.XLSX.utils.book_append_sheet(wb, wsDetalle, 'Detalle Pedidos');
 
+        const wsDetalleProductos = window.XLSX.utils.json_to_sheet(
+            filasDetalleProductos.length ? filasDetalleProductos : [{ 'Producto': '(sin datos)', 'Categoria': '', 'Cantidad': '' }]
+        );
+        wsDetalleProductos['!cols'] = [{ wch: 36 }, { wch: 20 }, { wch: 12 }];
+        boldHeader(wsDetalleProductos);
+        window.XLSX.utils.book_append_sheet(wb, wsDetalleProductos, 'Detalle Productos');
+
         const wsMovimientos = window.XLSX.utils.json_to_sheet(
             filasMovimientos.length ? filasMovimientos : [{ 'Fecha': '(sin datos)' }]
         );
@@ -319,7 +347,7 @@ async function generarInforme() {
 
         window.XLSX.writeFile(wb, `informe_inventario_${desde}_${hasta}.xlsx`);
 
-        status.textContent = `Informe generado · ${filasConteo.length} productos en Conteo · ${filasEmbalajes.length} embalajes · ${filasMasa.length} masa · ${filasDetalle.length} filas pedidos · ${filasMovimientos.length} movimientos`;
+        status.textContent = `Informe generado · ${filasConteo.length} productos en Conteo · ${filasEmbalajes.length} embalajes · ${filasMasa.length} masa · ${filasDetalle.length} filas pedidos · ${filasDetalleProductos.length} productos · ${filasMovimientos.length} movimientos`;
 
     } catch (e) {
         console.error('Error generando informe:', e);
