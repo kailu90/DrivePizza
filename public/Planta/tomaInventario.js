@@ -705,7 +705,7 @@ async function exportarToma(toma, boton, mes, archivo = `toma_inventario_${toma.
         XLSX.utils.book_append_sheet(libro, hojaExcluidos, 'Excluidos (catálogo actual)');
         XLSX.utils.book_append_sheet(libro, hojaEmbalajes, 'Embalajes');
         XLSX.utils.book_append_sheet(libro, hojaSalidas, 'Salidas de embalajes');
-        XLSX.utils.book_append_sheet(libro, hojaDetallePedidos, 'Detalle Productos');
+        XLSX.utils.book_append_sheet(libro, hojaDetallePedidos, 'Detalle Pedidos');
         XLSX.writeFile(libro, archivo);
     } catch (error) {
         console.error('Error exportando toma de inventario:', error);
@@ -832,52 +832,53 @@ async function crearHojaDetallePedidos(XLSX, mes, productos, nombresCategorias) 
         productos.map(p => [(p.name || '').trim().toLowerCase(), nombresCategorias.get(String(p.idCategory)) || '—'])
     );
 
-    const resumenMap = new Map();
+    const pedidosFila = [];
     const pagina = 1000;
     for (let offset = 0; ; offset += pagina) {
         const { data, error } = await supabase.from('pedidos_planta')
-            .select('delivery_date, products, eliminado')
+            .select('id_pedido, delivery_date, user_sede, status, products, eliminado')
             .in('status', ['entregado', 'pagado'])
             .gte('delivery_date', primerDia)
             .lt('delivery_date', limiteConsulta)
+            .order('id_pedido', { ascending: true })
             .range(offset, offset + pagina - 1);
         if (error) throw error;
         for (const pedido of data || []) {
             if (pedido.eliminado) continue;
             const fechaEntrega = fechaISOColombia(pedido.delivery_date);
             if (fechaEntrega < primerDia || fechaEntrega > ultimoDia) continue;
-            for (const prod of pedido.products || []) {
-                const nombre = (prod.name || '').trim();
-                const cantidad = Number(prod.quantity);
-                if (!nombre || !Number.isFinite(cantidad) || cantidad <= 0) continue;
-                if (!resumenMap.has(nombre)) {
-                    resumenMap.set(nombre, { categoria: nombreCatMap.get(nombre.toLowerCase()) || '—', cantidad: 0 });
+            const sede = (pedido.user_sede || '').toLowerCase();
+            const prods = pedido.products || [];
+            if (prods.length === 0) {
+                pedidosFila.push([pedido.id_pedido, fechaEntrega, sede, '(sin productos)', '—', '']);
+            } else {
+                for (const prod of prods) {
+                    const nombre = (prod.name || '').trim();
+                    const cantidad = Number(prod.quantity) || 0;
+                    pedidosFila.push([
+                        pedido.id_pedido,
+                        fechaEntrega,
+                        sede,
+                        nombre,
+                        nombreCatMap.get(nombre.toLowerCase()) || '—',
+                        cantidad,
+                    ]);
                 }
-                resumenMap.get(nombre).cantidad += cantidad;
             }
         }
         if (!data || data.length < pagina) break;
     }
 
-    const filaEncabezados = 4;
-    const filas = [...resumenMap.entries()]
-        .sort(([nomA, a], [nomB, b]) => {
-            const catCmp = (a.categoria || '').localeCompare(b.categoria || '', 'es');
-            return catCmp !== 0 ? catCmp : nomA.localeCompare(nomB, 'es');
-        })
-        .map(([nombre, r]) => [nombre, r.categoria, r.cantidad]);
-    const ultimaFila = filaEncabezados + filas.length;
+    const filaEncabezados = 1;
+    const ultimaFila = filaEncabezados + pedidosFila.length;
 
     const hoja = XLSX.utils.aoa_to_sheet([
-        ['Total de productos', { t: 'n', v: filas.length }],
-        [],
-        [],
-        ['Producto', 'Categoría', 'Cantidad'],
-        ...filas,
+        ['ID Pedido', 'Fecha Entrega', 'Sede', 'Producto', 'Categoría', 'Cantidad'],
+        ...pedidosFila,
     ]);
-    hoja['!cols'] = [{ wch: 36 }, { wch: 24 }, { wch: 12 }];
-    if (filas.length) hoja['!autofilter'] = { ref: `A${filaEncabezados}:C${ultimaFila}` };
-    estilizarTablaExcel(XLSX, hoja, filaEncabezados, ultimaFila, 3, [filaEncabezados]);
+    hoja['!cols'] = [{ wch: 10 }, { wch: 14 }, { wch: 16 }, { wch: 36 }, { wch: 24 }, { wch: 10 }];
+    if (pedidosFila.length) hoja['!autofilter'] = { ref: `A${filaEncabezados}:F${ultimaFila}` };
+    estilizarTablaExcel(XLSX, hoja, filaEncabezados, ultimaFila, 6, [filaEncabezados]);
     return hoja;
 }
 
