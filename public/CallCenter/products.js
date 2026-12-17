@@ -50,8 +50,8 @@ const preciosHamburguesas = {
     hamburguesaMixta: { "Unidad": 32000 },
     hamburguesaDobleCarne: { "Unidad": 39000 },
     hamburguesaEstofada: { "Res": 32000, "Pollo": 32000, "Mixta": 41000, },
-    hamburguesaCartago:  { "Unidad": 30000 },
-    hamburguesaLaPropia: { "Unidad": 30000 }
+    hamburguesaCartago:  { "Unidad": 32000 },
+    hamburguesaLaPropia: { "Unidad": 32000 }
 };
 const preciosEnsaladas = {
     ensaladaDrive:      { "Unidad": 33000 },
@@ -355,7 +355,7 @@ const menuData = {
         { nombre: "Hamburguesa Doble Carne", opciones: preciosHamburguesas.hamburguesaDobleCarne, opcionesCiudad: { cartago: preciosHamburguesasCartago.hamburguesaDobleCarne }, descripcion: "Doble Carne de res, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa. Acompañada con papas.", descripcionCiudad: { cartago: "Doble Carne de res, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa." }, tieneCombo: true },
         { nombre: "Hamburguesa Estofada", opciones: preciosHamburguesas.hamburguesaEstofada, opcionesCiudad: { cartago: preciosHamburguesasCartago.hamburguesaEstofada }, subOpciones: { "Pollo": ["Filete pechuga", "Pollo desmechado"], "Mixta": ["Mixta con Filete", "Mixta con Pollo desmechado"] }, descripcion: "Pan con masa de pizza, carne de res o pollo, doble porción de queso mozarella, jamón, vegetales, salsa de la casa. Acompañada con papas.", descripcionCiudad: { cartago: "Pan con masa de pizza, carne de res o pollo, doble porción de queso mozarella, jamón, vegetales, salsa de la casa." }, tieneCombo: true },
         // ── Solo Cartago ──────────────────────────────────────────────────────
-        { nombre: "Hamburguesa La Propia", opciones: preciosHamburguesas.hamburguesaLaPropia, comboPrecioFijo: 35000, descripcion: "Pan brioche, salsa tártara de la casa, tomate, lechuga, mermelada de frutos amarillos, tocineta, queso philadelphia, carne artesanal 100% res y mix de quesos.", tieneCombo: true, soloSedePrado: true, noNuestro: true },
+        { nombre: "Hamburguesa La Propia", opciones: preciosHamburguesas.hamburguesaLaPropia, comboPrecioFijo: 38000, descripcion: "Pan brioche, salsa tártara de la casa, tomate, lechuga, mermelada de frutos amarillos, tocineta, queso philadelphia, carne artesanal 100% res y mix de quesos.", tieneCombo: true, soloSedePrado: true, noNuestro: true },
         { nombre: "Hamburguesa La Golosa", opciones: preciosHamburguesas.hamburguesaCartago , descripcion: "Pan brioche sellado, tocineta a la parrilla, dip umani, cogollo europeo, tomate confitado en vino tinto con notas de ron sailor, 150g de carne Angus, croqueta de mix de queso, queso ricotta, queso cheddar y mayonesa trufada.", tieneCombo: true, soloSedePrado: true, noNuestro: true },
         { nombre: "Hamburguesa La Gladiadora", opciones: preciosHamburguesas.hamburguesaCartago , descripcion: "Pan brioche, tártara de la casa, queso gouda ahumado, queso filadelfia, maduro caldao en melado de whisky Jack Daniel's, suero costeño, 150g de carne Angus, cogollo europeo, pepperoni crunch y salsa ahumada a base de ajonjolí.", tieneCombo: true, soloSedePrado: true, noNuestro: true },
     ],    

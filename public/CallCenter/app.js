@@ -615,8 +615,8 @@ function renderProducts(categoria) {
             const solaDisplay = precioMinBase === precioMaxBase
                 ? `$${precioMinBase.toLocaleString()}`
                 : `$${precioMinBase.toLocaleString()}+`;
-            const precioMinCombo = p.comboPrecioFijo ?? (precioMinBase + 5000);
-            const precioMaxCombo = p.comboPrecioFijo ?? (precioMaxBase + 5000);
+            const precioMinCombo = p.comboPrecioFijo ?? (precioMinBase + 6000);
+            const precioMaxCombo = p.comboPrecioFijo ?? (precioMaxBase + 6000);
             const comboDisplay = precioMinCombo === precioMaxCombo
                 ? `$${precioMinCombo.toLocaleString()}`
                 : `$${precioMinCombo.toLocaleString()}+`;
@@ -725,7 +725,7 @@ window.agregarRapidoCombo = function(producto) {
     const entries = Object.entries(opEfectivas);
     if (entries.length === 1) {
         const [tam, precioBase] = entries[0];
-        const precioCombo = producto.comboPrecioFijo ?? (precioBase + 5000);
+        const precioCombo = producto.comboPrecioFijo ?? (precioBase + 6000);
         const meta = {};
         if (producto.soloSedePrado) meta.soloSedePrado = true;
         if (producto.noNuestro) meta.noNuestro = true;
@@ -755,7 +755,7 @@ function abrirOpcionesRapidas(producto, esCombo) {
     titulo.innerText = producto.nombre + (esCombo ? ' — Combo' : '');
     gridOpciones.className = 'opciones-grid';
     gridOpciones.innerHTML = Object.entries(opDisplay).map(([tam, precioBase]) => {
-        const precio = esCombo ? (producto.comboPrecioFijo ?? (precioBase + 5000)) : precioBase;
+        const precio = esCombo ? (producto.comboPrecioFijo ?? (precioBase + 6000)) : precioBase;
         const badgeEx = _excluSivasNuestro.has(tam) ? `<span class="badge-solo-nuestro">⭐ Solo Nuestro</span>` : '';
         return `
             <button class="btn-tamano" data-tam="${tam}" data-pre="${precio}">
@@ -906,7 +906,7 @@ function abrirSeleccion(producto) {
         gridOpciones.className = 'opciones-grid';
 
         const _comboBase = Object.values(opEfectivas)[0] ?? 0;
-        const _comboDelta = producto.comboPrecioFijo ? (producto.comboPrecioFijo - _comboBase) : 5000;
+        const _comboDelta = producto.comboPrecioFijo ? (producto.comboPrecioFijo - _comboBase) : 6000;
         const toggleHtml = (producto.tieneCombo && ciudad === 'cartago')
             ? `<button id="combo-toggle-btn" class="btn-combo-toggle" type="button">🍟 En Combo <small>(+$${_comboDelta.toLocaleString()})</small></button>`
             : '';
@@ -933,7 +933,7 @@ function abrirSeleccion(producto) {
                 gridOpciones.querySelectorAll('.btn-tamano').forEach(btn => {
                     const base = Number(btn.dataset.pre);
                     const precio = _comboActivo
-                        ? (producto.comboPrecioFijo ?? base + 5000)
+                        ? (producto.comboPrecioFijo ?? base + 6000)
                         : base;
                     btn.innerHTML = `${btn.dataset.tam}<br><strong>$${precio.toLocaleString()}</strong>`;
                 });
@@ -950,7 +950,7 @@ function abrirSeleccion(producto) {
                 if (producto.noSedes)   meta.noSedes   = producto.noSedes;
                 if (_excluSivasNuestro.has(btn.dataset.tam)) meta.soloNuestro = true;
                 const precioFinal = _comboActivo
-                    ? (producto.comboPrecioFijo ?? Number(btn.dataset.pre) + 5000)
+                    ? (producto.comboPrecioFijo ?? Number(btn.dataset.pre) + 6000)
                     : Number(btn.dataset.pre);
                 confirmarAgregar(producto.nombre, btn.dataset.tam, precioFinal, meta);
                 if (_comboActivo) {
