@@ -129,61 +129,61 @@ const preciosAdicionesCartago = {
     superiorPlato5: { ...preciosAdiciones.superior,   "Pizzeta": 6000, "Plato": 5000 },  // Aguacate, Pepperoni
     gourmet:        { ...preciosAdiciones.gourmet,    "Pizzeta": 7000, "Plato": 12000 },
 };
-// ── Precios Cartago — temporales hasta actualización (eliminar bloque + opcionesCiudad asociados) ──
+// ── Precios Cartago — iguales a BGA desde 2026-12-17 (estructura mantenida por diferenciadores de ciudad) ──
 const preciosPizzasCartago = {
-    superEstofada:      { "Porción": 16500, "Pequeña": 49000, "Mediana": 60000, "Grande": 85000, "Jumbo": 115000 },
-    estofada:           { "Porción": 15500, "Pequeña": 44000, "Mediana": 55000, "Grande": 74000, "Jumbo": 92000 },
-    especial:           { "Porción": 16500, "Pequeña": 49000, "Mediana": 60000, "Grande": 85000, "Jumbo": 115000 },
-    especialSinPorcion: { "Pequeña": 49000, "Mediana": 60000, "Grande": 85000, "Jumbo": 115000 },
-    clasica:            { "Porción": 13000, "Pequeña": 32000, "Mediana": 42000, "Grande": 58000, "Jumbo": 75000 },
-    tipica:             { "Porción": 15500, "Pequeña": 44000, "Mediana": 55000, "Grande": 74000, "Jumbo": 92000 },
-    premium:            { "Pizzeta": 20000 },
-    majestuosaPizzeta:  { "Pizzeta": 24000 },
+    superEstofada:      { "Porción": 18500, "Pequeña": 58000, "Mediana": 69000, "Grande": 102000, "Jumbo": 140000 },
+    estofada:           { "Porción": 17000, "Pequeña": 51000, "Mediana": 64000, "Grande": 92000,  "Jumbo": 115000 },
+    especial:           { "Porción": 18500, "Pequeña": 58000, "Mediana": 69000, "Grande": 102000, "Jumbo": 140000 },
+    especialSinPorcion: { "Pequeña": 58000, "Mediana": 69000, "Grande": 102000, "Jumbo": 140000 },
+    clasica:            { "Porción": 15000, "Pequeña": 37000, "Mediana": 49000, "Grande": 72000,  "Jumbo": 93000  },
+    tipica:             { "Porción": 17000, "Pequeña": 51000, "Mediana": 64000, "Grande": 92000,  "Jumbo": 115000 },
+    premium:            { "Pizzeta": 24000 },
+    majestuosaPizzeta:  { "Pizzeta": 26000 },
 };
 const preciosPastasCartago = {
-    spaguettiSencillo:  { "pollo": 28000, "carne": 28000, "champiñones": 28000 },
-    spaguettiMixto:     { "pollo/champiñon": 28000, "pollo/carne": 28000, "carne/champiñones": 28000 },
-    spaguettiRemix:     { "Unidad": 28000 },
-    macaroniSencillo:   { "pollo": 28000, "carne": 28000, "champiñones": 28000 },
-    macaroniMixto:      { "pollo/champiñon": 28000, "pollo/carne": 28000, "carne/champiñones": 28000 },
-    macaroniRemix:      { "Unidad": 28000 },
-    fetuccineSencillo:  { "pollo": 28000, "carne": 28000, "champiñones": 28000 },
-    fetuccineMixto:     { "pollo/champiñon": 28000, "pollo/carne": 28000, "carne/champiñones": 28000 },
-    fetuccineRemix:     { "Unidad": 28000 },
-    carbonara:          { "Unidad": 30000 },
-    alfredo:            { "Unidad": 29000 },
-    pestoCamaron:       { "Unidad": 29000 },
-    matriziana:         { "Unidad": 28000 },
-    marinera:           { "Unidad": 34000 },
+    spaguettiSencillo:  { "pollo": 32000, "carne": 32000, "champiñones": 32000 },
+    spaguettiMixto:     { "pollo/champiñon": 32000, "pollo/carne": 32000, "carne/champiñones": 32000 },
+    spaguettiRemix:     { "Unidad": 32000 },
+    macaroniSencillo:   { "pollo": 32000, "carne": 32000, "champiñones": 32000 },
+    macaroniMixto:      { "pollo/champiñon": 32000, "pollo/carne": 32000, "carne/champiñones": 32000 },
+    macaroniRemix:      { "Unidad": 32000 },
+    fetuccineSencillo:  { "pollo": 32000, "carne": 32000, "champiñones": 32000 },
+    fetuccineMixto:     { "pollo/champiñon": 32000, "pollo/carne": 32000, "carne/champiñones": 32000 },
+    fetuccineRemix:     { "Unidad": 32000 },
+    carbonara:          { "Unidad": 33000 },
+    alfredo:            { "Unidad": 32000 },
+    pestoCamaron:       { "Unidad": 34000 },
+    matriziana:         { "Unidad": 31000 },
+    marinera:           { "Unidad": 41000 },
 };
 const preciosLasañasCartago = {
-    lasañaSencilla:    { "pollo": 26000, "carne": 26000, "champiñones": 26000 },
-    lasañaMixta:       { "pollo/champiñon": 26000, "pollo/carne": 26000, "carne/champiñones": 26000 },
-    lasañaRemix:       { "Unidad": 26000 },
-    lasañaVegetariana: { "Unidad": 26000 },
-    lasañaDrive:       { "Unidad": 30000 },
+    lasañaSencilla:    { "pollo": 29000, "carne": 29000, "champiñones": 29000 },
+    lasañaMixta:       { "pollo/champiñon": 29000, "pollo/carne": 29000, "carne/champiñones": 29000 },
+    lasañaRemix:       { "Unidad": 29000 },
+    lasañaVegetariana: { "Unidad": 29000 },
+    lasañaDrive:       { "Unidad": 29000 },
 };
 const preciosCalzonesCartago = {
-    calzoneClasico:  { "pequeño": 29000, "Grande": 45000 },
-    calzoneEspecial: { "pequeño": 32000, "Grande": 49000 },
+    calzoneClasico:  { "pequeño": 33000, "Grande": 54000 },
+    calzoneEspecial: { "pequeño": 37000, "Grande": 59000 },
 };
 const preciosStrombolicartago = {
-    stromboliClasico:  { "unidad": 20000 },
-    stromboliEspecial: { "unidad": 23000 },
+    stromboliClasico:  { "unidad": 23000 },
+    stromboliEspecial: { "unidad": 26000 },
 };
 const preciosHamburguesasCartago = {
-    hamburguesaClasica:    { "Unidad": 24000 },
-    hamburguesaPollo:      { "Unidad": 24000 },
-    hamburguesaDobleCarne: { "Unidad": 35000 },
-    hamburguesaEstofada:   { "Res": 28000, "Pollo": 28000, "Mixta": 35000 },
+    hamburguesaClasica:    { "Unidad": 28000 },
+    hamburguesaPollo:      { "Unidad": 28000 },
+    hamburguesaDobleCarne: { "Unidad": 39000 },
+    hamburguesaEstofada:   { "Res": 32000, "Pollo": 32000, "Mixta": 41000 },
 };
 const preciosSandwichesCartago = {
-    sandwicheJamon: { "Unidad": 20000 },
-    sandwichePollo: { "Unidad": 23000 },
-    sandwicheAtun:  { "Unidad": 25000 },
+    sandwicheJamon: { "Unidad": 23000 },
+    sandwichePollo: { "Unidad": 28000 },
+    sandwicheAtun:  { "Unidad": 30000 },
 };
-const preciosEnsaladasCartago = { "Unidad": 28000 };
-const preciosMaicitosCartago   = { "Unidad": 20000 };
+const preciosEnsaladasCartago = { "Unidad": 33000 };
+const preciosMaicitosCartago   = { "Unidad": 24000 };
 
 const preciosBordes= {
     "Pequeña": 14000, 
@@ -257,7 +257,7 @@ const menuData = {
         { nombre: "Bolognesa", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Carne a la bolognesa y tocineta."},
         { nombre: "Camaron a la criolla", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Queso mozzarella, cebolla, perejil y camarón.", calzoneOpcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } }, calzoneTamanoRaw: "Plato" },
         { nombre: "Carbonara", opciones: preciosPizzas.especialSinPorcion , opcionesCiudad: { cartago: preciosPizzasCartago.especialSinPorcion }, descripcion: "Queso mozzarella, tocineta, pollo, champiñones, rúgula, parmesano y salsa carbonara.", calzoneOpcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } }, calzoneTamanoRaw: "Plato" },
-        { nombre: "La Majestuosa", opciones: preciosPizzas.majestuosaPequeña , opcionesCiudad: { cartago: { "Pequeña": 49000 } }, descripcion: "Queso mozzarella, stroganoff lomo de res, champiñones salteados, tomates cherry, queso brie, vinagre balsámico al brandy, cebolla crocante y albahaca.", noNuestro: true, noCalzone: true, noMitad: true },
+        { nombre: "La Majestuosa", opciones: preciosPizzas.majestuosaPequeña , opcionesCiudad: { cartago: { "Pequeña": 58000 } }, descripcion: "Queso mozzarella, stroganoff lomo de res, champiñones salteados, tomates cherry, queso brie, vinagre balsámico al brandy, cebolla crocante y albahaca.", noNuestro: true, noCalzone: true, noMitad: true },
         { nombre: "Topetunas", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Queso mozzarella, tomate, pepperoni y aceitunas."}
     ],
     "Pizzas Clásicas": [
@@ -296,7 +296,7 @@ const menuData = {
         { nombre: "Pizzeta Venecia", opciones: preciosPizzas.premium   , opcionesCiudad: { cartago: preciosPizzasCartago.premium }, descripcion: "Pesto, queso mozzarella, tomates confitados y queso filadelfia.", noNuestro: true },
         { nombre: "Pizzeta Salami", opciones: preciosPizzas.premium  , opcionesCiudad: { cartago: preciosPizzasCartago.premium }, descripcion: "Pesto, queso mozzarella, salami madurado y queso filadelfia."},
         { nombre: "Pizzeta Genova", opciones: preciosPizzas.premium   , opcionesCiudad: { cartago: preciosPizzasCartago.premium }, descripcion: "Pesto, queso mozzarella, queso de búfala, tomate cherry, albahaca y queso parmesano."},
-        { nombre: "Pizzeta Peccatrice",      opciones: preciosPizzas.pecatriz,            opcionesCiudad: { cartago: { "Pizzeta": 24000, "Pequeña": 49000 } }, descripcion: "Queso mozzarella, salsa napolitana, striacettela, carnes maduradas, aderezo de tomate.", noMitad: true },
+        { nombre: "Pizzeta Peccatrice",      opciones: preciosPizzas.pecatriz,            opcionesCiudad: { cartago: { "Pizzeta": 26000, "Pequeña": 58000 } }, descripcion: "Queso mozzarella, salsa napolitana, striacettela, carnes maduradas, aderezo de tomate.", noMitad: true },
         { nombre: "Pizzeta la Majestuosa", opciones: preciosPizzas.majestuosaPizzeta  , opcionesCiudad: { cartago: preciosPizzasCartago.majestuosaPizzeta }, descripcion: "Queso mozzarella, stroganoff lomo de res, champiñones salteados, tomates cherry, queso brie, vinagre balsámico al brandy, cebolla crocante y albahaca.", noNuestro: true }
     ],
     //*****Variedades de los sabores de las Adiciones********/
