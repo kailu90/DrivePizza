@@ -101,8 +101,8 @@ const preciosBebidas = {
     sodas:    { "Frutos Rojos": 14000 , "Frutos Amarillos": 14000 , "Lychee": 14000 , "Tamarindo": 14000 },   
     
     // Cervezas
-    cervezaNacional:    { "Club Colombia": 9000 , "Heineken": 9000 , "Sol": 9000 },
-    cerveza3Cordilleras:{ "unidad": 10000 },
+    cervezaNacional:    { "Club Colombia": 10000 , "Heineken": 10000 , "Sol": 10000 },
+    cerveza3Cordilleras:{ "unidad": 12000 },
     vasoMichelado:      { "Unidad": 2200 },   
 
     // Otros
@@ -400,7 +400,7 @@ const menuData = {
         { nombre: "Soda Bretaña 300 ml(vidrio)", opciones: preciosBebidas.bretaña300ml, noNuestro: true },
     ],
     "Cervezas": [
-        { nombre: "Cerveza Nacional", opciones: preciosBebidas.cervezaNacional, opcionesCiudad: { cartago: { "Club Colombia": 9000, "Aguila Light": 9000 } }, noNuestro: true },
+        { nombre: "Cerveza Nacional", opciones: preciosBebidas.cervezaNacional, opcionesCiudad: { cartago: { "Club Colombia": 10000, "Aguila Light": 10000 } }, noNuestro: true },
         { nombre: "Cerveza 3 Cordilleras", opciones: preciosBebidas.cerveza3Cordilleras, noNuestro: true },
         { nombre: "Vaso Michelado", opciones: preciosBebidas.vasoMichelado, noNuestro: true }
     ],
