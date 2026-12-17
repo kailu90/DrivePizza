@@ -241,7 +241,6 @@
     })
 
     // ── Auth ──────────────────────────────────────────────────────────────────
-    // TODO: ajustar roles cuando estén configurados en la tabla puertomarino.usuarios
     const ROLES_VALIDOS = ['pm-cc', 'pm-cc-admin', 'pm-admin']
 
     window._usuarioPMPromise = (async () => {
@@ -249,17 +248,21 @@
         if (!user) { window.location.href = './index.html'; return }
 
         try {
-            const { data, error } = await supabase.from('usuarios').select('*').eq('id', user.id).single()
-            if (error || !data)   { window.location.href = './index.html'; return }
-            if (!data.active)     { window.location.href = './index.html'; return }
-            if (!ROLES_VALIDOS.includes(data.rol)) { window.location.href = './index.html'; return }
+            const [{ data: perfil }, { data: acceso, error: accesoError }] = await Promise.all([
+                supabase.from('usuarios').select('username').eq('id', user.id).single(),
+                supabase.from('accesos').select('rol, sede, active')
+                    .eq('user_id', user.id).eq('cliente', 'puertomarino').single()
+            ])
+            if (accesoError || !acceso)           { window.location.href = './index.html'; return }
+            if (!acceso.active)                   { window.location.href = './index.html'; return }
+            if (!ROLES_VALIDOS.includes(acceso.rol)) { window.location.href = './index.html'; return }
 
             window._usuarioPM = {
                 uid:      user.id,
                 email:    user.email,
-                username: data.username || user.email,
-                sede:     data.sede     || '',
-                rol:      data.rol      || '',
+                username: perfil?.username || user.email,
+                sede:     acceso.sede || '',
+                rol:      acceso.rol  || '',
             }
 
             setTimeout(_preloadHistorialFrame, 1500)
