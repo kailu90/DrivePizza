@@ -272,35 +272,7 @@
     import { supabase as supabasePM } from './supabaseConfig.js'
     import { checkAuthPM, signOutPM } from './authPM.js'
     import { initNavPM }              from './nav.js'
-
-    // ── Productos placeholder ─────────────────────────────────────────────────
-    const MENU = {
-        'Entradas': [
-            { nombre: 'Entrada 1', desc: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', precios: { 'Unidad': 12000 } },
-            { nombre: 'Entrada 2', desc: 'Sed do eiusmod tempor incididunt ut labore et dolore magna.', precios: { 'Unidad': 15000 } },
-            { nombre: 'Entrada 3', desc: 'Ut enim ad minim veniam, quis nostrud exercitation.', precios: { 'Unidad': 18000 } },
-        ],
-        'Platos': [
-            { nombre: 'Plato 1', desc: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit ut aliquam.', precios: { 'Personal': 28000, 'Familiar': 45000 } },
-            { nombre: 'Plato 2', desc: 'Quis ipsum suspendisse ultrices gravida risus commodo viverra.', precios: { 'Personal': 32000, 'Familiar': 52000 } },
-            { nombre: 'Plato 3', desc: 'Duis aute irure dolor in reprehenderit in voluptate velit esse.', precios: { 'Personal': 35000, 'Familiar': 58000 } },
-            { nombre: 'Plato 4', desc: 'Excepteur sint occaecat cupidatat non proident, sunt in culpa.', precios: { 'Personal': 30000, 'Familiar': 48000 } },
-        ],
-        'Mariscos': [
-            { nombre: 'Marisco 1', desc: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', precios: { 'Porción': 38000, 'Grande': 65000 } },
-            { nombre: 'Marisco 2', desc: 'Nemo enim ipsam voluptatem quia voluptas sit aspernatur.', precios: { 'Porción': 42000, 'Grande': 72000 } },
-            { nombre: 'Marisco 3', desc: 'Quis autem vel eum iure reprehenderit qui in ea voluptate.', precios: { 'Porción': 45000, 'Grande': 78000 } },
-        ],
-        'Bebidas': [
-            { nombre: 'Bebida 1', desc: 'Refresco natural de la casa.', precios: { 'Unidad': 5000 } },
-            { nombre: 'Bebida 2', desc: 'Jugo natural recién preparado.', precios: { 'Pequeño': 6000, 'Grande': 9000 } },
-            { nombre: 'Bebida 3', desc: 'Limonada especial de la casa.', precios: { 'Vaso': 7000, 'Jarra': 20000 } },
-        ],
-        'Postres': [
-            { nombre: 'Postre 1', desc: 'Lorem ipsum dolor sit amet consectetur.', precios: { 'Unidad': 10000 } },
-            { nombre: 'Postre 2', desc: 'Sed ut perspiciatis unde omnis iste natus.', precios: { 'Unidad': 12000 } },
-        ],
-    }
+    import { menuData as MENU }       from './menuData.js'
 
     // ── Estado carrito ────────────────────────────────────────────────────────
     let carrito = []
@@ -348,11 +320,13 @@
         prods.forEach(p => {
             const card = document.createElement('div')
             card.className = 'prod-card'
-            const precioMin = Math.min(...Object.values(p.precios))
+            const opciones  = Object.entries(p.opciones)
+            const precioMin = Math.min(...opciones.map(([,v]) => v))
+            const labelPrecio = opciones.length === 1 ? `$${precioMin.toLocaleString()}` : `Desde $${precioMin.toLocaleString()}`
             card.innerHTML = `
                 <div class="prod-card__nombre">${p.nombre}</div>
-                <div class="prod-card__desc">${p.desc}</div>
-                <div class="prod-card__precio">Desde $${precioMin.toLocaleString()}</div>
+                <div class="prod-card__desc">${p.descripcion}</div>
+                <div class="prod-card__precio">${labelPrecio}</div>
             `
             card.addEventListener('click', () => abrirSeleccion(p))
             grid.appendChild(card)
@@ -365,7 +339,7 @@
     }
 
     function abrirSeleccion(producto) {
-        const tamanos = Object.entries(producto.precios)
+        const tamanos = Object.entries(producto.opciones)
         if (tamanos.length === 1) {
             agregarAlCarrito(producto, tamanos[0][0], tamanos[0][1])
             return
