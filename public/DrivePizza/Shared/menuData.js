@@ -218,6 +218,7 @@ export const menuData = {
         { nombre: "Pizza Camarón a la Criolla", opciones: preciosPizzas.especial,        descripcion: "Queso mozzarella, cebolla, perejil, camarón." },
         { nombre: "Pizza Carbonara",          opciones: preciosPizzas.especialSinPorcion, descripcion: "Queso mozzarella, tocineta, pollo, champiñones, rúgula, parmesano, salsa carbonara." },
         { nombre: "Pizza La Majestuosa",      opciones: preciosPizzas.majestuosaPequeña, descripcion: "Queso mozzarella, stroganoff lomo de res, champiñones salteados, tomates cherry, queso brie, balsámico al brandy, cebolla crocante, albahaca." },
+        { nombre: "Peccatrice",               opciones: { "Pequeña": 49000 },            descripcion: "Queso mozzarella, salsa napolitana, striacettela, carnes maduradas, aderezo de tomate.", noMitad: true },
         { nombre: "Pizza Topetunas",          opciones: preciosPizzas.especial,          descripcion: "Queso mozzarella, tomate, pepperoni y aceitunas." },
     ],
     "Pizzas Clásicas": [
@@ -256,7 +257,7 @@ export const menuData = {
         { nombre: "Pizzeta Venecia",       opciones: preciosPizzas.premium,          descripcion: "Pesto, queso mozzarella, tomates confitados, queso filadelfia." },
         { nombre: "Pizzeta Salami",        opciones: preciosPizzas.premium,          descripcion: "Pesto, queso mozzarella, salami madurado, queso filadelfia." },
         { nombre: "Pizzeta Genova",        opciones: preciosPizzas.premium,          descripcion: "Pesto, queso mozzarella, queso de búfala, tomate cherry, albahaca, queso parmesano." },
-        { nombre: "Pizzeta Peccatrice",      opciones: preciosPizzas.pecatriz,          descripcion: "Queso mozzarella, salsa napolitana, striacettela, carnes maduradas, aderezo de tomate.", noMitad: true },
+        { nombre: "Pizzeta Peccatrice",      opciones: { "Pizzeta": 24000 },            descripcion: "Queso mozzarella, salsa napolitana, striacettela, carnes maduradas, aderezo de tomate.", noMitad: true },
         { nombre: "Pizzeta la Majestuosa", opciones: preciosPizzas.majestuosaPizzeta, descripcion: "Queso mozzarella, stroganoff lomo de res, champiñones, tomates cherry, queso brie, balsámico al brandy, cebolla crocante, albahaca." },
     ],
     "Adiciones": [

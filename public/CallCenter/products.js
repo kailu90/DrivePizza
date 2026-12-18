@@ -258,6 +258,7 @@ const menuData = {
         { nombre: "Camaron a la criolla", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Queso mozzarella, cebolla, perejil y camarón.", calzoneOpcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } }, calzoneTamanoRaw: "Plato" },
         { nombre: "Carbonara", opciones: preciosPizzas.especialSinPorcion , opcionesCiudad: { cartago: preciosPizzasCartago.especialSinPorcion }, descripcion: "Queso mozzarella, tocineta, pollo, champiñones, rúgula, parmesano y salsa carbonara.", calzoneOpcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } }, calzoneTamanoRaw: "Plato" },
         { nombre: "La Majestuosa", opciones: preciosPizzas.majestuosaPequeña , opcionesCiudad: { cartago: { "Pequeña": 58000 } }, descripcion: "Queso mozzarella, stroganoff lomo de res, champiñones salteados, tomates cherry, queso brie, vinagre balsámico al brandy, cebolla crocante y albahaca.", noNuestro: true, noCalzone: true, noMitad: true },
+        { nombre: "Peccatrice", opciones: { "Pequeña": 58000 }, opcionesCiudad: { cartago: { "Pequeña": 58000 } }, descripcion: "Queso mozzarella, salsa napolitana, striacettela, carnes maduradas, aderezo de tomate.", noMitad: true },
         { nombre: "Topetunas", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Queso mozzarella, tomate, pepperoni y aceitunas."}
     ],
     "Pizzas Clásicas": [
@@ -296,7 +297,7 @@ const menuData = {
         { nombre: "Pizzeta Venecia", opciones: preciosPizzas.premium   , opcionesCiudad: { cartago: preciosPizzasCartago.premium }, descripcion: "Pesto, queso mozzarella, tomates confitados y queso filadelfia.", noNuestro: true },
         { nombre: "Pizzeta Salami", opciones: preciosPizzas.premium  , opcionesCiudad: { cartago: preciosPizzasCartago.premium }, descripcion: "Pesto, queso mozzarella, salami madurado y queso filadelfia."},
         { nombre: "Pizzeta Genova", opciones: preciosPizzas.premium   , opcionesCiudad: { cartago: preciosPizzasCartago.premium }, descripcion: "Pesto, queso mozzarella, queso de búfala, tomate cherry, albahaca y queso parmesano."},
-        { nombre: "Pizzeta Peccatrice",      opciones: preciosPizzas.pecatriz,            opcionesCiudad: { cartago: { "Pizzeta": 26000, "Pequeña": 58000 } }, descripcion: "Queso mozzarella, salsa napolitana, striacettela, carnes maduradas, aderezo de tomate.", noMitad: true, noRestriccionSedes: true },
+        { nombre: "Pizzeta Peccatrice",      opciones: { "Pizzeta": 26000 },              opcionesCiudad: { cartago: { "Pizzeta": 26000 } }, descripcion: "Queso mozzarella, salsa napolitana, striacettela, carnes maduradas, aderezo de tomate.", noMitad: true },
         { nombre: "Pizzeta la Majestuosa", opciones: preciosPizzas.majestuosaPizzeta  , opcionesCiudad: { cartago: preciosPizzasCartago.majestuosaPizzeta }, descripcion: "Queso mozzarella, stroganoff lomo de res, champiñones salteados, tomates cherry, queso brie, vinagre balsámico al brandy, cebolla crocante y albahaca.", noNuestro: true }
     ],
     //*****Variedades de los sabores de las Adiciones********/
