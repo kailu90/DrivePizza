@@ -384,10 +384,15 @@
             }
 
             // Inicializar WA panel
-            const { initWaPanel, resetWaView, destroyWaPanel } = await import('./waPanelPM.js')
+            const { data: { session } } = await supabase.auth.getSession()
+            const { initWaPanel, resetWaView, destroyWaPanel, updateAuthToken } = await import('./waPanelPM.js')
             _resetWaView    = resetWaView
             _destroyWaPanel = destroyWaPanel
-            initWaPanel('wa-body', { rol: acceso.rol, asesor: perfil?.username || user.email })
+            initWaPanel('wa-body', {
+                rol:       acceso.rol,
+                asesor:    perfil?.username || user.email,
+                authToken: session?.access_token || '',
+            })
 
             setTimeout(_preloadHistorialFrame, 1500)
             return window._usuarioPM
