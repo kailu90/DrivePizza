@@ -3292,7 +3292,7 @@ function _injectStyles() {
 
 // ── HTML Shell ─────────────────────────────────────────────────────────────
 function _renderShell(body) {
-    const isAdmin = ['admin'].includes(_rolUsuario);
+    const isAdmin = ['admin', 'pm-admin'].includes(_rolUsuario);
 
     body.innerHTML = `
         <div class="wap-root" id="wap-root">
@@ -3939,7 +3939,7 @@ function _renderShell(body) {
 // ── Asesores ───────────────────────────────────────────────────────────────
 async function _loadAsesores() {
     try {
-        const r = await fetch(`${HETZNER_URL}/ld/wa/asesores`);
+        const r = await fetch(`${HETZNER_URL}/pm/wa/asesores`);
         if (r.ok) _asesoresCache = await r.json();
     } catch { /* sin conexión */ }
 }
@@ -3967,7 +3967,7 @@ function _limpiarConvsAntiguas() {
 
 async function _loadAsignaciones(suppressRender = false) {
     try {
-        const r = await fetch(`${HETZNER_URL}/ld/wa/asignaciones`);
+        const r = await fetch(`${HETZNER_URL}/pm/wa/asignaciones`);
         if (!r.ok) return;
         const data = await r.json(); // [{ numero, contacto, asesor, estado }]
         // Preservar asignaciones de otros canales (ig:* keys) antes de reemplazar las WA.
@@ -3988,7 +3988,7 @@ async function _loadAsignaciones(suppressRender = false) {
 async function _tomarChat(num, phone) {
     if (!_asesorActual) return;
     try {
-        const r = await fetch(`${HETZNER_URL}/ld/wa/asignaciones`, {
+        const r = await fetch(`${HETZNER_URL}/pm/wa/asignaciones`, {
             method:  'POST',
             headers: { 'Content-Type': 'application/json' },
             body:    JSON.stringify({ numero: num, contacto: phone, asesor: _asesorActual }),
@@ -4009,7 +4009,7 @@ async function _tomarChat(num, phone) {
 
 async function _resolverChat(num, phone) {
     try {
-        const r = await fetch(`${HETZNER_URL}/ld/wa/asignaciones/${encodeURIComponent(num)}/${encodeURIComponent(phone)}`, {
+        const r = await fetch(`${HETZNER_URL}/pm/wa/asignaciones/${encodeURIComponent(num)}/${encodeURIComponent(phone)}`, {
             method:  'PUT',
             headers: { 'Content-Type': 'application/json' },
             body:    JSON.stringify({ estado: 'resuelto' }),
@@ -4030,7 +4030,7 @@ async function _resolverDesdeEspera(num, phone) {
     if (!_asesorActual) return;
     try {
         // Crear asignación y resolverla en secuencia (sin depender de la sesión WA)
-        const r1 = await fetch(`${HETZNER_URL}/ld/wa/asignaciones`, {
+        const r1 = await fetch(`${HETZNER_URL}/pm/wa/asignaciones`, {
             method:  'POST',
             headers: { 'Content-Type': 'application/json' },
             body:    JSON.stringify({ numero: num, contacto: phone, asesor: _asesorActual }),
@@ -4041,7 +4041,7 @@ async function _resolverDesdeEspera(num, phone) {
             return;
         }
         if (!r1.ok) return _showToast('Error al resolver', 3000);
-        const r2 = await fetch(`${HETZNER_URL}/ld/wa/asignaciones/${encodeURIComponent(num)}/${encodeURIComponent(phone)}`, {
+        const r2 = await fetch(`${HETZNER_URL}/pm/wa/asignaciones/${encodeURIComponent(num)}/${encodeURIComponent(phone)}`, {
             method:  'PUT',
             headers: { 'Content-Type': 'application/json' },
             body:    JSON.stringify({ estado: 'resuelto' }),
@@ -4059,7 +4059,7 @@ async function _resolverDesdeEspera(num, phone) {
 async function _liberarChat(num, phone) {
 
     try {
-        const r = await fetch(`${HETZNER_URL}/ld/wa/asignaciones/${encodeURIComponent(num)}/${encodeURIComponent(phone)}`, {
+        const r = await fetch(`${HETZNER_URL}/pm/wa/asignaciones/${encodeURIComponent(num)}/${encodeURIComponent(phone)}`, {
             method:  'PUT',
             headers: { 'Content-Type': 'application/json' },
             body:    JSON.stringify({ estado: 'resuelto' }),
@@ -4080,7 +4080,7 @@ async function _liberarChat(num, phone) {
 // ── Load sessions ──────────────────────────────────────────────────────────
 async function _loadSessions() {
     try {
-        const r = await fetch(`${HETZNER_URL}/ld/wa/sesiones`);
+        const r = await fetch(`${HETZNER_URL}/pm/wa/sesiones`);
         if (!r.ok) return;
         const data = await r.json();
         _state.sesiones = data;
@@ -4101,7 +4101,7 @@ async function _loadSessions() {
 // garantizar que todos los asesores ven la misma bandeja.
 async function _loadConversaciones(suppressRender = false) {
     try {
-        const r = await fetch(`${HETZNER_URL}/ld/wa/conversaciones`);
+        const r = await fetch(`${HETZNER_URL}/pm/wa/conversaciones`);
         if (!r.ok) return;
         const convs = await r.json(); // [{ numero, contacto, nombre, ultimo_mensaje, ultimo_ts }]
         if (!Array.isArray(convs)) return;
@@ -4166,7 +4166,7 @@ async function _loadConversaciones(suppressRender = false) {
 // ── Load contacts ──────────────────────────────────────────────────────────
 async function _loadContactos() {
     try {
-        const r = await fetch(`${HETZNER_URL}/ld/wa/contactos`);
+        const r = await fetch(`${HETZNER_URL}/pm/wa/contactos`);
         if (!r.ok) return;
         const data = await r.json(); // { [numero]: { [phone]: name } }
         let actualizado = false;
@@ -4195,7 +4195,7 @@ async function _reconcileSinAckInBackground() {
             if (phone === active) continue; // el activo ya se reconcilia por separado
             if (!c.msgs?.some(m => m.sinAck || m.deliveryUnknown)) continue; // sin estado pendiente → nada que hacer
             try {
-                const r = await fetch(`${HETZNER_URL}/ld/wa/mensajes/${encodeURIComponent(num)}/${encodeURIComponent(phone)}?limit=50`);
+                const r = await fetch(`${HETZNER_URL}/pm/wa/mensajes/${encodeURIComponent(num)}/${encodeURIComponent(phone)}?limit=50`);
                 if (!r.ok) continue;
                 const msgs = await r.json();
                 if (!Array.isArray(msgs)) continue;
@@ -4600,7 +4600,7 @@ async function _transferirChat(num, phone, asesorNuevo, nota = null) {
     _saveConv();
     if (_state.activeContact === phone && _state.activeNum === num) _renderMsgs();
     try {
-        const r = await fetch(`${HETZNER_URL}/ld/wa/asignaciones/${encodeURIComponent(num)}/${encodeURIComponent(phone)}`, {
+        const r = await fetch(`${HETZNER_URL}/pm/wa/asignaciones/${encodeURIComponent(num)}/${encodeURIComponent(phone)}`, {
             method:  'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body:    JSON.stringify({ asesor_nuevo: asesorNuevo, asesor_actual: _asesorActual, nota }),
@@ -4622,7 +4622,7 @@ function _onTransferencia({ numero, contacto, asesor_nuevo }) {
     if (_state.activeContact === contacto && _state.activeNum === numero) {
         _updateOfflineBar();
         _updateChatHeader(contacto);
-        const puedeResolver = _getEstado(numero, contacto) === 'asignado' && (_esMio(numero, contacto) || ['admin','callcenter-admin'].includes(_rolUsuario));
+        const puedeResolver = _getEstado(numero, contacto) === 'asignado' && (_esMio(numero, contacto) || ['admin','callcenter-admin','pm-admin','pm-cc-admin'].includes(_rolUsuario));
         const wrap = document.getElementById('wap-chat-actions-wrap');
         if (wrap) wrap.style.display = puedeResolver ? '' : 'none';
         if (asesor_nuevo !== _asesorActual) {
@@ -4669,7 +4669,7 @@ function _onEstado({ numero, contacto, estado, asesor }) {
         _updateChatHeader(contacto);
         const actionsWrap = document.getElementById('wap-chat-actions-wrap');
         if (actionsWrap) {
-            const isAdminChat   = ['admin', 'callcenter-admin', 'panaderias-admin'].includes(_rolUsuario);
+            const isAdminChat   = ['admin', 'callcenter-admin', 'panaderias-admin', 'pm-admin', 'pm-cc-admin'].includes(_rolUsuario);
             const puedeResolver = estado === 'asignado' && (_esMio(numero, contacto) || isAdminChat);
             actionsWrap.style.display = puedeResolver ? '' : 'none';
         }
@@ -4856,7 +4856,7 @@ function _renderSesionesView() {
     const el = document.getElementById('wap-ses-list');
     if (!el) return;
 
-    const isAdmin = ['admin'].includes(_rolUsuario);
+    const isAdmin = ['admin', 'pm-admin'].includes(_rolUsuario);
 
     // ── WhatsApp section ────────────────────────────────────────────────────
     let _sesHtml = `<div class="wap-ses-channel-label">WhatsApp</div>`;
@@ -4983,7 +4983,7 @@ function _renderSesionesView() {
             const body = { respuesta_inicial: respuesta };
             if (color !== undefined) body.color = color;
             try {
-                await fetch(`${HETZNER_URL}/ld/wa/sesiones/${encodeURIComponent(num)}/config`, {
+                await fetch(`${HETZNER_URL}/pm/wa/sesiones/${encodeURIComponent(num)}/config`, {
                     method: 'PATCH', headers: _withAuth({ 'Content-Type': 'application/json' }),
                     body: JSON.stringify(body),
                 });
@@ -5100,7 +5100,7 @@ function _renderAsesorPills(keepOpen = false) {
     const wrap = document.getElementById('wap-asesor-pills');
     if (!wrap) return;
 
-    const isAdmin = ['admin', 'callcenter-admin', 'panaderias-admin'].includes(_rolUsuario);
+    const isAdmin = ['admin', 'callcenter-admin', 'panaderias-admin', 'pm-admin', 'pm-cc-admin'].includes(_rolUsuario);
     const fa      = _state.filtroAsesor;
 
     const asesores = isAdmin
@@ -5191,7 +5191,7 @@ function _aOpt(key, label, fa) {
 function _renderFiltroAsesor() {
     const el = document.getElementById('wap-filtro-asesor');
     if (!el) return;
-    const isAdmin = ['admin', 'callcenter-admin', 'panaderias-admin'].includes(_rolUsuario);
+    const isAdmin = ['admin', 'callcenter-admin', 'panaderias-admin', 'pm-admin', 'pm-cc-admin'].includes(_rolUsuario);
     if (!isAdmin) { el.style.display = 'none'; return; }
 
     el.style.display = '';
@@ -5326,7 +5326,7 @@ async function _loadResueltas() {
     r.loading = true;
     _renderResueltas(); // muestra spinner
 
-    const isAdmin  = ['admin', 'callcenter-admin', 'panaderias-admin'].includes(_rolUsuario);
+    const isAdmin  = ['admin', 'callcenter-admin', 'panaderias-admin', 'pm-admin', 'pm-cc-admin'].includes(_rolUsuario);
     const params   = new URLSearchParams({ offset: r.offset, limit: 20 });
     const fa       = _state.filtroAsesor;
 
@@ -5347,7 +5347,7 @@ async function _loadResueltas() {
 
     try {
         // ── WA resueltas — paginado, sin cambios de comportamiento
-        const resWa  = await fetch(`${HETZNER_URL}/ld/wa/conversaciones/resueltas?${params}`);
+        const resWa  = await fetch(`${HETZNER_URL}/pm/wa/conversaciones/resueltas?${params}`);
         const dataWa = resWa.ok ? await resWa.json() : [];
         const waArr  = Array.isArray(dataWa) ? dataWa : [];
 
@@ -5515,7 +5515,7 @@ function _renderList() {
     }
 
     const q      = _state.filterText;
-    const isAdmin = ['admin', 'callcenter-admin', 'panaderias-admin'].includes(_rolUsuario);
+    const isAdmin = ['admin', 'callcenter-admin', 'panaderias-admin', 'pm-admin', 'pm-cc-admin'].includes(_rolUsuario);
     const filtered = allConvs
         .filter(({ num, phone, data }) => {
             // Filtrar por texto
@@ -5635,7 +5635,7 @@ function _openChat(phone) {
     _updateChatHeader(phone);
 
     // Mostrar RESOLVER si el chat está asignado y: es mío, o soy admin/callcenter-admin
-    const isAdminChat  = ['admin', 'callcenter-admin', 'panaderias-admin'].includes(_rolUsuario);
+    const isAdminChat  = ['admin', 'callcenter-admin', 'panaderias-admin', 'pm-admin', 'pm-cc-admin'].includes(_rolUsuario);
     const puedeResolver = _getEstado(_state.activeNum, phone) === 'asignado' && (_esMio(_state.activeNum, phone) || isAdminChat);
     const actionsWrap  = document.getElementById('wap-chat-actions-wrap');
     if (actionsWrap) actionsWrap.style.display = puedeResolver ? '' : 'none';
@@ -5660,7 +5660,7 @@ async function _loadMsgsSupabase(phone) {
 
     try {
         const r = await fetch(
-            `${HETZNER_URL}/ld/wa/mensajes/${encodeURIComponent(num)}/${encodeURIComponent(phone)}?limit=50`
+            `${HETZNER_URL}/pm/wa/mensajes/${encodeURIComponent(num)}/${encodeURIComponent(phone)}?limit=50`
         );
         if (!r.ok) return;
         const msgs = await r.json(); // [{id, texto, timestamp, saliente, nombre, ...}]
@@ -5838,7 +5838,7 @@ function _updateChatHeader(phone) {
     // Botón "Unificar identidad": solo admin y callcenter-admin
     const unificarBtn = document.getElementById('wap-action-unificar');
     if (unificarBtn) {
-        unificarBtn.style.display = ['admin', 'callcenter-admin'].includes(_rolUsuario) ? '' : 'none';
+        unificarBtn.style.display = ['admin', 'callcenter-admin', 'pm-admin', 'pm-cc-admin'].includes(_rolUsuario) ? '' : 'none';
     }
 
     // Badge de color de la conexión en el borde izquierdo del header
@@ -5889,7 +5889,7 @@ function _vincularLid() {
 
         try {
             const r = await fetch(
-                `${HETZNER_URL}/ld/wa/contactos/${encodeURIComponent(num)}/${encodeURIComponent(lid)}/vincular`,
+                `${HETZNER_URL}/pm/wa/contactos/${encodeURIComponent(num)}/${encodeURIComponent(lid)}/vincular`,
                 { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ realPhone: val }) }
             );
@@ -6121,7 +6121,7 @@ async function _saveClientPanel(nuevo) {
 
     try {
         const r = await fetch(
-            `${HETZNER_URL}/ld/wa/contactos/${encodeURIComponent(num)}/${encodeURIComponent(phone)}`,
+            `${HETZNER_URL}/pm/wa/contactos/${encodeURIComponent(num)}/${encodeURIComponent(phone)}`,
             { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ nombre: nuevo }) }
         );
@@ -6145,7 +6145,7 @@ async function _vincularLidConNumero(realPhone, force = false) {
     const num  = _state.activeNum;
     if (!lid || !num || lid.length <= 12) return;
     try {
-        const url = `${HETZNER_URL}/ld/wa/contactos/${encodeURIComponent(num)}/${encodeURIComponent(lid)}/vincular${force ? '?force=true' : ''}`;
+        const url = `${HETZNER_URL}/pm/wa/contactos/${encodeURIComponent(num)}/${encodeURIComponent(lid)}/vincular${force ? '?force=true' : ''}`;
         const r = await fetch(url,
             { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ realPhone }) }
@@ -6222,7 +6222,7 @@ async function _unificarIdentidad() {
     const btn = document.getElementById('wap-unif-confirm');
     if (btn) btn.disabled = true;
     try {
-        const r = await fetch(`${HETZNER_URL}/ld/wa/admin/unificar-identidad`, {
+        const r = await fetch(`${HETZNER_URL}/pm/wa/admin/unificar-identidad`, {
             method:  'POST',
             headers: { 'Content-Type': 'application/json' },
             body:    JSON.stringify({ numero: num, jid_a, jid_b }),
@@ -6292,7 +6292,7 @@ function _editContactName() {
 
         try {
             const r = await fetch(
-                `${HETZNER_URL}/ld/wa/contactos/${encodeURIComponent(num)}/${encodeURIComponent(phone)}`,
+                `${HETZNER_URL}/pm/wa/contactos/${encodeURIComponent(num)}/${encodeURIComponent(phone)}`,
                 { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ nombre: nuevo }) }
             );
@@ -6635,7 +6635,7 @@ function _updateOfflineBar() {
 async function _reabrirChat(num, phone) {
     try {
         const r = await fetch(
-            `${HETZNER_URL}/ld/wa/asignaciones/${encodeURIComponent(num)}/${encodeURIComponent(phone)}/reabrir`,
+            `${HETZNER_URL}/pm/wa/asignaciones/${encodeURIComponent(num)}/${encodeURIComponent(phone)}/reabrir`,
             { method: 'POST', headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ asesor: _asesorActual }) }
         );
@@ -6680,7 +6680,7 @@ async function _sendMessage() {
 
     try {
         const destinatario = phone + (c?.jidSuffix || '@s.whatsapp.net');
-        const r = await fetch(`${HETZNER_URL}/ld/wa/mensajes`, {
+        const r = await fetch(`${HETZNER_URL}/pm/wa/mensajes`, {
             method:  'POST',
             headers: { 'Content-Type': 'application/json' },
             body:    JSON.stringify({ numero: num, destinatario, texto, asesor: _asesorActual, quoted: replySnap, ikey }),
@@ -6737,7 +6737,7 @@ async function _retrySend(tmpId) {
 
     try {
         const destinatario = phone + (c?.jidSuffix || '@s.whatsapp.net');
-        const r = await fetch(`${HETZNER_URL}/ld/wa/mensajes`, {
+        const r = await fetch(`${HETZNER_URL}/pm/wa/mensajes`, {
             method:  'POST',
             headers: { 'Content-Type': 'application/json' },
             body:    JSON.stringify({ numero: num, destinatario, texto: m.text, asesor: _asesorActual, ikey: m.ikey || null }),
@@ -6823,7 +6823,7 @@ async function _sendMedia() {
         _saveConv(); _renderMsgs();
 
         try {
-            const r = await fetch(`${HETZNER_URL}/ld/wa/mensajes`, {
+            const r = await fetch(`${HETZNER_URL}/pm/wa/mensajes`, {
                 method:  'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body:    JSON.stringify({ numero: num, destinatario, texto, asesor: _asesorActual, ikey: ikey1 }),
@@ -6868,7 +6868,7 @@ async function _sendMedia() {
         if (caption) fd.append('caption', caption);
         fd.append('ikey', ikeyMedia);
         fd.append('file', file);
-        const r = await fetch(`${HETZNER_URL}/ld/wa/mensajes/media`, {
+        const r = await fetch(`${HETZNER_URL}/pm/wa/mensajes/media`, {
             method: 'POST',
             body:   fd,
             signal: AbortSignal.timeout(30000),
@@ -7101,7 +7101,7 @@ async function _reconectarSesion(numero) {
 
     _waitingQrFor = numero;
     try {
-        const r = await fetch(`${HETZNER_URL}/ld/wa/sesiones`, {
+        const r = await fetch(`${HETZNER_URL}/pm/wa/sesiones`, {
             method:  'POST',
             headers: _withAuth({ 'Content-Type': 'application/json' }),
             body:    JSON.stringify({ numero, sede: s.sede }),
@@ -7120,7 +7120,7 @@ async function _reconectarSesion(numero) {
 async function _desconectarSesion(numero) {
     if (!confirm(`¿Desconectar sesión ${_fmtPhone(numero)}?`)) return;
     try {
-        await fetch(`${HETZNER_URL}/ld/wa/sesiones/${encodeURIComponent(numero)}`, { method: 'DELETE', headers: _withAuth() });
+        await fetch(`${HETZNER_URL}/pm/wa/sesiones/${encodeURIComponent(numero)}`, { method: 'DELETE', headers: _withAuth() });
 
         // No eliminamos conv ni asignaciones — las conversaciones quedan
         // visibles en la bandeja con indicador de sesión caída (Opción B).
@@ -7153,7 +7153,7 @@ async function _eliminarSesion(numero) {
     const label = _sessionLabel(numero);
     if (!confirm(`¿Eliminar la conexión "${label}" permanentemente?\n\nSe eliminará la sesión, los archivos de autenticación y el registro en la base de datos. Las conversaciones pasadas se conservan.`)) return;
     try {
-        await fetch(`${HETZNER_URL}/ld/wa/sesiones/${encodeURIComponent(numero)}?eliminar=true`, { method: 'DELETE', headers: _withAuth() });
+        await fetch(`${HETZNER_URL}/pm/wa/sesiones/${encodeURIComponent(numero)}?eliminar=true`, { method: 'DELETE', headers: _withAuth() });
 
         // Eliminar completamente del estado
         _state.sesiones = _state.sesiones.filter(s => s.numero !== numero);
@@ -7211,7 +7211,7 @@ function _toggleConnectForm() {
         btn.disabled = true;
         btn.textContent = 'Conectando...';
         try {
-            const r = await fetch(`${HETZNER_URL}/ld/wa/sesiones`, {
+            const r = await fetch(`${HETZNER_URL}/pm/wa/sesiones`, {
                 method:  'POST',
                 headers: _withAuth({ 'Content-Type': 'application/json' }),
                 body:    JSON.stringify({ numero, sede }),
@@ -7238,10 +7238,10 @@ function _toggleConnectForm() {
                 ]);
                 try {
                     // Borrar sesión existente
-                    await fetch(`${HETZNER_URL}/ld/wa/sesiones/${encodeURIComponent(numero)}`, { method: 'DELETE', headers: _withAuth() });
+                    await fetch(`${HETZNER_URL}/pm/wa/sesiones/${encodeURIComponent(numero)}`, { method: 'DELETE', headers: _withAuth() });
                     // Esperar un momento y recrear
                     await new Promise(r => setTimeout(r, 1500));
-                    const r2 = await fetch(`${HETZNER_URL}/ld/wa/sesiones`, {
+                    const r2 = await fetch(`${HETZNER_URL}/pm/wa/sesiones`, {
                         method: 'POST',
                         headers: _withAuth({ 'Content-Type': 'application/json' }),
                         body: JSON.stringify({ numero, sede }),
@@ -7364,7 +7364,7 @@ async function _doForward(num, phone) {
     _fwdMsg = null;
 
     // Validar si el chat destino está asignado a otro asesor
-    const isAdmin = ['admin', 'callcenter-admin', 'panaderias-admin'].includes(_rolUsuario);
+    const isAdmin = ['admin', 'callcenter-admin', 'panaderias-admin', 'pm-admin', 'pm-cc-admin'].includes(_rolUsuario);
     const asig    = _getAsig(num, phone);
     const asignadoAOtro = asig?.estado === 'asignado' && asig.asesor !== _asesorActual;
     if (asignadoAOtro) {
@@ -7408,10 +7408,10 @@ async function _doForward(num, phone) {
                 if (caption) fd.append('caption', caption);
             }
             fd.append('file', file);
-            await fetch(`${HETZNER_URL}/ld/wa/mensajes/media`, { method: 'POST', body: fd });
+            await fetch(`${HETZNER_URL}/pm/wa/mensajes/media`, { method: 'POST', body: fd });
         } else {
             // Texto plano
-            await fetch(`${HETZNER_URL}/ld/wa/mensajes`, {
+            await fetch(`${HETZNER_URL}/pm/wa/mensajes`, {
                 method:  'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body:    JSON.stringify({ numero: num, destinatario, texto: m.text, asesor: _asesorActual || '' }),
@@ -7547,7 +7547,7 @@ async function _saveEditMsg(msgId) {
     const phone = _state.activeContact;
     try {
         const r = await fetch(
-            `${HETZNER_URL}/ld/wa/mensajes/${encodeURIComponent(num)}/${encodeURIComponent(msgId)}`,
+            `${HETZNER_URL}/pm/wa/mensajes/${encodeURIComponent(num)}/${encodeURIComponent(msgId)}`,
             { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ contacto: phone, texto, asesor: _asesorActual }) }
         );
@@ -7616,7 +7616,7 @@ async function _deleteMsg(msgId) {
     const phone = _state.activeContact;
     try {
         const r = await fetch(
-            `${HETZNER_URL}/ld/wa/mensajes/${encodeURIComponent(num)}/${encodeURIComponent(msgId)}?contacto=${encodeURIComponent(phone)}`,
+            `${HETZNER_URL}/pm/wa/mensajes/${encodeURIComponent(num)}/${encodeURIComponent(msgId)}?contacto=${encodeURIComponent(phone)}`,
             { method: 'DELETE' }
         );
         if (!r.ok) {
@@ -7653,7 +7653,7 @@ function _autoResizeTextarea(el) {
 
 async function _loadRespuestasRapidas() {
     try {
-        const r = await fetch(`${HETZNER_URL}/ld/wa/respuestas-rapidas`);
+        const r = await fetch(`${HETZNER_URL}/pm/wa/respuestas-rapidas`);
         if (!r.ok) return;
         _state.respuestasRapidas = await r.json();
     } catch { /* sin conexión */ }
@@ -7768,7 +7768,7 @@ async function _saveRR(id) {
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Guardando...'; }
 
     const method = id ? 'PUT' : 'POST';
-    const url    = id ? `${HETZNER_URL}/ld/wa/respuestas-rapidas/${id}` : `${HETZNER_URL}/ld/wa/respuestas-rapidas`;
+    const url    = id ? `${HETZNER_URL}/pm/wa/respuestas-rapidas/${id}` : `${HETZNER_URL}/pm/wa/respuestas-rapidas`;
 
     const rrActual     = id ? _state.respuestasRapidas.find(x => x.id === id) : null;
     const mediaRow     = document.getElementById('wap-rr-media-row');
@@ -7800,7 +7800,7 @@ async function _saveRR(id) {
         const saved = await r.json();
 
         if (mediaEliminada) {
-            await fetch(`${HETZNER_URL}/ld/wa/respuestas-rapidas/${id}/media`, { method: 'DELETE' }).catch(() => {});
+            await fetch(`${HETZNER_URL}/pm/wa/respuestas-rapidas/${id}/media`, { method: 'DELETE' }).catch(() => {});
             saved.media_url = null; saved.media_tipo = null; saved.media_nombre = null;
         }
 
@@ -7824,7 +7824,7 @@ async function _saveRR(id) {
 async function _deleteRR(id) {
     if (!confirm('¿Eliminar esta respuesta rápida?')) return;
     try {
-        const r = await fetch(`${HETZNER_URL}/ld/wa/respuestas-rapidas/${id}`, { method: 'DELETE' });
+        const r = await fetch(`${HETZNER_URL}/pm/wa/respuestas-rapidas/${id}`, { method: 'DELETE' });
         if (!r.ok) { _showToast('Error al eliminar', 3000); return; }
         _state.respuestasRapidas = _state.respuestasRapidas.filter(x => x.id !== id);
         _renderRRView();
@@ -8167,7 +8167,7 @@ async function _loadMoreMsgs() {
 
     try {
         const r = await fetch(
-            `${HETZNER_URL}/ld/wa/mensajes/${encodeURIComponent(num)}/${encodeURIComponent(phone)}?limit=50&before=${c.oldestId}`
+            `${HETZNER_URL}/pm/wa/mensajes/${encodeURIComponent(num)}/${encodeURIComponent(phone)}?limit=50&before=${c.oldestId}`
         );
         if (!r.ok) throw new Error('fetch error');
         const rawMsgs = await r.json();
@@ -8265,7 +8265,7 @@ async function _loadHistPage() {
     if (h.busqueda)         params.set('busqueda', h.busqueda);
 
     try {
-        const res  = await fetch(`${HETZNER_URL}/ld/wa/historial/${encodeURIComponent(h.num)}/${encodeURIComponent(h.phone)}?${params}`);
+        const res  = await fetch(`${HETZNER_URL}/pm/wa/historial/${encodeURIComponent(h.num)}/${encodeURIComponent(h.phone)}?${params}`);
         const data = res.ok ? await res.json() : [];
         const msgs = Array.isArray(data) ? data : [];
 
