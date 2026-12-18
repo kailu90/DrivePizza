@@ -6,14 +6,190 @@
     <title>Puerto Marino — Crear Pedido</title>
     <link rel="stylesheet" href="../Estilos/styles.css">
     <link rel="stylesheet" href="./Estilos/theme.css">
+    <style>
+        /* ── Layout ── */
+        body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; background: var(--pm-fondo, #F0F7FC); }
+
+        .pm-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 16px; height: 56px; flex-shrink: 0;
+            background: var(--pm-azul, #0D4C73); color: #fff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        .pm-header__logo { font-weight: 800; font-size: 1.5rem; letter-spacing: .04em; }
+        #header-controls { display: flex; align-items: center; gap: 6px; }
+
+        #workspace {
+            display: flex; flex: 1; overflow: hidden;
+            transition: margin-left 260ms ease;
+        }
+
+        /* ── Categorías sidebar ── */
+        #cat-nav {
+            width: 130px; flex-shrink: 0;
+            background: #fff; border-right: 1px solid #e2e8f0;
+            overflow-y: auto; padding: 10px 8px;
+            display: flex; flex-direction: column; gap: 4px;
+        }
+        .cat-btn {
+            width: 100%; padding: 10px 8px; border: none; border-radius: 8px;
+            background: transparent; cursor: pointer; text-align: left;
+            font-size: 1.3rem; font-weight: 500; color: #475569;
+            transition: background 0.15s, color 0.15s;
+        }
+        .cat-btn:hover  { background: #f0f7fc; color: var(--pm-azul, #0D4C73); }
+        .cat-btn.active { background: var(--pm-azul, #0D4C73); color: #fff; font-weight: 700; }
+
+        /* ── Productos grid ── */
+        #prod-area {
+            flex: 1; overflow-y: auto; padding: 16px;
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        #prod-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px;
+        }
+        .prod-card {
+            background: #fff; border-radius: 12px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+            padding: 14px; cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            display: flex; flex-direction: column; gap: 6px;
+        }
+        .prod-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+        .prod-card__nombre { font-weight: 700; font-size: 1.4rem; color: #1e293b; }
+        .prod-card__desc   { font-size: 1.2rem; color: #64748b; line-height: 1.4; flex: 1; }
+        .prod-card__precio { font-size: 1.4rem; font-weight: 700; color: var(--pm-azul, #0D4C73); margin-top: 4px; }
+
+        /* ── Cart sidebar ── */
+        #cart-panel {
+            width: 280px; flex-shrink: 0;
+            background: #fff; border-left: 1px solid #e2e8f0;
+            display: flex; flex-direction: column;
+        }
+        #cart-panel h3 {
+            padding: 14px 16px; margin: 0;
+            font-size: 1.5rem; border-bottom: 1px solid #e2e8f0;
+            color: var(--pm-azul, #0D4C73);
+        }
+        #cart-items { flex: 1; overflow-y: auto; padding: 10px; }
+        .cart-item {
+            display: flex; align-items: flex-start; gap: 8px;
+            padding: 8px; border-radius: 8px; margin-bottom: 6px;
+            background: #f8fafc;
+        }
+        .cart-item__info { flex: 1; }
+        .cart-item__nombre { font-size: 1.3rem; font-weight: 600; color: #1e293b; }
+        .cart-item__precio { font-size: 1.2rem; color: #64748b; }
+        .cart-item__qty {
+            display: flex; align-items: center; gap: 4px; margin-top: 4px;
+        }
+        .cart-item__qty button {
+            width: 22px; height: 22px; border-radius: 50%; border: 1px solid #cbd5e1;
+            background: #fff; cursor: pointer; font-size: 1.3rem; font-weight: 700;
+            display: flex; align-items: center; justify-content: center; padding: 0;
+            color: var(--pm-azul, #0D4C73);
+        }
+        .cart-item__qty span { font-size: 1.3rem; font-weight: 600; min-width: 20px; text-align: center; }
+        .cart-item__del {
+            background: none; border: none; cursor: pointer; color: #94a3b8;
+            font-size: 1.6rem; padding: 2px; line-height: 1;
+        }
+        .cart-item__del:hover { color: #ef4444; }
+
+        #cart-empty {
+            text-align: center; color: #94a3b8;
+            padding: 32px 16px; font-size: 1.3rem;
+        }
+        #cart-footer {
+            padding: 12px 16px; border-top: 1px solid #e2e8f0;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        #cart-total { font-size: 1.6rem; font-weight: 700; color: #1e293b; }
+        #btn-checkout {
+            width: 100%; padding: 12px; background: var(--pm-azul, #0D4C73);
+            color: #fff; border: none; border-radius: 10px;
+            font-size: 1.5rem; font-weight: 700; cursor: pointer;
+            transition: background 0.15s;
+        }
+        #btn-checkout:hover { background: var(--pm-cyan, #00A8C8); }
+        #btn-checkout:disabled { background: #cbd5e1; cursor: not-allowed; }
+        #btn-vaciar {
+            width: 100%; padding: 8px; background: none;
+            color: #94a3b8; border: 1px solid #e2e8f0; border-radius: 8px;
+            font-size: 1.3rem; cursor: pointer;
+        }
+        #btn-vaciar:hover { color: #ef4444; border-color: #fca5a5; }
+
+        /* ── Modal checkout ── */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+            display: none; align-items: center; justify-content: center; z-index: 9000;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-box {
+            background: #fff; border-radius: 16px;
+            padding: 24px; width: 420px; max-width: 95vw;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+            display: flex; flex-direction: column; gap: 14px;
+            max-height: 90vh; overflow-y: auto;
+        }
+        .modal-box h3 { margin: 0; font-size: 1.8rem; color: var(--pm-azul, #0D4C73); }
+        .modal-box label { font-size: 1.3rem; font-weight: 600; color: #475569; display: block; margin-bottom: 4px; }
+        .modal-box input, .modal-box textarea, .modal-box select {
+            width: 100%; box-sizing: border-box;
+            padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px;
+            font-size: 1.4rem; font-family: inherit; color: #1e293b;
+            transition: border-color 0.15s;
+        }
+        .modal-box input:focus, .modal-box textarea:focus, .modal-box select:focus {
+            outline: none; border-color: var(--pm-azul, #0D4C73);
+        }
+        .modal-box textarea { resize: vertical; min-height: 60px; }
+        .modal-sede-toggle { display: flex; flex-wrap: wrap; gap: 6px; }
+        .sede-btn-pm {
+            padding: 8px 14px; border-radius: 8px; border: 1.5px solid #cbd5e1;
+            background: #fff; cursor: pointer; font-size: 1.3rem; font-weight: 500;
+            color: #475569; transition: all 0.15s;
+        }
+        .sede-btn-pm:hover  { border-color: var(--pm-azul, #0D4C73); color: var(--pm-azul, #0D4C73); }
+        .sede-btn-pm.active { background: var(--pm-azul, #0D4C73); color: #fff; border-color: var(--pm-azul, #0D4C73); }
+        .modal-resumen {
+            background: #f8fafc; border-radius: 10px; padding: 12px 14px;
+            font-size: 1.3rem; color: #475569;
+        }
+        .modal-resumen-total { font-weight: 700; font-size: 1.5rem; color: #1e293b; margin-top: 6px; }
+        .modal-btns { display: flex; gap: 10px; }
+        .modal-btns button {
+            flex: 1; padding: 12px; border-radius: 10px; border: none;
+            font-size: 1.4rem; font-weight: 700; cursor: pointer; transition: background 0.15s;
+        }
+        #btn-confirmar { background: var(--pm-azul, #0D4C73); color: #fff; }
+        #btn-confirmar:hover { background: var(--pm-cyan, #00A8C8); }
+        #btn-cancelar-modal { background: #f1f5f9; color: #475569; }
+        #btn-cancelar-modal:hover { background: #e2e8f0; }
+
+        /* ── Modal selección tamaño ── */
+        #modal-tamanos .modal-box { width: 340px; }
+        .tamano-grid { display: flex; flex-direction: column; gap: 8px; }
+        .btn-tamano {
+            width: 100%; padding: 12px 16px; border-radius: 10px;
+            border: 1.5px solid #e2e8f0; background: #fff;
+            cursor: pointer; font-size: 1.4rem; text-align: left;
+            display: flex; justify-content: space-between; align-items: center;
+            transition: all 0.15s;
+        }
+        .btn-tamano:hover { border-color: var(--pm-azul, #0D4C73); background: #f0f7fc; }
+        .btn-tamano strong { color: var(--pm-azul, #0D4C73); }
+    </style>
 </head>
 <body class="pm-page">
 
 <header class="pm-header">
-    <div class="pm-header__logo">
-        <span>Puerto Marino</span>
-    </div>
+    <div class="pm-header__logo">Puerto Marino</div>
     <div id="header-controls">
+        <!-- nav.js inyecta botones aquí antes de btn-logout -->
         <button id="btn-logout" class="btn-historial with-tooltip" data-tooltip="Cerrar sesión">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
                  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -26,37 +202,358 @@
 </header>
 
 <div id="workspace">
-    <div class="pm-wip">
-        <p class="pm-wip__title">Crear Pedido</p>
-        <p class="pm-wip__sub">Módulo en construcción</p>
+    <!-- Categorías -->
+    <nav id="cat-nav"></nav>
+
+    <!-- Productos -->
+    <div id="prod-area">
+        <div id="prod-grid"></div>
+    </div>
+
+    <!-- Carrito -->
+    <div id="cart-panel">
+        <h3>Pedido</h3>
+        <div id="cart-items">
+            <p id="cart-empty">Sin productos aún</p>
+        </div>
+        <div id="cart-footer">
+            <div id="cart-total">Total: $0</div>
+            <button id="btn-checkout" disabled>Continuar</button>
+            <button id="btn-vaciar">Vaciar pedido</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: selección de tamaño -->
+<div class="modal-overlay" id="modal-tamanos">
+    <div class="modal-box">
+        <h3 id="modal-tam-titulo">Selecciona tamaño</h3>
+        <div class="tamano-grid" id="modal-tam-grid"></div>
+        <button onclick="cerrarModalTam()" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:1.3rem;align-self:flex-end;">Cancelar</button>
+    </div>
+</div>
+
+<!-- Modal: datos del cliente (checkout) -->
+<div class="modal-overlay" id="modal-checkout">
+    <div class="modal-box">
+        <h3>Datos del cliente</h3>
+
+        <div>
+            <label>Nombre</label>
+            <input type="text" id="co-nombre" placeholder="Nombre completo" autocomplete="off">
+        </div>
+        <div>
+            <label>Teléfono</label>
+            <input type="tel" id="co-telefono" placeholder="3001234567" autocomplete="off">
+        </div>
+        <div>
+            <label>Sede</label>
+            <div class="modal-sede-toggle" id="co-sedes"></div>
+        </div>
+        <div>
+            <label>Dirección</label>
+            <input type="text" id="co-direccion" placeholder="Dirección de entrega" autocomplete="off">
+        </div>
+        <div>
+            <label>Observaciones</label>
+            <textarea id="co-obs" placeholder="Alguna indicación especial..."></textarea>
+        </div>
+
+        <div class="modal-resumen" id="co-resumen"></div>
+
+        <div class="modal-btns">
+            <button id="btn-cancelar-modal" onclick="cerrarCheckout()">Cancelar</button>
+            <button id="btn-confirmar" onclick="confirmarPedido()">Confirmar pedido</button>
+        </div>
     </div>
 </div>
 
 <script type="module">
-    import { supabase }                from './supabaseConfig.js'
-    import { checkAuthPM, signOutPM }  from './authPM.js'
-    import { initNavPM }               from './nav.js'
+    import { supabase as supabasePM } from './supabaseConfig.js'
+    import { checkAuthPM, signOutPM } from './authPM.js'
+    import { initNavPM }              from './nav.js'
 
-    ;(async () => {
-        const usuario = await checkAuthPM()
-        if (!usuario) { window.top.location.href = './index.html'; return }
+    // ── Productos placeholder ─────────────────────────────────────────────────
+    const MENU = {
+        'Entradas': [
+            { nombre: 'Entrada 1', desc: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', precios: { 'Unidad': 12000 } },
+            { nombre: 'Entrada 2', desc: 'Sed do eiusmod tempor incididunt ut labore et dolore magna.', precios: { 'Unidad': 15000 } },
+            { nombre: 'Entrada 3', desc: 'Ut enim ad minim veniam, quis nostrud exercitation.', precios: { 'Unidad': 18000 } },
+        ],
+        'Platos': [
+            { nombre: 'Plato 1', desc: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit ut aliquam.', precios: { 'Personal': 28000, 'Familiar': 45000 } },
+            { nombre: 'Plato 2', desc: 'Quis ipsum suspendisse ultrices gravida risus commodo viverra.', precios: { 'Personal': 32000, 'Familiar': 52000 } },
+            { nombre: 'Plato 3', desc: 'Duis aute irure dolor in reprehenderit in voluptate velit esse.', precios: { 'Personal': 35000, 'Familiar': 58000 } },
+            { nombre: 'Plato 4', desc: 'Excepteur sint occaecat cupidatat non proident, sunt in culpa.', precios: { 'Personal': 30000, 'Familiar': 48000 } },
+        ],
+        'Mariscos': [
+            { nombre: 'Marisco 1', desc: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', precios: { 'Porción': 38000, 'Grande': 65000 } },
+            { nombre: 'Marisco 2', desc: 'Nemo enim ipsam voluptatem quia voluptas sit aspernatur.', precios: { 'Porción': 42000, 'Grande': 72000 } },
+            { nombre: 'Marisco 3', desc: 'Quis autem vel eum iure reprehenderit qui in ea voluptate.', precios: { 'Porción': 45000, 'Grande': 78000 } },
+        ],
+        'Bebidas': [
+            { nombre: 'Bebida 1', desc: 'Refresco natural de la casa.', precios: { 'Unidad': 5000 } },
+            { nombre: 'Bebida 2', desc: 'Jugo natural recién preparado.', precios: { 'Pequeño': 6000, 'Grande': 9000 } },
+            { nombre: 'Bebida 3', desc: 'Limonada especial de la casa.', precios: { 'Vaso': 7000, 'Jarra': 20000 } },
+        ],
+        'Postres': [
+            { nombre: 'Postre 1', desc: 'Lorem ipsum dolor sit amet consectetur.', precios: { 'Unidad': 10000 } },
+            { nombre: 'Postre 2', desc: 'Sed ut perspiciatis unde omnis iste natus.', precios: { 'Unidad': 12000 } },
+        ],
+    }
 
-        window._usuarioPM = usuario
-        initNavPM('home', { rol: usuario.rol })
+    // ── Estado carrito ────────────────────────────────────────────────────────
+    let carrito = []
+    let _categoriaActiva = Object.keys(MENU)[0]
+    let _sedes = []
 
-        document.getElementById('btn-logout').addEventListener('click', async () => {
-            await signOutPM()
-            window.parent.postMessage({ type: 'logout' }, '*')
+    // ── Auth ──────────────────────────────────────────────────────────────────
+    const usuario = await checkAuthPM()
+    if (!usuario) { window.top.location.href = './index.html' }
+
+    window._usuarioPM = usuario
+    initNavPM('home', { rol: usuario.rol })
+
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+        await signOutPM()
+        window.parent.postMessage({ type: 'logout' }, '*')
+    })
+
+    // Cargar sedes desde Supabase PM
+    const { data: sedesData } = await supabasePM.from('sedes').select('id, name').order('name')
+    _sedes = sedesData || []
+    _renderSedesCheckout()
+
+    // ── Render categorías ─────────────────────────────────────────────────────
+    const catNav  = document.getElementById('cat-nav')
+    Object.keys(MENU).forEach(cat => {
+        const btn = document.createElement('button')
+        btn.className   = 'cat-btn' + (cat === _categoriaActiva ? ' active' : '')
+        btn.textContent = cat
+        btn.addEventListener('click', () => seleccionarCategoria(cat))
+        catNav.appendChild(btn)
+    })
+    renderProductos()
+
+    function seleccionarCategoria(cat) {
+        _categoriaActiva = cat
+        catNav.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b.textContent === cat))
+        renderProductos()
+    }
+
+    function renderProductos() {
+        const grid  = document.getElementById('prod-grid')
+        const prods = MENU[_categoriaActiva] || []
+        grid.innerHTML = ''
+        prods.forEach(p => {
+            const card = document.createElement('div')
+            card.className = 'prod-card'
+            const precioMin = Math.min(...Object.values(p.precios))
+            card.innerHTML = `
+                <div class="prod-card__nombre">${p.nombre}</div>
+                <div class="prod-card__desc">${p.desc}</div>
+                <div class="prod-card__precio">Desde $${precioMin.toLocaleString()}</div>
+            `
+            card.addEventListener('click', () => abrirSeleccion(p))
+            grid.appendChild(card)
+        })
+    }
+
+    // ── Selección producto / tamaño ───────────────────────────────────────────
+    window.cerrarModalTam = function() {
+        document.getElementById('modal-tamanos').classList.remove('open')
+    }
+
+    function abrirSeleccion(producto) {
+        const tamanos = Object.entries(producto.precios)
+        if (tamanos.length === 1) {
+            agregarAlCarrito(producto, tamanos[0][0], tamanos[0][1])
+            return
+        }
+        // Múltiples tamaños → modal
+        document.getElementById('modal-tam-titulo').textContent = producto.nombre
+        const grid = document.getElementById('modal-tam-grid')
+        grid.innerHTML = ''
+        tamanos.forEach(([tam, pre]) => {
+            const btn = document.createElement('button')
+            btn.className = 'btn-tamano'
+            btn.innerHTML = `<span>${tam}</span><strong>$${pre.toLocaleString()}</strong>`
+            btn.addEventListener('click', () => {
+                cerrarModalTam()
+                agregarAlCarrito(producto, tam, pre)
+            })
+            grid.appendChild(btn)
+        })
+        document.getElementById('modal-tamanos').classList.add('open')
+    }
+
+    // ── Carrito ───────────────────────────────────────────────────────────────
+    function agregarAlCarrito(producto, tamano, precio) {
+        const nombre = tamano ? `${producto.nombre} — ${tamano}` : producto.nombre
+        const existing = carrito.find(i => i.nombre === nombre)
+        if (existing) { existing.qty++ }
+        else           { carrito.push({ id: Date.now(), nombre, precio, qty: 1 }) }
+        renderCarrito()
+    }
+
+    function renderCarrito() {
+        const container = document.getElementById('cart-items')
+        const emptyEl   = document.getElementById('cart-empty')
+        const totalEl   = document.getElementById('cart-total')
+        const checkBtn  = document.getElementById('btn-checkout')
+
+        if (carrito.length === 0) {
+            container.innerHTML = ''
+            container.appendChild(emptyEl)
+            emptyEl.style.display = 'block'
+            totalEl.textContent   = 'Total: $0'
+            checkBtn.disabled     = true
+            return
+        }
+
+        emptyEl.style.display = 'none'
+        container.innerHTML   = ''
+
+        carrito.forEach(item => {
+            const div = document.createElement('div')
+            div.className = 'cart-item'
+            div.innerHTML = `
+                <div class="cart-item__info">
+                    <div class="cart-item__nombre">${item.nombre}</div>
+                    <div class="cart-item__precio">$${(item.precio * item.qty).toLocaleString()}</div>
+                    <div class="cart-item__qty">
+                        <button data-id="${item.id}" data-op="menos">−</button>
+                        <span>${item.qty}</span>
+                        <button data-id="${item.id}" data-op="mas">+</button>
+                    </div>
+                </div>
+                <button class="cart-item__del" data-id="${item.id}" data-op="del">&times;</button>
+            `
+            container.appendChild(div)
         })
 
-        window.parent.postMessage({ type: 'frame-ready' }, '*')
-        document.body.classList.add('loaded')
-    })()
+        container.querySelectorAll('button[data-op]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = Number(btn.dataset.id)
+                const op = btn.dataset.op
+                const idx = carrito.findIndex(i => i.id === id)
+                if (idx === -1) return
+                if (op === 'mas')  { carrito[idx].qty++ }
+                if (op === 'menos') {
+                    carrito[idx].qty--
+                    if (carrito[idx].qty <= 0) carrito.splice(idx, 1)
+                }
+                if (op === 'del')  { carrito.splice(idx, 1) }
+                renderCarrito()
+            })
+        })
 
-    window.addEventListener('message', (e) => {
-        if (e.data?.type === 'frame-visible') { /* refrescar datos si es necesario */ }
-        if (e.data?.type === 'frame-hidden')  { /* pausar suscripciones si es necesario */ }
+        const total = carrito.reduce((s, i) => s + i.precio * i.qty, 0)
+        totalEl.textContent = `Total: $${total.toLocaleString()}`
+        checkBtn.disabled   = false
+    }
+
+    document.getElementById('btn-vaciar').addEventListener('click', () => {
+        carrito = []
+        renderCarrito()
     })
+
+    // ── Checkout modal ────────────────────────────────────────────────────────
+    document.getElementById('btn-checkout').addEventListener('click', abrirCheckout)
+
+    function _renderSedesCheckout() {
+        const container = document.getElementById('co-sedes')
+        container.innerHTML = ''
+        _sedes.forEach(s => {
+            const btn = document.createElement('button')
+            btn.type      = 'button'
+            btn.className = 'sede-btn-pm'
+            btn.dataset.id  = s.id
+            btn.dataset.nombre = s.name
+            btn.textContent   = s.name
+            btn.addEventListener('click', () => {
+                container.querySelectorAll('.sede-btn-pm').forEach(b => b.classList.remove('active'))
+                btn.classList.add('active')
+            })
+            container.appendChild(btn)
+        })
+    }
+
+    function abrirCheckout() {
+        const total  = carrito.reduce((s, i) => s + i.precio * i.qty, 0)
+        const lines  = carrito.map(i => `${i.qty}× ${i.nombre} — $${(i.precio * i.qty).toLocaleString()}`).join('<br>')
+        document.getElementById('co-resumen').innerHTML = `${lines}<div class="modal-resumen-total">Total: $${total.toLocaleString()}</div>`
+        document.getElementById('modal-checkout').classList.add('open')
+        document.getElementById('co-nombre').focus()
+    }
+
+    window.cerrarCheckout = function() {
+        document.getElementById('modal-checkout').classList.remove('open')
+    }
+
+    window.confirmarPedido = async function() {
+        const nombre    = document.getElementById('co-nombre').value.trim()
+        const telefono  = document.getElementById('co-telefono').value.trim()
+        const sedeBtnAc = document.querySelector('#co-sedes .sede-btn-pm.active')
+        const direccion = document.getElementById('co-direccion').value.trim()
+        const obs       = document.getElementById('co-obs').value.trim()
+
+        if (!nombre)   return alert('El nombre del cliente es obligatorio.')
+        if (!telefono) return alert('El teléfono es obligatorio.')
+        if (!sedeBtnAc) return alert('Selecciona una sede.')
+
+        const pedido = {
+            nombre,
+            telefono,
+            sede:      sedeBtnAc.dataset.nombre,
+            sede_id:   Number(sedeBtnAc.dataset.id),
+            direccion,
+            obs,
+            productos: carrito.map(i => ({ nombre: i.nombre, precio: i.precio, qty: i.qty })),
+            total:     carrito.reduce((s, i) => s + i.precio * i.qty, 0),
+            asesor:    usuario.username,
+            estado:    'pendiente',
+        }
+
+        const btn = document.getElementById('btn-confirmar')
+        btn.disabled     = true
+        btn.textContent  = 'Guardando...'
+
+        const { error } = await supabasePM.from('pedidos').insert(pedido)
+
+        btn.disabled    = false
+        btn.textContent = 'Confirmar pedido'
+
+        if (error) {
+            console.error(error)
+            alert('Error al guardar el pedido: ' + error.message)
+            return
+        }
+
+        cerrarCheckout()
+        carrito = []
+        renderCarrito()
+        // Limpiar campos
+        ;['co-nombre','co-telefono','co-direccion','co-obs'].forEach(id => {
+            document.getElementById(id).value = ''
+        })
+        document.querySelectorAll('#co-sedes .sede-btn-pm').forEach(b => b.classList.remove('active'))
+        alert('Pedido creado correctamente.')
+    }
+
+    // ── WA offset — ajusta workspace cuando el panel WA se expande ───────────
+    window.addEventListener('message', (e) => {
+        if (e.data?.type === 'wa-workspace-offset') {
+            document.getElementById('workspace').style.marginLeft = e.data.offset + 'px'
+        }
+        if (e.data?.type === 'frame-visible') { /* refrescar si es necesario */ }
+        if (e.data?.type === 'frame-hidden')  { /* pausar si es necesario */ }
+    })
+
+    // Notificar shell que el WA panel debe mostrarse
+    window.parent.postMessage({ type: 'wa-visible', show: true }, '*')
+    window.parent.postMessage({ type: 'frame-ready' }, '*')
+    document.body.classList.add('loaded')
 </script>
 
 </body>

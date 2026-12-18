@@ -22,7 +22,7 @@
         #banner-nueva-version {
             display: none;
             position: fixed; top: 0; left: 0; right: 0;
-            background: var(--pm-azul); color: var(--pm-blanco);
+            background: var(--pm-azul); color: #fff;
             padding: 10px 20px;
             text-align: center;
             font-family: 'Manrope', sans-serif; font-size: 14px;
@@ -31,7 +31,7 @@
         }
         #banner-nueva-version button {
             margin-left: 16px;
-            background: var(--pm-blanco); color: var(--pm-azul);
+            background: #fff; color: var(--pm-azul);
             border: none; border-radius: 6px;
             padding: 4px 14px; font-size: 13px;
             font-weight: 600; cursor: pointer;
@@ -50,7 +50,6 @@
             gap: .5rem;
         }
         #nav-overlay.visible { display: flex; }
-
         .nav-logo {
             width: 88px; height: 88px;
             border-radius: 20px; object-fit: cover;
@@ -69,6 +68,63 @@
         @keyframes nav-pulse      { 0%,100%{transform:scale(1);opacity:.9} 50%{transform:scale(1.07);opacity:1} }
         @keyframes nav-slide-left  { from{transform:translateX(-70px);opacity:0} to{transform:translateX(0);opacity:1} }
         @keyframes nav-slide-right { from{transform:translateX( 70px);opacity:0} to{transform:translateX(0);opacity:1} }
+
+        /* ── WA Panel — drawer izquierdo ── */
+        #wa-panel {
+            position: fixed;
+            top: 0; left: 0; bottom: 0;
+            width: 360px;
+            display: flex; flex-direction: column;
+            overflow: hidden;
+            background: #fff;
+            transform: translateX(-300px);
+            transition: transform 260ms ease;
+            z-index: 7500;
+            box-shadow: 2px 0 16px rgba(0,0,0,0.12);
+        }
+        #wa-panel.expanded { transform: translateX(0); }
+
+        #wa-panel .panel-header {
+            width: 360px; height: 60px;
+            display: flex; align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            background: var(--pm-azul, #0D4C73);
+            color: #fff;
+            border-radius: 0 0 30px 0;
+        }
+        #wa-panel .panel-header__title {
+            font-size: 1.5rem; font-weight: 700;
+            letter-spacing: 0.5px; white-space: nowrap;
+            flex: 1; padding-left: 16px;
+        }
+        #wa-panel .panel-header__icon {
+            width: 60px; height: 60px; border-radius: 30px;
+            flex-shrink: 0; display: flex; align-items: center;
+            justify-content: center; position: relative;
+            background: var(--pm-azul, #0D4C73);
+            color: #fff;
+            border: none; outline: none; cursor: pointer;
+            transition: background 0.15s;
+        }
+        #wa-panel .panel-header__icon:hover { background: var(--pm-cyan, #00A8C8); }
+        #wa-badge-hdr {
+            position: absolute; top: 6px; right: 6px;
+            background: #ef4444; color: #fff; font-size: 10px;
+            font-weight: 700; border-radius: 8px; min-width: 16px;
+            height: 16px; padding: 0 3px; display: none;
+            align-items: center; justify-content: center;
+            font-family: sans-serif; line-height: 1;
+        }
+        #wa-body {
+            flex: 1; overflow: hidden; min-height: 0;
+            display: flex; flex-direction: column;
+        }
+        #wa-panel:not(.expanded) #wa-body { display: none; }
+
+        @media (max-width: 768px) {
+            #wa-panel { width: 100%; transform: translateX(-100%); }
+        }
     </style>
 </head>
 <body>
@@ -83,16 +139,70 @@
 </div>
 
 <div id="nav-overlay" class="visible">
-    <!-- Reemplazar con logo real cuando esté disponible -->
     <div class="nav-slogan">
         <span class="nav-slogan-left">PUERTO</span>
         <span class="nav-slogan-right">MARINO</span>
     </div>
 </div>
 
+<!-- WA Panel (drawer izquierdo) -->
+<div id="wa-panel">
+    <div class="panel-header">
+        <span class="panel-header__title">WhatsApp</span>
+        <button class="panel-header__icon" id="wa-strip" title="WhatsApp">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+                <path d="M12 0C5.373 0 0 5.373 0 12c0 2.124.558 4.118 1.531 5.845L.057 23.448a.75.75 0 0 0 .92.921l5.684-1.481A11.945 11.945 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.907 0-3.686-.524-5.208-1.433l-.374-.222-3.876 1.009 1.028-3.758-.244-.389A9.956 9.956 0 0 1 2 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/>
+            </svg>
+            <span id="wa-badge-hdr"></span>
+        </button>
+    </div>
+    <div id="wa-body"></div>
+</div>
+
 <script type="module">
     import { supabase } from '../Api/supabaseConfig.js'
     import { WS_URL }   from '../Api/config.js'
+
+    // ── WA Panel — toggle y offset ────────────────────────────────────────────
+    let _resetWaView    = null
+    let _destroyWaPanel = null
+
+    function _waOffset() {
+        const panel = document.getElementById('wa-panel')
+        if (panel.style.display === 'none' || window.matchMedia('(max-width: 768px)').matches) return 0
+        return panel.classList.contains('expanded') ? 360 : 60
+    }
+    function _postWaOffset() {
+        const offset = _waOffset()
+        ;[document.getElementById('cc-frame'), _historialFrame]
+            .filter(Boolean)
+            .forEach(f => f.contentWindow?.postMessage({ type: 'wa-workspace-offset', offset }, '*'))
+    }
+    function _setWaVisible(show) {
+        const panel = document.getElementById('wa-panel')
+        if (!show) { panel.classList.remove('expanded'); panel.style.display = 'none' }
+        else        { panel.style.display = '' }
+        _postWaOffset()
+    }
+    // Oculto por defecto — callcenter.html lo mostrará con wa-visible
+    _setWaVisible(false)
+
+    function _toggleWaPanel() {
+        const panel = document.getElementById('wa-panel')
+        panel.classList.toggle('expanded')
+        if (!panel.classList.contains('expanded')) _resetWaView?.()
+        _postWaOffset()
+    }
+    document.getElementById('wa-strip').addEventListener('click', _toggleWaPanel)
+    window.matchMedia('(max-width: 768px)').addEventListener('change', _postWaOffset)
+
+    document.addEventListener('wa:conteos', (e) => {
+        const badge  = document.getElementById('wa-badge-hdr')
+        const espera = e.detail?.en_espera || 0
+        badge.textContent   = espera
+        badge.style.display = espera > 0 ? 'flex' : 'none'
+    })
 
     // ── Overlay de navegación ─────────────────────────────────────────────────
     const _overlay    = document.getElementById('nav-overlay')
@@ -125,6 +235,7 @@
     function _listenForFrameNav(frame) {
         try {
             frame.contentWindow?.addEventListener('pagehide', () => {
+                _setWaVisible(false)
                 clearTimeout(_overlayHideTimer)
                 _overlayHideTimer = null
                 _overlayShownAt   = performance.now()
@@ -137,6 +248,7 @@
 
     document.getElementById('cc-frame').addEventListener('load', () => {
         hideOverlay()
+        _postWaOffset()
         _listenForFrameNav(document.getElementById('cc-frame'))
     })
 
@@ -151,6 +263,7 @@
         _historialFrame.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;border:none;display:none;'
         _historialFrame.addEventListener('load', () => {
             _historialFrameReady = true
+            _postWaOffset()
             _listenForFrameNav(_historialFrame)
             if (_historialFrame.style.display !== 'none') {
                 hideOverlay()
@@ -193,6 +306,7 @@
                 _historialFrame.addEventListener('load', () => {
                     _historialFrameReady = true
                     hideOverlay()
+                    _postWaOffset()
                     _historialFrame.contentWindow?.postMessage({ type: 'frame-visible', params }, '*')
                     _listenForFrameNav(_historialFrame)
                 }, { once: true })
@@ -201,6 +315,7 @@
             }
             ccFrame.contentWindow?.postMessage({ type: 'frame-hidden' }, '*')
             ccFrame.style.display = 'none'
+            _postWaOffset()
             return
         }
 
@@ -210,6 +325,7 @@
             _historialFrame.style.display = 'none'
         }
         ccFrame.style.display = 'block'
+        _postWaOffset()
 
         const url = PAGE_URLS[target]
         if (!url) return
@@ -226,11 +342,12 @@
     // ── Mensajes desde iframes ────────────────────────────────────────────────
     window.addEventListener('message', (e) => {
         if (e.data?.type === 'logout') {
-            supabase.auth.signOut().finally(() => {
-                window.location.href = './index.html'
-            })
+            _destroyWaPanel?.()
+            supabase.auth.signOut().finally(() => { window.location.href = './index.html' })
             return
         }
+        if (e.data?.type === 'wa-visible') _setWaVisible(e.data.show !== false)
+        if (e.data?.type === 'wa-toggle')  _toggleWaPanel()
         if (e.data?.type === 'nav-switch') _switchView(e.data.page, e.data.params)
         if (e.data?.type === 'nueva-version') {
             const s = e.data.scope
@@ -253,8 +370,8 @@
                 supabase.from('accesos').select('rol, sede, active')
                     .eq('user_id', user.id).eq('cliente', 'puertomarino').single()
             ])
-            if (accesoError || !acceso)           { window.location.href = './index.html'; return }
-            if (!acceso.active)                   { window.location.href = './index.html'; return }
+            if (accesoError || !acceso)              { window.location.href = './index.html'; return }
+            if (!acceso.active)                      { window.location.href = './index.html'; return }
             if (!ROLES_VALIDOS.includes(acceso.rol)) { window.location.href = './index.html'; return }
 
             window._usuarioPM = {
@@ -264,6 +381,12 @@
                 sede:     acceso.sede || '',
                 rol:      acceso.rol  || '',
             }
+
+            // Inicializar WA panel
+            const { initWaPanel, resetWaView, destroyWaPanel } = await import('./waPanelPM.js')
+            _resetWaView    = resetWaView
+            _destroyWaPanel = destroyWaPanel
+            initWaPanel('wa-body', { rol: acceso.rol, asesor: perfil?.username || user.email })
 
             setTimeout(_preloadHistorialFrame, 1500)
             return window._usuarioPM
@@ -298,6 +421,9 @@
         }
     }
     initWs()
+
+    // ── Limpiar WA al salir ───────────────────────────────────────────────────
+    window.addEventListener('pagehide', () => { _destroyWaPanel?.() })
 </script>
 
 </body>
