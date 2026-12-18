@@ -168,6 +168,11 @@
     let _resetWaView    = null
     let _destroyWaPanel = null
 
+    // ── Multi-iframe: frame historial (declarar antes de _postWaOffset) ───────
+    let _historialFrame         = null
+    let _historialFrameReady    = false
+    let _historialPendingParams = null
+
     function _waOffset() {
         const panel = document.getElementById('wa-panel')
         if (panel.style.display === 'none' || window.matchMedia('(max-width: 768px)').matches) return 0
@@ -253,10 +258,6 @@
     })
 
     // ── Multi-iframe: frame historial (precargado) ────────────────────────────
-    let _historialFrame         = null
-    let _historialFrameReady    = false
-    let _historialPendingParams = null
-
     function _preloadHistorialFrame() {
         if (_historialFrame) return
         _historialFrame = document.createElement('iframe')
