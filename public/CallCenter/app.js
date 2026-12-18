@@ -86,7 +86,7 @@ function _aplicarFiltroPizzeta() {
         document.getElementById('sede-restriccion-pizzeta-aviso')?.remove();
         return;
     }
-    const tienePizzeta = carrito.some(i => i.esPizzeta);
+    const tienePizzeta = carrito.some(i => i.esPizzeta && !i.noRestriccionSedes);
     // Porción de estofadas aplica en todas las sedes — solo filtrar porciones de clásicas/típicas/especiales
     const tienePorcion = carrito.some(i => i.esPizza && !i.esPizzeta && !i.esEstofada && i.tamanoRaw === 'Porción');
     const hayOtraRestricion = carrito.some(i => i.esPromo65k) || carrito.some(i => i.esPromo2x1Ctg);
@@ -889,6 +889,7 @@ function abrirSeleccion(producto) {
                 confirmarAgregar(`${prefix} ${producto.nombre}`, esPizzeta ? '' : tam, Number(btn.dataset.pre),
                     { esPizza: true, esAdicionable: true, tamanoRaw: tamRaw,
                       ...(esPizzeta && { esPizzeta: true }),
+                      ...(esPizzeta && producto.noRestriccionSedes && { noRestriccionSedes: true }),
                       ...(producto.esEstofada && { esEstofada: true }) });
                 cerrarModal();
             });
@@ -1313,7 +1314,7 @@ function actualizarComanda() {
             btn.style.position = '';
             btn.style.overflow = '';
             // Re-habilitar solo si pizzeta tampoco bloquea esta sede
-            const tienePizzeta = carrito.some(i => i.esPizzeta);
+            const tienePizzeta = carrito.some(i => i.esPizzeta && !i.noRestriccionSedes);
             const tienePorcion = carrito.some(i => i.esPizza && !i.esPizzeta && !i.esEstofada && i.tamanoRaw === 'Porción');
             const bloqPizzeta = tienePizzeta && SEDES_PORCION_PIZZA.has(sede);
             const bloqPorcion = tienePorcion && SEDES_PIZZETA.has(sede);
