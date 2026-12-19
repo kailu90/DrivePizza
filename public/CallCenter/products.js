@@ -49,7 +49,7 @@ const preciosHamburguesas = {
     hamburguesaPollo: { "Unidad": 28000 },
     hamburguesaMixta: { "Unidad": 32000 },
     hamburguesaDobleCarne: { "Unidad": 39000 },
-    hamburguesaEstofada: { "Res": 32000, "Pollo": 32000, "Mixta": 41000, },
+    hamburguesaEstofada: { "Res": 32000, "Pollo": 32000, "Mixta": 41000, "Doble Carne": 40000 },
     hamburguesaCartago:  { "Unidad": 32000 },
     hamburguesaLaPropia: { "Unidad": 32000 }
 };
@@ -114,7 +114,7 @@ const preciosBebidas = {
 const preciosEntradas = {
     panDeAjo:    { "Unidad": 3500 },
     panDulces:   { "Unidad": 3500 },
-    papasFrancesa:   { "Unidad": 8000 }, 
+    papasFrancesa:   { "Unidad": 9000 },
     salsaTartara:   { "Unidad": 1000 },
     piñaCalada:   { "Unidad": 2000 },
     salsaDrive:     { "Unidad": 4000 },
@@ -175,7 +175,7 @@ const preciosHamburguesasCartago = {
     hamburguesaClasica:    { "Unidad": 28000 },
     hamburguesaPollo:      { "Unidad": 28000 },
     hamburguesaDobleCarne: { "Unidad": 39000 },
-    hamburguesaEstofada:   { "Res": 32000, "Pollo": 32000, "Mixta": 41000 },
+    hamburguesaEstofada:   { "Res": 32000, "Pollo": 32000, "Mixta": 41000, "Doble Carne": 44000 },
 };
 const preciosSandwichesCartago = {
     sandwicheJamon: { "Unidad": 23000 },
@@ -352,7 +352,7 @@ const menuData = {
       "Hamburguesas": [
         { nombre: "hamburguesa Clasica", opciones: preciosHamburguesas.hamburguesaClasica , opcionesCiudad: { cartago: preciosHamburguesasCartago.hamburguesaClasica }, descripcion: "Carne de res, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa. Acompañada con papas.", descripcionCiudad: { cartago: "Carne de res, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa." }, tieneCombo: true },
         { nombre: "Hamburguesa Pollo", opciones: preciosHamburguesas.hamburguesaPollo , opcionesCiudad: { cartago: preciosHamburguesasCartago.hamburguesaPollo }, descripcion: "Filete de pollo, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa. Acompañada con papas.", descripcionCiudad: { cartago: "Filete de pollo, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa." }, tieneCombo: true },
-        { nombre: "Hamburguesa Mixta", opciones: { "Filete de pollo": 39000 }, opcionesCiudad: { cartago: { "Filete de pollo": 39000, "Pollo desmechado": 40000 } }, descripcion: "Carne de res 140 gr y filete de pollo/pollo desmechado, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa. Acompañada con papas.", descripcionCiudad: { cartago: "Carne de res 140 gr y filete de pollo/pollo desmechado, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa." }, tieneCombo: true },
+        { nombre: "Hamburguesa Mixta", opciones: { "Filete de pollo": 39000 }, opcionesCiudad: { cartago: { "Filete de pollo": 41000, "Pollo desmechado": 42000 } }, descripcion: "Carne de res 140 gr y filete de pollo/pollo desmechado, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa. Acompañada con papas.", descripcionCiudad: { cartago: "Carne de res 140 gr y filete de pollo/pollo desmechado, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa." }, tieneCombo: true },
         { nombre: "Hamburguesa Doble Carne", opciones: preciosHamburguesas.hamburguesaDobleCarne, opcionesCiudad: { cartago: preciosHamburguesasCartago.hamburguesaDobleCarne }, descripcion: "Doble Carne de res, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa. Acompañada con papas.", descripcionCiudad: { cartago: "Doble Carne de res, queso mozarella, tocineta, melao de piña, vegetales, salsa de la casa." }, tieneCombo: true },
         { nombre: "Hamburguesa Estofada", opciones: preciosHamburguesas.hamburguesaEstofada, opcionesCiudad: { cartago: preciosHamburguesasCartago.hamburguesaEstofada }, subOpciones: { "Pollo": ["Filete pechuga", "Pollo desmechado"], "Mixta": ["Mixta con Filete", "Mixta con Pollo desmechado"] }, descripcion: "Pan con masa de pizza, carne de res o pollo, doble porción de queso mozarella, jamón, vegetales, salsa de la casa. Acompañada con papas.", descripcionCiudad: { cartago: "Pan con masa de pizza, carne de res o pollo, doble porción de queso mozarella, jamón, vegetales, salsa de la casa." }, tieneCombo: true },
         // ── Solo Cartago ──────────────────────────────────────────────────────
