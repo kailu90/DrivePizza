@@ -255,8 +255,8 @@ const menuData = {
         { nombre: "Teriyaki", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Carne a la bolognesa o pollo desmechado, vegetales al wok (cebolla, zuquini y pimentón asado) eb salsa teriyaki."},
         { nombre: "Paisa", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Tocineta, chorizo de ternera, jamón y maiz tierno."},
         { nombre: "Bolognesa", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Carne a la bolognesa y tocineta."},
-        { nombre: "Camaron a la criolla", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Queso mozzarella, cebolla, perejil y camarón.", calzoneOpcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } }, calzoneTamanoRaw: "Plato" },
-        { nombre: "Carbonara", opciones: preciosPizzas.especialSinPorcion , opcionesCiudad: { cartago: preciosPizzasCartago.especialSinPorcion }, descripcion: "Queso mozzarella, tocineta, pollo, champiñones, rúgula, parmesano y salsa carbonara.", calzoneOpcionesCiudad: { cartago: { "pequeño": 38000, "Grande": 58000 } }, calzoneTamanoRaw: "Plato" },
+        { nombre: "Camaron a la criolla", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Queso mozzarella, cebolla, perejil y camarón.", calzoneOpcionesCiudad: { cartago: { "pequeño": 42000, "Grande": 65000 } }, calzoneTamanoRaw: "Plato" },
+        { nombre: "Carbonara", opciones: preciosPizzas.especialSinPorcion , opcionesCiudad: { cartago: preciosPizzasCartago.especialSinPorcion }, descripcion: "Queso mozzarella, tocineta, pollo, champiñones, rúgula, parmesano y salsa carbonara.", calzoneOpcionesCiudad: { cartago: { "pequeño": 42000, "Grande": 65000 } }, calzoneTamanoRaw: "Plato" },
         { nombre: "La Majestuosa", opciones: preciosPizzas.majestuosaPequeña , opcionesCiudad: { cartago: { "Pequeña": 58000 } }, descripcion: "Queso mozzarella, stroganoff lomo de res, champiñones salteados, tomates cherry, queso brie, vinagre balsámico al brandy, cebolla crocante y albahaca.", noNuestro: true, noCalzone: true, noMitad: true },
         { nombre: "Peccatrice", opciones: { "Pequeña": 58000 }, opcionesCiudad: { cartago: { "Pequeña": 58000 } }, descripcion: "Queso mozzarella, salsa napolitana, striacettela, carnes maduradas, aderezo de tomate.", noMitad: true },
         { nombre: "Topetunas", opciones: preciosPizzas.especial , opcionesCiudad: { cartago: preciosPizzasCartago.especial }, descripcion: "Queso mozzarella, tomate, pepperoni y aceitunas."}
@@ -344,6 +344,8 @@ const menuData = {
     "Stromboli": [
         { nombre: "Clásico", opciones: preciosStromboli.stromboliClasico, opcionesCiudad: { cartago: preciosStrombolicartago.stromboliClasico } },
         { nombre: "Especial", opciones: preciosStromboli.stromboliEspecial, opcionesCiudad: { cartago: preciosStrombolicartago.stromboliEspecial } },
+        { nombre: "Carbonara", opciones: {}, opcionesCiudad: { cartago: { "unidad": 31000 } }, descripcion: "Especialidad preparada con masa de pizza enrollada y horneada, rellena de queso mozzarella e ingredientes especiales seleccionados." },
+        { nombre: "Camarón a la Criolla", opciones: {}, opcionesCiudad: { cartago: { "unidad": 31000 } }, descripcion: "Especialidad preparada con masa de pizza enrollada y horneada, rellena de queso mozzarella e ingredientes especiales seleccionados." },
     ],
     //*****Variedades de los sabores de los Maicitos*******/
     "Maicitos": [
