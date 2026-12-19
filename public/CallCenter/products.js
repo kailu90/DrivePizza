@@ -308,6 +308,7 @@ const menuData = {
         { nombre: "Adición Maduro", opciones: preciosAdiciones.basicas, opcionesCiudad: { cartago: preciosAdicionesCartago.basicas } },
         { nombre: "Adición Jalapeños", opciones: preciosAdiciones.basicas, opcionesCiudad: { cartago: preciosAdicionesCartago.basicas } },
         { nombre: "Adición Pimienta Roja / Pepperonchino", opciones: preciosAdiciones.basicas, opcionesCiudad: { cartago: preciosAdicionesCartago.basicas } },
+        { nombre: "Adición Bocadillo", opciones: preciosAdiciones.basicas, opcionesCiudad: { cartago: preciosAdicionesCartago.basicas } },
         { nombre: "Adición Jamón", opciones: preciosAdiciones.intermedia, opcionesCiudad: { cartago: preciosAdicionesCartago.intermediaBaja } },
         { nombre: "Adición Ranchera", opciones: preciosAdiciones.intermedia, opcionesCiudad: { cartago: preciosAdicionesCartago.intermediaAlta } },
         { nombre: "Adición Maiz", opciones: preciosAdiciones.intermedia, opcionesCiudad: { cartago: preciosAdicionesCartago.intermediaBaja } },
