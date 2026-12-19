@@ -521,7 +521,7 @@ function renderProducts(categoria) {
                     ...saborOriginal,
                     nombre: `Stromboli ${saborOriginal.nombre}`,
                     opciones: preciosStromboli.stromboliEspecial,
-                    opcionesCiudad: { cartago: preciosStrombolicartago.stromboliEspecial },
+                    opcionesCiudad: saborOriginal.stromboliOpcionesCiudad ?? { cartago: preciosStrombolicartago.stromboliEspecial },
                     esAdicionable: true,
                     tamanoRaw: "Unidad"
                 }));
