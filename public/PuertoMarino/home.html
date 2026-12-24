@@ -22,7 +22,7 @@
 
 <header class="pm-header">
     <div class="pm-header__center">
-        <span class="pm-header__title">Puerto Marino</span>
+        <span class="pm-header__title" id="pm-titulo">Puerto Marino</span>
     </div>
     <div id="header-controls">
         <button id="btn-logout" class="btn-historial with-tooltip" data-tooltip="Cerrar sesión">
@@ -63,6 +63,7 @@
     if (!usuario) { window.top.location.href = './index.html' }
 
     window._usuarioPM = usuario
+    if (usuario.sede) document.getElementById('pm-titulo').textContent = usuario.sede
     initNavPM('home', { rol: usuario.rol })
 
     const esAdmin = ROLES_ADMIN.includes(usuario.rol)

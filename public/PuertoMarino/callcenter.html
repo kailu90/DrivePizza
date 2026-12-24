@@ -195,7 +195,7 @@
                 <polyline points="9 22 9 12 15 12 15 22"/>
             </svg>
         </button>
-        <span class="pm-header__title">Puerto Marino</span>
+        <span class="pm-header__title" id="pm-titulo">Puerto Marino</span>
     </div>
     <div id="header-controls">
         <!-- nav.js inyecta botones aquí antes de btn-logout -->
@@ -293,6 +293,7 @@
     if (!usuario) { window.top.location.href = './index.html' }
 
     window._usuarioPM = usuario
+    if (usuario.sede) document.getElementById('pm-titulo').textContent = usuario.sede
     initNavPM('callcenter', { rol: usuario.rol })
 
     document.getElementById('btn-logout').addEventListener('click', async () => {

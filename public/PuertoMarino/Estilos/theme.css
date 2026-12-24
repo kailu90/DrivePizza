@@ -38,18 +38,24 @@
     color: var(--pm-blanco);
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     padding: 0 16px;
     box-shadow: 0 2px 8px rgba(13,36,54,0.25);
     flex-shrink: 0;
     z-index: 100;
+    position: relative;
 }
 
 .pm-header__center {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 0 auto;
+    pointer-events: none;
 }
+.pm-header__center button { pointer-events: all; }
 
 .pm-header__title {
     font-size: 1.5rem;
