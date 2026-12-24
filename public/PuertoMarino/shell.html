@@ -7,6 +7,7 @@
     <link rel="shortcut icon" href="./Imagenes/favicon.jpeg" type="image/jpeg">
     <link rel="stylesheet" href="../Estilos/styles.css">
     <link rel="stylesheet" href="./Estilos/theme.css">
+    <link rel="prefetch" href="./home.html">
     <link rel="prefetch" href="./callcenter.html">
     <link rel="prefetch" href="./historialPedidos.html">
     <style>
@@ -135,7 +136,7 @@
 </div>
 
 <div id="cc-wrap">
-    <iframe id="cc-frame" src="./callcenter.html"></iframe>
+    <iframe id="cc-frame" src="./home.html"></iframe>
 </div>
 
 <div id="nav-overlay" class="visible">
@@ -278,7 +279,8 @@
 
     // ── URLs de cada módulo en cc-frame ──────────────────────────────────────
     const PAGE_URLS = {
-        home:         './callcenter.html',
+        home:         './home.html',
+        callcenter:   './callcenter.html',
         pedidos:      './pedidosCallCenter.html',
         reservas:     './reservas.html',
         clientes:     './clientes.html',

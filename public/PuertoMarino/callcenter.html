@@ -284,7 +284,7 @@
     if (!usuario) { window.top.location.href = './index.html' }
 
     window._usuarioPM = usuario
-    initNavPM('home', { rol: usuario.rol })
+    initNavPM('callcenter', { rol: usuario.rol })
 
     document.getElementById('btn-logout').addEventListener('click', async () => {
         await signOutPM()
