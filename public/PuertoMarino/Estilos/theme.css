@@ -76,6 +76,37 @@
     box-sizing: border-box;
 }
 
+/* Botón logo → home */
+.pm-logo-home {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px; height: 42px;
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    color: rgba(255, 255, 255, 0.85);
+    cursor: pointer;
+    transition: color 0.15s, background 0.15s;
+    position: relative;
+}
+.pm-logo-home:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.15);
+}
+.pm-logo-home::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: -30px; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(13, 36, 54, 0.9);
+    color: #fff; font-size: 1.1rem;
+    white-space: nowrap; padding: 3px 8px;
+    border-radius: 5px; pointer-events: none;
+    opacity: 0; transition: opacity 0.15s; z-index: 9999;
+}
+.pm-logo-home:hover::after { opacity: 1; }
+
 /* Botones de navegación del header */
 .btn-historial {
     display: inline-flex;
