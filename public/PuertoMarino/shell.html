@@ -52,23 +52,12 @@
         }
         #nav-overlay.visible { display: flex; }
         .nav-logo {
-            width: 88px; height: 88px;
+            width: 110px; height: 110px;
             border-radius: 20px; object-fit: cover;
             animation: nav-pulse 1.2s ease-in-out infinite;
         }
-        .nav-slogan {
-            display: flex; flex-direction: column; align-items: center;
-            font-family: 'Manrope', 'Arial Black', sans-serif;
-            font-size: 1.9rem; font-weight: 800;
-            letter-spacing: .06em; text-transform: uppercase;
-            line-height: 1;
-        }
-        .nav-slogan-left  { color: var(--pm-azul,  #0D4C73); animation: nav-slide-left  .4s .25s ease both; }
-        .nav-slogan-right { color: var(--pm-cyan,   #00A8C8); animation: nav-slide-right .4s .45s ease both; }
 
-        @keyframes nav-pulse      { 0%,100%{transform:scale(1);opacity:.9} 50%{transform:scale(1.07);opacity:1} }
-        @keyframes nav-slide-left  { from{transform:translateX(-70px);opacity:0} to{transform:translateX(0);opacity:1} }
-        @keyframes nav-slide-right { from{transform:translateX( 70px);opacity:0} to{transform:translateX(0);opacity:1} }
+        @keyframes nav-pulse { 0%,100%{transform:scale(1);opacity:.9} 50%{transform:scale(1.07);opacity:1} }
 
         /* ── WA Panel — drawer izquierdo ── */
         #wa-panel {
@@ -140,10 +129,7 @@
 </div>
 
 <div id="nav-overlay" class="visible">
-    <div class="nav-slogan">
-        <span class="nav-slogan-left">PUERTO</span>
-        <span class="nav-slogan-right">MARINO</span>
-    </div>
+    <img class="nav-logo" src="./Imagenes/favicon.jpeg" alt="Puerto Marino">
 </div>
 
 <!-- WA Panel (drawer izquierdo) -->
