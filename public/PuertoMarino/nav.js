@@ -105,7 +105,7 @@ const PAGES = {
 };
 
 // Orden global de izquierda a derecha
-const GLOBAL_ORDER = ['home', 'callcenter', 'pedidos', 'historial', 'reservas', 'clientes', 'asesores', 'fidelizacion', 'barrios', 'metricas'];
+const GLOBAL_ORDER = ['home', 'callcenter', 'pedidos', 'historial', 'barrios'];
 
 const ROLES_ADMIN = ['pm-cc-admin', 'pm-admin'];
 
