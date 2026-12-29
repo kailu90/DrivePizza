@@ -68,13 +68,36 @@
         }
         #cart-items { flex: 1; overflow-y: auto; padding: 10px; }
         .cart-item {
-            display: flex; align-items: flex-start; gap: 8px;
+            display: flex; flex-direction: column;
             padding: 8px; border-radius: 8px; margin-bottom: 6px;
-            background: #f8fafc;
+            background: #f8fafc; transition: background 0.2s;
+            border-left: 3px solid transparent;
         }
+        .cart-item.obs-open { border-left-color: #f59e0b; background: #fffbeb; }
+        .cart-item__row { display: flex; align-items: flex-start; gap: 8px; }
         .cart-item__info { flex: 1; }
         .cart-item__nombre { font-size: 1.3rem; font-weight: 600; color: #1e293b; }
         .cart-item__precio { font-size: 1.2rem; color: #64748b; }
+        .cart-item__obs-preview {
+            font-size: 1.1rem; color: #f59e0b; font-style: italic;
+            margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        /* Observación — input inline */
+        .obs-input-wrap { padding: 6px 2px 2px; }
+        .obs-input {
+            width: 100%; border: 1px solid #fcd34d; border-radius: 6px;
+            padding: 5px 8px; font-size: 1.3rem; font-family: inherit;
+            outline: none; box-sizing: border-box; background: #fff;
+        }
+        .obs-input:focus { border-color: #f59e0b; box-shadow: 0 0 0 2px #fef3c7; }
+        /* Botón lápiz */
+        .btn-obs {
+            background: none; border: none; cursor: pointer;
+            font-size: 1.3rem; opacity: 0.4; transition: opacity 0.2s;
+            padding: 2px; line-height: 1; flex-shrink: 0;
+        }
+        .btn-obs:hover { opacity: 0.75; }
+        .btn-obs--activo { opacity: 1; filter: sepia(1) saturate(4) hue-rotate(10deg); }
         .cart-item__qty {
             display: flex; align-items: center; gap: 4px; margin-top: 4px;
         }
@@ -428,25 +451,46 @@
         container.innerHTML        = ''
 
         principales.forEach(item => {
+            const tieneObs  = item.obs && item.obs.trim()
+            const obsPreview = tieneObs && !item._obsOpen
+                ? `<div class="cart-item__obs-preview">📝 ${item.obs}</div>` : ''
+            const obsInput = `
+                <div class="obs-input-wrap" style="display:${item._obsOpen ? 'block' : 'none'}">
+                    <input id="obs-input-${item.id}" type="text" class="obs-input"
+                           placeholder="Ej: sin aguacate, bien cocido..."
+                           value="${(item.obs || '').replace(/"/g, '&quot;')}"
+                           oninput="guardarObsItem(${item.id}, this.value)"
+                           onblur="cerrarObsIfEmpty(${item.id})"
+                           maxlength="120">
+                </div>`
+
             // Fila principal
             const div = document.createElement('div')
-            div.className = 'cart-item'
+            div.className = `cart-item${item._obsOpen ? ' obs-open' : ''}`
             div.innerHTML = `
-                <div class="cart-item__info">
-                    <div class="cart-item__nombre">${item.nombre}</div>
-                    <div class="cart-item__precio">$${(item.precio * item.qty).toLocaleString()}</div>
-                    <div class="cart-item__qty">
-                        <button data-id="${item.id}" data-op="menos">−</button>
-                        <span>${item.qty}</span>
-                        <button data-id="${item.id}" data-op="mas">+</button>
+                <div class="cart-item__row">
+                    <div class="cart-item__info">
+                        <div class="cart-item__nombre">${item.nombre}</div>
+                        ${obsPreview}
+                        <div class="cart-item__precio">$${(item.precio * item.qty).toLocaleString()}</div>
+                        <div class="cart-item__qty">
+                            <button data-id="${item.id}" data-op="menos">−</button>
+                            <span>${item.qty}</span>
+                            <button data-id="${item.id}" data-op="mas">+</button>
+                        </div>
+                    </div>
+                    <div class="cart-item__actions">
+                        <button class="btn-obs ${tieneObs ? 'btn-obs--activo' : ''}" onclick="toggleObsItem(${item.id})" title="Nota al producto">✏️</button>
+                        <button class="cart-item__add-adic" data-id="${item.id}" data-op="adic" title="Agregar adicional">⊕</button>
+                        <button class="cart-item__del" data-id="${item.id}" data-op="del">&times;</button>
                     </div>
                 </div>
-                <div class="cart-item__actions">
-                    <button class="cart-item__add-adic" data-id="${item.id}" data-op="adic" title="Agregar adicional">⊕</button>
-                    <button class="cart-item__del" data-id="${item.id}" data-op="del">&times;</button>
-                </div>
+                ${obsInput}
             `
             container.appendChild(div)
+            if (item._obsOpen) {
+                setTimeout(() => document.getElementById(`obs-input-${item.id}`)?.focus(), 0)
+            }
 
             // Filas de adiciones vinculadas
             carrito.filter(a => a.parentId === item.id).forEach(a => {
@@ -498,6 +542,30 @@
         }
         renderCarrito()
     })
+
+    // ── Observación por producto ──────────────────────────────────────────────
+    window.toggleObsItem = function(id) {
+        const item = carrito.find(i => i.id === id)
+        if (!item) return
+        item._obsOpen = !item._obsOpen
+        renderCarrito()
+    }
+
+    window.guardarObsItem = function(id, value) {
+        const item = carrito.find(i => i.id === id)
+        if (!item) return
+        item.obs = value
+        const btn = document.querySelector(`#obs-input-${id}`)
+            ?.closest('.cart-item')?.querySelector('.btn-obs')
+        if (btn) btn.classList.toggle('btn-obs--activo', value.trim().length > 0)
+    }
+
+    window.cerrarObsIfEmpty = function(id) {
+        const item = carrito.find(i => i.id === id)
+        if (!item || item.obs?.trim()) return
+        item._obsOpen = false
+        renderCarrito()
+    }
 
     // ── Modal adicionales ─────────────────────────────────────────────────────
     function abrirAdicionesModal() {
@@ -601,6 +669,7 @@
             obs,
             productos: carrito.filter(i => !i.parentId).map(i => {
                 const prod = { nombre: i.nombre, precio: i.precio, qty: i.qty }
+                if (i.obs?.trim()) prod.obs = i.obs.trim()
                 const adic = carrito.filter(a => a.parentId === i.id).map(a => ({ nombre: a.nombre, precio: a.precio, qty: a.qty }))
                 if (adic.length) prod.adiciones = adic
                 return prod
