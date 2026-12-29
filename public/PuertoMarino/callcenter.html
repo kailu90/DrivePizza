@@ -163,6 +163,45 @@
         #btn-cancelar-modal { background: #f1f5f9; color: #475569; }
         #btn-cancelar-modal:hover { background: #e2e8f0; }
 
+        /* ── Botón ⊕ y fila de adición en carrito ── */
+        .cart-item__actions {
+            display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0;
+        }
+        .cart-item__add-adic {
+            width: 22px; height: 22px; border-radius: 50%;
+            border: 1.5px solid var(--pm-cyan, #00A8C8);
+            background: none; cursor: pointer; font-size: 1.3rem; font-weight: 700;
+            display: flex; align-items: center; justify-content: center; padding: 0;
+            color: var(--pm-cyan, #00A8C8); transition: all 0.15s;
+        }
+        .cart-item__add-adic:hover { background: var(--pm-cyan, #00A8C8); color: #fff; }
+        .cart-item.adicion-row {
+            padding-left: 18px;
+            background: rgba(0,168,200,0.04);
+            margin-top: -4px; border-radius: 0 0 8px 8px;
+        }
+        .cart-item.adicion-row .cart-item__nombre { font-size: 1.2rem; color: #64748b; font-style: italic; }
+
+        /* ── Modal adicionales ── */
+        #modal-adicionales .modal-box { width: 380px; }
+        .adic-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .btn-adic {
+            padding: 10px 8px; border-radius: 10px;
+            border: 1.5px solid #e2e8f0; background: #fff;
+            cursor: pointer; font-size: 1.3rem; text-align: center;
+            transition: all 0.15s; line-height: 1.4;
+        }
+        .btn-adic:hover { border-color: var(--pm-azul, #0D4C73); background: #f0f7fc; }
+        .btn-adic.added { background: #dcfce7; border-color: #86efac; color: #166534; }
+        .btn-adic strong { display: block; color: var(--pm-azul, #0D4C73); font-size: 1.2rem; margin-top: 2px; }
+        .btn-listo-adic {
+            grid-column: 1 / -1; margin-top: 4px; padding: 11px;
+            background: var(--pm-azul, #0D4C73); color: #fff;
+            border: none; border-radius: 10px; font-size: 1.4rem;
+            font-weight: 700; cursor: pointer; transition: background 0.15s;
+        }
+        .btn-listo-adic:hover { background: var(--pm-cyan, #00A8C8); }
+
         /* ── Modal selección tamaño ── */
         #modal-tamanos .modal-box { width: 340px; }
         .tamano-grid { display: flex; flex-direction: column; gap: 8px; }
@@ -213,6 +252,14 @@
     </div>
 </div>
 
+<!-- Modal: adicionales -->
+<div class="modal-overlay" id="modal-adicionales">
+    <div class="modal-box">
+        <h3>Adicionales</h3>
+        <div class="adic-grid" id="modal-adic-grid"></div>
+    </div>
+</div>
+
 <!-- Modal: datos del cliente (checkout) -->
 <div class="modal-overlay" id="modal-checkout">
     <div class="modal-box">
@@ -259,6 +306,7 @@
     let _categoriaActiva = Object.keys(MENU)[0]
     let _sedes = []
     let _prodsActivos = []
+    let _adicionesParent = null
     const _cartEmptyEl = document.getElementById('cart-empty')
 
     // ── Auth ──────────────────────────────────────────────────────────────────
@@ -362,11 +410,12 @@
     }
 
     function renderCarrito() {
-        const container = document.getElementById('cart-items')
-        const totalEl   = document.getElementById('cart-total')
-        const checkBtn  = document.getElementById('btn-checkout')
+        const container   = document.getElementById('cart-items')
+        const totalEl     = document.getElementById('cart-total')
+        const checkBtn    = document.getElementById('btn-checkout')
+        const principales = carrito.filter(i => !i.parentId)
 
-        if (carrito.length === 0) {
+        if (principales.length === 0) {
             container.innerHTML = ''
             container.appendChild(_cartEmptyEl)
             _cartEmptyEl.style.display = 'block'
@@ -378,7 +427,8 @@
         _cartEmptyEl.style.display = 'none'
         container.innerHTML        = ''
 
-        carrito.forEach(item => {
+        principales.forEach(item => {
+            // Fila principal
             const div = document.createElement('div')
             div.className = 'cart-item'
             div.innerHTML = `
@@ -391,9 +441,26 @@
                         <button data-id="${item.id}" data-op="mas">+</button>
                     </div>
                 </div>
-                <button class="cart-item__del" data-id="${item.id}" data-op="del">&times;</button>
+                <div class="cart-item__actions">
+                    <button class="cart-item__add-adic" data-id="${item.id}" data-op="adic" title="Agregar adicional">⊕</button>
+                    <button class="cart-item__del" data-id="${item.id}" data-op="del">&times;</button>
+                </div>
             `
             container.appendChild(div)
+
+            // Filas de adiciones vinculadas
+            carrito.filter(a => a.parentId === item.id).forEach(a => {
+                const adiv = document.createElement('div')
+                adiv.className = 'cart-item adicion-row'
+                adiv.innerHTML = `
+                    <div class="cart-item__info">
+                        <div class="cart-item__nombre adicion-nombre">↳ ${a.nombre}</div>
+                        <div class="cart-item__precio">$${(a.precio * a.qty).toLocaleString()}</div>
+                    </div>
+                    <button class="cart-item__del" data-id="${a.id}" data-op="del">&times;</button>
+                `
+                container.appendChild(adiv)
+            })
         })
 
         const total = carrito.reduce((s, i) => s + i.precio * i.qty, 0)
@@ -405,18 +472,69 @@
     document.getElementById('cart-items').addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-op]')
         if (!btn) return
-        const id  = Number(btn.dataset.id)
-        const op  = btn.dataset.op
+        const id = Number(btn.dataset.id)
+        const op = btn.dataset.op
+
+        if (op === 'adic') {
+            _adicionesParent = id
+            abrirAdicionesModal()
+            return
+        }
+
         const idx = carrito.findIndex(i => i.id === id)
         if (idx === -1) return
-        if (op === 'mas')   { carrito[idx].qty++ }
+
+        if (op === 'mas') { carrito[idx].qty++ }
         if (op === 'menos') {
             carrito[idx].qty--
-            if (carrito[idx].qty <= 0) carrito.splice(idx, 1)
+            if (carrito[idx].qty <= 0) {
+                // Eliminar principal y sus adiciones vinculadas
+                carrito = carrito.filter(i => i.id !== id && i.parentId !== id)
+            }
         }
-        if (op === 'del')   { carrito.splice(idx, 1) }
+        if (op === 'del') {
+            // Eliminar item y sus adiciones vinculadas (si es principal)
+            carrito = carrito.filter(i => i.id !== id && i.parentId !== id)
+        }
         renderCarrito()
     })
+
+    // ── Modal adicionales ─────────────────────────────────────────────────────
+    function abrirAdicionesModal() {
+        document.getElementById('modal-adicionales').classList.add('open')
+    }
+
+    document.getElementById('modal-adicionales').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) document.getElementById('modal-adicionales').classList.remove('open')
+    })
+
+    // Construir grid de adicionales una sola vez
+    const _adicionales = MENU['Adicionales'] || [];
+    (function buildAdicGrid() {
+        const grid = document.getElementById('modal-adic-grid')
+        _adicionales.forEach(a => {
+            const precio = Object.values(a.opciones)[0]
+            const btn = document.createElement('button')
+            btn.type = 'button'
+            btn.className = 'btn-adic'
+            btn.innerHTML = `${a.nombre}<strong>$${precio.toLocaleString()}</strong>`
+            btn.addEventListener('click', () => {
+                if (!_adicionesParent) return
+                carrito.push({ id: Date.now(), nombre: a.nombre, precio, qty: 1, parentId: _adicionesParent })
+                renderCarrito()
+                btn.classList.add('added')
+                setTimeout(() => btn.classList.remove('added'), 600)
+            })
+            grid.appendChild(btn)
+        })
+        // Botón Listo
+        const listo = document.createElement('button')
+        listo.type = 'button'
+        listo.className = 'btn-listo-adic'
+        listo.textContent = '✓ Listo'
+        listo.addEventListener('click', () => document.getElementById('modal-adicionales').classList.remove('open'))
+        grid.appendChild(listo)
+    })()
 
     document.getElementById('btn-vaciar').addEventListener('click', () => {
         if (carrito.length === 0) return
@@ -447,8 +565,13 @@
     }
 
     function abrirCheckout() {
-        const total  = carrito.reduce((s, i) => s + i.precio * i.qty, 0)
-        const lines  = carrito.map(i => `${i.qty}× ${i.nombre} — $${(i.precio * i.qty).toLocaleString()}`).join('<br>')
+        const total = carrito.reduce((s, i) => s + i.precio * i.qty, 0)
+        const lines = carrito.filter(i => !i.parentId).map(i => {
+            const adics = carrito.filter(a => a.parentId === i.id)
+                .map(a => `<br>&nbsp;&nbsp;↳ ${a.nombre} — $${(a.precio * a.qty).toLocaleString()}`)
+                .join('')
+            return `${i.qty}× ${i.nombre} — $${(i.precio * i.qty).toLocaleString()}${adics}`
+        }).join('<br>')
         document.getElementById('co-resumen').innerHTML = `${lines}<div class="modal-resumen-total">Total: $${total.toLocaleString()}</div>`
         document.getElementById('modal-checkout').classList.add('open')
         document.getElementById('co-nombre').focus()
@@ -476,7 +599,12 @@
             sede_id:   Number(sedeBtnAc.dataset.id),
             direccion,
             obs,
-            productos: carrito.map(i => ({ nombre: i.nombre, precio: i.precio, qty: i.qty })),
+            productos: carrito.filter(i => !i.parentId).map(i => {
+                const prod = { nombre: i.nombre, precio: i.precio, qty: i.qty }
+                const adic = carrito.filter(a => a.parentId === i.id).map(a => ({ nombre: a.nombre, precio: a.precio, qty: a.qty }))
+                if (adic.length) prod.adiciones = adic
+                return prod
+            }),
             total:     carrito.reduce((s, i) => s + i.precio * i.qty, 0),
             asesor:    usuario.username,
             estado:    'pendiente',
