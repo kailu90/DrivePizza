@@ -51,10 +51,10 @@ export const preciosCevicheria = {
 // ── CAZUELAS ──────────────────────────────────────────────────
 export const preciosCazuelas = {
     mariscos:            { "Pequeña": 22000, "Grande": 28000 },
-    mixta:               { "Pequeña": 24000, "Grande": 33000 },
+    mixta:               { "Pequeña": 24000, "Grande": 31000 },
     camarones:           { "Pequeña": 24000, "Grande": 33000 },
     bagreCamaron:        { "Pequeña": 24000, "Grande": 33000 },
-    bagre:               { "Pequeña": 24000, "Grande": 33000 },
+    bagre:               { "Pequeña": 27000, "Grande": 34000 },
     langostino:          { "Grande": 47000 },
     mixtaLangostino:     { "Grande": 47000 },
 };
@@ -102,9 +102,53 @@ export const preciosAdicionales = {
     pataconPorcion:   { "Unidad": 6000 },
     arrozBlanco:      { "Unidad": 3500 },
     arrozCoco:        { "Unidad": 4500 },
+    ensalada:         { "Unidad": 6000 },
     papaFrancesa:     { "Unidad": 5000 },
     sueroCosteño:     { "Unidad": 2000 },
     galletaSoda:      { "Unidad": 2000 },
+};
+
+// ── BEBIDAS ───────────────────────────────────────────────────
+export const preciosBebidas = {
+    jugoMandarina:       { "Unidad": 7000 },
+    jugoNaranja:         { "Unidad": 7000 },
+    limonadaPanela:      { "Vaso": 7000, "Media jarra": 10000, "Jarra": 20000 },
+    aguaHatsuGas:        { "Unidad": 9000 },
+    aguaHatsuSinGas:     { "Unidad": 9000 },
+    gaseosa:             { "350 ml": 5000, "1,5 L": 7500 },
+    sodaBretana:         { "Unidad": 6000 },
+    agua350:             { "Unidad": 4000 },
+    h2o:                 { "Unidad": 4000 },
+    cerveza:             { "Unidad": 6000 },
+    granizadaMandarina:  { "Unidad": 7000 },
+    granizadaNaranja:    { "Unidad": 7000 },
+    limonadaCoco:        { "Unidad": 10000 },
+    granizadaLimon:      { "Unidad": 10000 },
+    cerezada:            { "Unidad": 10000 },
+    pinaColada:          { "Unidad": 10000 },
+    mangoBiche:          { "Unidad": 10000 },
+};
+
+// ── SODAS HATSU ───────────────────────────────────────────────
+export const preciosSodasHatsu = {
+    romeroUvaBlanca:    { "Unidad": 9000 },
+    limonUvaBlanca:     { "Unidad": 9000 },
+    albahacaSandia:     { "Unidad": 9000 },
+    rosasFrambuesa:     { "Unidad": 9000 },
+};
+
+// ── CALIENTES ─────────────────────────────────────────────────
+export const preciosCalientes = {
+    americano:          { "Unidad": 5000 },
+    espresso:           { "Unidad": 5000 },
+    ristretto:          { "Unidad": 5000 },
+    latte:              { "Unidad": 8000 },
+    capuchino:          { "Unidad": 8000 },
+    milo:               { "Unidad": 8000 },
+    chocolate:          { "Unidad": 5000 },
+    chocolateLeche:     { "Unidad": 8000 },
+    mocaccino:          { "Unidad": 8000 },
+    lecheCaliente:      { "Unidad": 5000 },
 };
 
 // ── MENÚ COMPLETO ─────────────────────────────────────────────
@@ -184,13 +228,51 @@ export const menuData = {
         { nombre: "Menú Infantil",          opciones: preciosOtros.menuInfantil,        descripcion: "Trozos de pollo apanado con papas a la francesa." },
     ],
     "Adicionales": [
-        { nombre: "Porción de Aguacate",    opciones: preciosAdicionales.aguacate,      descripcion: "Porción de aguacate." },
-        { nombre: "Un Patacón",             opciones: preciosAdicionales.pataconUnidad, descripcion: "Un patacón." },
-        { nombre: "Porción de Patacón",     opciones: preciosAdicionales.pataconPorcion, descripcion: "Porción de patacones." },
-        { nombre: "Porción de Arroz Blanco",opciones: preciosAdicionales.arrozBlanco,   descripcion: "Porción de arroz blanco." },
-        { nombre: "Porción de Arroz de Coco", opciones: preciosAdicionales.arrozCoco,  descripcion: "Porción de arroz de coco." },
-        { nombre: "Porción de Papa a la Francesa", opciones: preciosAdicionales.papaFrancesa, descripcion: "Porción de papa a la francesa." },
-        { nombre: "Suero Costeño",          opciones: preciosAdicionales.sueroCosteño,  descripcion: "Suero costeño." },
-        { nombre: "Galleta de Soda",        opciones: preciosAdicionales.galletaSoda,   descripcion: "Galleta de soda." },
+        { nombre: "Porción de Aguacate",          opciones: preciosAdicionales.aguacate,      descripcion: "Porción de aguacate." },
+        { nombre: "Un Patacón",                   opciones: preciosAdicionales.pataconUnidad, descripcion: "Un patacón." },
+        { nombre: "Porción de Patacón",           opciones: preciosAdicionales.pataconPorcion, descripcion: "Porción de patacones." },
+        { nombre: "Porción de Arroz Blanco",      opciones: preciosAdicionales.arrozBlanco,   descripcion: "Porción de arroz blanco." },
+        { nombre: "Porción de Arroz de Coco",     opciones: preciosAdicionales.arrozCoco,     descripcion: "Porción de arroz de coco." },
+        { nombre: "Porción de Ensalada",          opciones: preciosAdicionales.ensalada,      descripcion: "Porción de ensalada." },
+        { nombre: "Porción de Papa a la Francesa",opciones: preciosAdicionales.papaFrancesa,  descripcion: "Porción de papa a la francesa." },
+        { nombre: "Suero Costeño",                opciones: preciosAdicionales.sueroCosteño,  descripcion: "Suero costeño." },
+        { nombre: "Galleta de Soda",              opciones: preciosAdicionales.galletaSoda,   descripcion: "Galleta de soda." },
+    ],
+    "Bebidas": [
+        { nombre: "Jugo de Mandarina",           opciones: preciosBebidas.jugoMandarina,      descripcion: "Jugo de mandarina." },
+        { nombre: "Jugo de Naranja",             opciones: preciosBebidas.jugoNaranja,        descripcion: "Jugo de naranja." },
+        { nombre: "Limonada de Panela",          opciones: preciosBebidas.limonadaPanela,     descripcion: "Limonada de panela." },
+        { nombre: "Agua HATSU con Gas",          opciones: preciosBebidas.aguaHatsuGas,       descripcion: "Agua HATSU con gas." },
+        { nombre: "Agua HATSU sin Gas",          opciones: preciosBebidas.aguaHatsuSinGas,    descripcion: "Agua HATSU sin gas." },
+        { nombre: "Gaseosa",                     opciones: preciosBebidas.gaseosa,            descripcion: "Gaseosa." },
+        { nombre: "Soda Bretaña",                opciones: preciosBebidas.sodaBretana,        descripcion: "Soda Bretaña." },
+        { nombre: "Agua 350 ml",                 opciones: preciosBebidas.agua350,            descripcion: "Agua 350 ml." },
+        { nombre: "H2O",                         opciones: preciosBebidas.h2o,                descripcion: "Agua H2O." },
+        { nombre: "Cerveza",                     opciones: preciosBebidas.cerveza,            descripcion: "Cerveza." },
+        { nombre: "Granizada de Mandarina",      opciones: preciosBebidas.granizadaMandarina, descripcion: "Granizada de mandarina." },
+        { nombre: "Granizada de Naranja",        opciones: preciosBebidas.granizadaNaranja,   descripcion: "Granizada de naranja." },
+        { nombre: "Limonada de Coco",            opciones: preciosBebidas.limonadaCoco,       descripcion: "Limonada de coco." },
+        { nombre: "Granizada de Limón",          opciones: preciosBebidas.granizadaLimon,     descripcion: "Granizada de limón." },
+        { nombre: "Cerezada",                    opciones: preciosBebidas.cerezada,           descripcion: "Cerezada." },
+        { nombre: "Piña Colada",                 opciones: preciosBebidas.pinaColada,         descripcion: "Piña colada." },
+        { nombre: "Mango Biche",                 opciones: preciosBebidas.mangoBiche,         descripcion: "Mango biche." },
+    ],
+    "Sodas HATSU": [
+        { nombre: "Romero / Uva Blanca",   opciones: preciosSodasHatsu.romeroUvaBlanca,  descripcion: "Soda HATSU sabor romero y uva blanca." },
+        { nombre: "Limón / Uva Blanca",    opciones: preciosSodasHatsu.limonUvaBlanca,   descripcion: "Soda HATSU sabor limón y uva blanca." },
+        { nombre: "Albahaca / Sandía",     opciones: preciosSodasHatsu.albahacaSandia,   descripcion: "Soda HATSU sabor albahaca y sandía." },
+        { nombre: "Rosas / Frambuesa",     opciones: preciosSodasHatsu.rosasFrambuesa,   descripcion: "Soda HATSU sabor rosas y frambuesa." },
+    ],
+    "Calientes": [
+        { nombre: "Americano",         opciones: preciosCalientes.americano,      descripcion: "Café americano." },
+        { nombre: "Espresso",          opciones: preciosCalientes.espresso,       descripcion: "Espresso." },
+        { nombre: "Ristretto",         opciones: preciosCalientes.ristretto,      descripcion: "Ristretto." },
+        { nombre: "Latte",             opciones: preciosCalientes.latte,          descripcion: "Café latte." },
+        { nombre: "Capuchino",         opciones: preciosCalientes.capuchino,      descripcion: "Capuchino." },
+        { nombre: "Milo",              opciones: preciosCalientes.milo,           descripcion: "Milo." },
+        { nombre: "Chocolate",         opciones: preciosCalientes.chocolate,      descripcion: "Chocolate caliente." },
+        { nombre: "Chocolate con Leche",opciones: preciosCalientes.chocolateLeche,descripcion: "Chocolate con leche." },
+        { nombre: "Mocaccino",         opciones: preciosCalientes.mocaccino,      descripcion: "Mocaccino." },
+        { nombre: "Leche Caliente",    opciones: preciosCalientes.lecheCaliente,  descripcion: "Leche caliente." },
     ],
 };
