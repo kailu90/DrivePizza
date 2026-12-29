@@ -38,6 +38,14 @@
             flex: 1; overflow-y: auto; padding: 16px;
             display: flex; flex-direction: column; gap: 12px;
         }
+        #prod-search {
+            width: 100%; box-sizing: border-box;
+            padding: 10px 14px; border: 2px solid #e2e8f0; border-radius: 10px;
+            font-size: 1.4rem; font-family: inherit; color: #1e293b;
+            outline: none; transition: border-color 0.15s;
+            flex-shrink: 0;
+        }
+        #prod-search:focus { border-color: var(--pm-azul, #0D4C73); }
         #prod-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -249,6 +257,10 @@
 
     <!-- Productos -->
     <div id="prod-area">
+        <input type="text" id="prod-search"
+               placeholder="🔍 Buscar producto..."
+               oninput="ejecutarFiltroPM()"
+               autocomplete="off">
         <div id="prod-grid"></div>
     </div>
 
@@ -358,6 +370,8 @@
     function seleccionarCategoria(cat) {
         _categoriaActiva = cat
         catNav.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b.textContent === cat))
+        const searchEl = document.getElementById('prod-search')
+        if (searchEl) searchEl.value = ''
         renderProductos()
     }
 
@@ -368,8 +382,9 @@
         grid.innerHTML = ''
         prods.forEach((p, idx) => {
             const card = document.createElement('div')
-            card.className      = 'prod-card'
+            card.className       = 'prod-card'
             card.dataset.prodIdx = idx
+            card.dataset.nombre  = p.nombre.toLowerCase()
             const opciones  = Object.entries(p.opciones)
             const precioMin = Math.min(...opciones.map(([,v]) => v))
             const labelPrecio = opciones.length === 1 ? `$${precioMin.toLocaleString()}` : `Desde $${precioMin.toLocaleString()}`
@@ -704,6 +719,25 @@
         document.querySelectorAll('#co-sedes .sede-btn-pm').forEach(b => b.classList.remove('active'))
         alert('Pedido creado correctamente.')
     }
+
+    // ── Buscador de productos ─────────────────────────────────────────────────
+    window.ejecutarFiltroPM = function() {
+        const q = (document.getElementById('prod-search')?.value || '').toLowerCase().trim()
+        document.querySelectorAll('.prod-card').forEach(card => {
+            card.style.display = card.dataset.nombre.includes(q) ? '' : 'none'
+        })
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const input = document.getElementById('prod-search')
+            if (input && input.value) {
+                input.value = ''
+                ejecutarFiltroPM()
+                input.focus()
+            }
+        }
+    })
 
     // ── WA offset — ajusta workspace cuando el panel WA se expande ───────────
     window.addEventListener('message', (e) => {
