@@ -258,6 +258,7 @@
     let carrito = []
     let _categoriaActiva = Object.keys(MENU)[0]
     let _sedes = []
+    const _cartEmptyEl = document.getElementById('cart-empty')
 
     // ── Auth ──────────────────────────────────────────────────────────────────
     const usuario = await checkAuthPM()
@@ -347,21 +348,20 @@
 
     function renderCarrito() {
         const container = document.getElementById('cart-items')
-        const emptyEl   = document.getElementById('cart-empty')
         const totalEl   = document.getElementById('cart-total')
         const checkBtn  = document.getElementById('btn-checkout')
 
         if (carrito.length === 0) {
             container.innerHTML = ''
-            container.appendChild(emptyEl)
-            emptyEl.style.display = 'block'
-            totalEl.textContent   = 'Total: $0'
-            checkBtn.disabled     = true
+            container.appendChild(_cartEmptyEl)
+            _cartEmptyEl.style.display = 'block'
+            totalEl.textContent        = 'Total: $0'
+            checkBtn.disabled          = true
             return
         }
 
-        emptyEl.style.display = 'none'
-        container.innerHTML   = ''
+        _cartEmptyEl.style.display = 'none'
+        container.innerHTML        = ''
 
         carrito.forEach(item => {
             const div = document.createElement('div')
@@ -403,6 +403,8 @@
     }
 
     document.getElementById('btn-vaciar').addEventListener('click', () => {
+        if (carrito.length === 0) return
+        if (!confirm('¿Vaciar el pedido? Se eliminarán todos los productos.')) return
         carrito = []
         renderCarrito()
     })
