@@ -11,7 +11,7 @@
  *   ocultarOverlay(true, { asesor, pedidoId, sede })        // éxito con 3 filas + ✅
  */
 
-const ISOTIPO_URL = new URL('../Imagenes/IsotipoDrive.png', import.meta.url).href;
+let _logoUrl = new URL('../Imagenes/IsotipoDrive.png', import.meta.url).href;
 
 function _inyectar() {
     if (document.getElementById('dp-overlay')) return;
@@ -25,7 +25,7 @@ function _inyectar() {
                 <svg class="dp-overlay__ring" viewBox="0 0 88 88">
                     <circle cx="44" cy="44" r="38"/>
                 </svg>
-                <img src="${ISOTIPO_URL}" class="dp-overlay__logo" alt="">
+                <img src="${_logoUrl}" class="dp-overlay__logo" alt="">
             </div>
             <p class="dp-overlay__texto" id="dp-overlay-texto">Procesando...</p>
             <div class="dp-overlay__success-body">
@@ -55,6 +55,12 @@ export function mostrarOverlay(texto = 'Procesando...') {
 export function actualizarOverlay(texto) {
     const el = document.getElementById('dp-overlay-texto');
     if (el) el.textContent = texto;
+}
+
+export function setOverlayLogo(url) {
+    _logoUrl = url
+    const img = document.querySelector('#dp-overlay .dp-overlay__logo')
+    if (img) img.src = url
 }
 
 export function ocultarOverlay(exito = false, datos = null) {

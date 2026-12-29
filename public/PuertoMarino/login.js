@@ -1,7 +1,9 @@
 import { supabase }               from '../Api/supabaseConfig.js'  // public schema: auth + accesos + usuarios
 import { supabase as supabasePM } from './supabaseConfig.js'           // puertomarino schema: sedes
 import { mostrarSkeleton, ocultarSkeleton } from '../Shared/skeleton.js'
-import { mostrarOverlay, ocultarOverlay }   from '../Shared/overlay.js'
+import { mostrarOverlay, ocultarOverlay, setOverlayLogo } from '../Shared/overlay.js'
+
+setOverlayLogo(new URL('./Imagenes/favicon.jpeg', import.meta.url).href)
 
 mostrarSkeleton('login')
 
