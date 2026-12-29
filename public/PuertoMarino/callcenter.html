@@ -258,6 +258,7 @@
     let carrito = []
     let _categoriaActiva = Object.keys(MENU)[0]
     let _sedes = []
+    let _prodsActivos = []
     const _cartEmptyEl = document.getElementById('cart-empty')
 
     // ── Auth ──────────────────────────────────────────────────────────────────
@@ -292,10 +293,12 @@
     function renderProductos() {
         const grid  = document.getElementById('prod-grid')
         const prods = MENU[_categoriaActiva] || []
+        _prodsActivos  = prods
         grid.innerHTML = ''
-        prods.forEach(p => {
+        prods.forEach((p, idx) => {
             const card = document.createElement('div')
-            card.className = 'prod-card'
+            card.className      = 'prod-card'
+            card.dataset.prodIdx = idx
             const opciones  = Object.entries(p.opciones)
             const precioMin = Math.min(...opciones.map(([,v]) => v))
             const labelPrecio = opciones.length === 1 ? `$${precioMin.toLocaleString()}` : `Desde $${precioMin.toLocaleString()}`
@@ -304,15 +307,27 @@
                 <div class="prod-card__desc">${p.descripcion}</div>
                 <div class="prod-card__precio">${labelPrecio}</div>
             `
-            card.addEventListener('click', () => abrirSeleccion(p))
             grid.appendChild(card)
         })
     }
+
+    // Event delegation para cards — el listener vive en #prod-grid y nunca se pierde
+    document.getElementById('prod-grid').addEventListener('click', (e) => {
+        const card = e.target.closest('.prod-card')
+        if (!card) return
+        const p = _prodsActivos[Number(card.dataset.prodIdx)]
+        if (p) abrirSeleccion(p)
+    })
 
     // ── Selección producto / tamaño ───────────────────────────────────────────
     window.cerrarModalTam = function() {
         document.getElementById('modal-tamanos').classList.remove('open')
     }
+
+    // Cerrar modal de tamaños al hacer clic en el backdrop
+    document.getElementById('modal-tamanos').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) cerrarModalTam()
+    })
 
     function abrirSeleccion(producto) {
         const tamanos = Object.entries(producto.opciones)
