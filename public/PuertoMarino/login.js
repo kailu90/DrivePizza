@@ -114,6 +114,7 @@ document.getElementById('register_form')?.addEventListener('submit', async (e) =
         })
         if (accesoError) throw accesoError
 
+        await supabase.auth.signOut()
         ocultarOverlay()
         registrationModal.classList.remove('active')
         confirmationModal.classList.add('active')
@@ -146,7 +147,8 @@ document.getElementById('forgot_form')?.addEventListener('submit', async (e) => 
     const errEl = document.getElementById('forgot_error')
     mostrarOverlay('Enviando enlace...')
     try {
-        await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/PuertoMarino/index.html` })
+        const redirectTo = location.origin + location.pathname.replace(/[^/]*$/, 'index.html')
+        await supabase.auth.resetPasswordForEmail(email, { redirectTo })
         ocultarOverlay()
         forgotModal.classList.remove('active')
         confirmationForgotModal.classList.add('active')
@@ -185,7 +187,8 @@ document.getElementById('reset_form')?.addEventListener('submit', async (e) => {
 document.getElementById('btn_cancel_reset')?.addEventListener('click', () => {
     document.getElementById('reset_modal')?.classList.remove('active')
 })
-document.getElementById('btn_close_confirmation_reset')?.addEventListener('click', () => {
+document.getElementById('btn_close_confirmation_reset')?.addEventListener('click', async () => {
+    await supabase.auth.signOut()
     document.getElementById('confirmation_reset_modal')?.classList.remove('active')
 })
 
