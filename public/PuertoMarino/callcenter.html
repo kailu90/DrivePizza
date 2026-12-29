@@ -381,26 +381,27 @@
             container.appendChild(div)
         })
 
-        container.querySelectorAll('button[data-op]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const id = Number(btn.dataset.id)
-                const op = btn.dataset.op
-                const idx = carrito.findIndex(i => i.id === id)
-                if (idx === -1) return
-                if (op === 'mas')  { carrito[idx].qty++ }
-                if (op === 'menos') {
-                    carrito[idx].qty--
-                    if (carrito[idx].qty <= 0) carrito.splice(idx, 1)
-                }
-                if (op === 'del')  { carrito.splice(idx, 1) }
-                renderCarrito()
-            })
-        })
-
         const total = carrito.reduce((s, i) => s + i.precio * i.qty, 0)
         totalEl.textContent = `Total: $${total.toLocaleString()}`
         checkBtn.disabled   = false
     }
+
+    // Event delegation — un solo listener en el contenedor, funciona con renders dinámicos
+    document.getElementById('cart-items').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-op]')
+        if (!btn) return
+        const id  = Number(btn.dataset.id)
+        const op  = btn.dataset.op
+        const idx = carrito.findIndex(i => i.id === id)
+        if (idx === -1) return
+        if (op === 'mas')   { carrito[idx].qty++ }
+        if (op === 'menos') {
+            carrito[idx].qty--
+            if (carrito[idx].qty <= 0) carrito.splice(idx, 1)
+        }
+        if (op === 'del')   { carrito.splice(idx, 1) }
+        renderCarrito()
+    })
 
     document.getElementById('btn-vaciar').addEventListener('click', () => {
         if (carrito.length === 0) return
