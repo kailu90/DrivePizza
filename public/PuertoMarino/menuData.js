@@ -112,7 +112,7 @@ export const preciosAdicionales = {
 export const preciosBebidas = {
     jugos:          { "Mandarina": 7000, "Naranja": 7000 },
     limonadaPanela: { "Vaso": 7000, "Media jarra": 10000, "Jarra": 20000 },
-    limonada:       { "De Coco": 10000, "Cerezada": 10000 },
+    limonada:       { "Natural": 10000, "De Coco": 10000, "Cerezada": 10000 },
     granizadas:     { "Mandarina": 7000, "Naranja": 7000 },
     gaseosa350:     { "Pepsi": 5000, "Colombiana": 5000, "Manzana": 5000, "Piña": 5000, "Kola": 5000, "Uva": 5000, "7 Up": 5000, "Naranja": 5000 },
     gaseosa15L:     { "Pepsi": 7500, "Colombiana": 7500, "Manzana": 7500, "Piña": 7500, "Kola": 7500, "Uva": 7500, "7 Up": 7500, "Naranja": 7500 },
@@ -228,7 +228,7 @@ export const menuData = {
     "Bebidas": [
         { nombre: "Jugo Natural",       opciones: preciosBebidas.jugos,         descripcion: "Jugos de mandarina o naranja." },
         { nombre: "Limonada de Panela", opciones: preciosBebidas.limonadaPanela,descripcion: "Limonada de panela." },
-        { nombre: "Limonada",           opciones: preciosBebidas.limonada,      descripcion: "Limonada de coco o cerezada." },
+        { nombre: "Limonada",           opciones: preciosBebidas.limonada,      descripcion: "Natural, de coco o cerezada." },
         { nombre: "Granizada",          opciones: preciosBebidas.granizadas,    descripcion: "Granizada de mandarina o naranja." },
         { nombre: "Gaseosa 350 ml",     opciones: preciosBebidas.gaseosa350,    descripcion: "Gaseosa 350 ml — varios sabores." },
         { nombre: "Gaseosa 1.5 L",      opciones: preciosBebidas.gaseosa15L,    descripcion: "Gaseosa 1.5 L — varios sabores." },
