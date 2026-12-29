@@ -1,6 +1,6 @@
 /**
  * nav.js — Puerto Marino
- * Inyecta botones de navegación en #header-controls, antes de #btn-logout.
+ * Inyecta botones de navegación en #header-controls, antes de #pm-btn-logout.
  *
  * Uso: import { initNavPM } from './nav.js';
  *      initNavPM('home', { rol: 'pm-cc' });
@@ -114,7 +114,7 @@ const ROLES_ADMIN = ['pm-cc-admin', 'pm-admin'];
  * @param {{ rol?: string, exclude?: string[] }} opciones
  */
 export function initNavPM(paginaActual, { rol = '', exclude = [] } = {}) {
-    const logout = document.getElementById('btn-logout');
+    const logout = document.getElementById('pm-btn-logout');
     if (!logout) return;
 
     const esAdmin  = ROLES_ADMIN.includes(rol);
