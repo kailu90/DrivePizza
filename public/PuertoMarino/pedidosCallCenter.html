@@ -465,17 +465,17 @@
             <div class="det-resumen-box" id="det-resumen-box"></div>
             <div class="det-stepper" id="det-stepper">
                 <div class="det-step" id="det-step-0">
-                    <div class="det-step__circle">📋</div>
+                    <div class="det-step__circle">✓</div>
                     <div class="det-step__label">Pendiente</div>
                     <div class="det-step__hora" id="det-step-hora-0"></div>
                 </div>
                 <div class="det-step" id="det-step-1">
-                    <div class="det-step__circle">👨‍🍳</div>
+                    <div class="det-step__circle">✓</div>
                     <div class="det-step__label">Preparando</div>
                     <div class="det-step__hora" id="det-step-hora-1"></div>
                 </div>
                 <div class="det-step" id="det-step-2">
-                    <div class="det-step__circle">🛵</div>
+                    <div class="det-step__circle">✓</div>
                     <div class="det-step__label">Despachado</div>
                     <div class="det-step__hora" id="det-step-hora-2"></div>
                 </div>
@@ -729,7 +729,6 @@
 
         // ── Modal detalle ─────────────────────────────────────────────────────
         const STEP_ESTADOS = ['pendiente', 'en preparacion', 'despachado', 'entregado']
-        const STEP_ICONS   = ['📋', '👨‍🍳', '🛵', '✓']
         const PAGO_LABELS  = { efectivo: 'Efectivo', transferencia: 'Transferencia', datafono: 'Datáfono' }
 
         function abrirDetalle(p) {
@@ -807,7 +806,7 @@
                 const stepEl   = document.getElementById(`det-step-${i}`)
                 const circleEl = stepEl.querySelector('.det-step__circle')
                 const horaEl   = document.getElementById(`det-step-hora-${i}`)
-                circleEl.textContent = (i < stepIdx) ? '✓' : STEP_ICONS[i]
+                circleEl.textContent = '✓'
                 stepEl.className = 'det-step' +
                     (i < stepIdx ? ' det-step--done' : i === stepIdx ? ' det-step--active' : '')
                 horaEl.textContent = STEP_TS[i] ? fmtHora(STEP_TS[i]) : ''
