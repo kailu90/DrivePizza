@@ -245,6 +245,14 @@
         }
         .btn-tamano:hover { border-color: var(--pm-azul, #0D4C73); background: #f0f7fc; }
         .btn-tamano strong { color: var(--pm-azul, #0D4C73); }
+
+        /* ── Barrio domicilio ── */
+        .barrio-row { display: flex; gap: 8px; align-items: center; }
+        .barrio-row input { flex: 1; }
+        #co-domicilio-precio {
+            font-weight: 700; color: var(--pm-azul, #0D4C73);
+            font-size: 1.4rem; white-space: nowrap; min-width: 70px;
+        }
     </style>
 </head>
 <body class="pm-page">
@@ -313,6 +321,15 @@
             <div class="modal-sede-toggle" id="co-sedes"></div>
         </div>
         <div>
+            <label>Barrio (domicilio)</label>
+            <div class="barrio-row">
+                <input type="text" id="co-barrio" list="co-barrios-list"
+                       placeholder="Escribe el barrio..." autocomplete="off">
+                <datalist id="co-barrios-list"></datalist>
+                <span id="co-domicilio-precio"></span>
+            </div>
+        </div>
+        <div>
             <label>Dirección</label>
             <input type="text" id="co-direccion" placeholder="Dirección de entrega" autocomplete="off">
         </div>
@@ -342,6 +359,8 @@
     let _sedes = []
     let _prodsActivos = []
     let _adicionesParent = null
+    let _barrios = []
+    let _domicilioValor = 0
     const _cartEmptyEl = document.getElementById('cart-empty')
 
     // ── Auth ──────────────────────────────────────────────────────────────────
@@ -642,10 +661,37 @@
             btn.addEventListener('click', () => {
                 container.querySelectorAll('.sede-btn-pm').forEach(b => b.classList.remove('active'))
                 btn.classList.add('active')
+                _cargarBarriosDeSede(s.name)
             })
             container.appendChild(btn)
         })
     }
+
+    async function _cargarBarriosDeSede(sedeNombre) {
+        const { data } = await supabasePM
+            .from('barrios_domicilio')
+            .select('barrio, valor')
+            .eq('sede', sedeNombre)
+            .order('barrio')
+        _barrios = data || []
+        const dl = document.getElementById('co-barrios-list')
+        dl.innerHTML = ''
+        _barrios.forEach(b => {
+            const opt = document.createElement('option')
+            opt.value = b.barrio
+            dl.appendChild(opt)
+        })
+        document.getElementById('co-barrio').value = ''
+        _domicilioValor = 0
+        document.getElementById('co-domicilio-precio').textContent = ''
+    }
+
+    document.getElementById('co-barrio').addEventListener('input', (e) => {
+        const nombre = e.target.value.trim()
+        const b = _barrios.find(x => x.barrio.toLowerCase() === nombre.toLowerCase())
+        _domicilioValor = b ? b.valor : 0
+        document.getElementById('co-domicilio-precio').textContent = b ? `$${b.valor.toLocaleString()}` : ''
+    })
 
     function abrirCheckout() {
         const total = carrito.reduce((s, i) => s + i.precio * i.qty, 0)
@@ -655,7 +701,9 @@
                 .join('')
             return `${i.qty}× ${i.nombre} — $${(i.precio * i.qty).toLocaleString()}${adics}`
         }).join('<br>')
-        document.getElementById('co-resumen').innerHTML = `${lines}<div class="modal-resumen-total">Total: $${total.toLocaleString()}</div>`
+        const domiLine = _domicilioValor > 0
+            ? `<br><span style="color:#64748b;font-size:1.2rem;">Domicilio: $${_domicilioValor.toLocaleString()}</span>` : ''
+        document.getElementById('co-resumen').innerHTML = `${lines}${domiLine}<div class="modal-resumen-total">Total: $${(total + _domicilioValor).toLocaleString()}</div>`
         document.getElementById('modal-checkout').classList.add('open')
         document.getElementById('co-nombre').focus()
     }
@@ -675,6 +723,11 @@
         if (!telefono) return alert('El teléfono es obligatorio.')
         if (!sedeBtnAc) return alert('Selecciona una sede.')
 
+        const barrioInput = document.getElementById('co-barrio').value.trim()
+        const domicilioObj = (_domicilioValor > 0 && barrioInput)
+            ? { barrio: barrioInput, valor: _domicilioValor } : null
+        const totalProductos = carrito.reduce((s, i) => s + i.precio * i.qty, 0)
+
         const pedido = {
             nombre,
             telefono,
@@ -689,7 +742,8 @@
                 if (adic.length) prod.adiciones = adic
                 return prod
             }),
-            total:     carrito.reduce((s, i) => s + i.precio * i.qty, 0),
+            domicilio: domicilioObj,
+            total:     totalProductos + (_domicilioValor || 0),
             asesor:    usuario.username,
             estado:    'pendiente',
         }
@@ -713,9 +767,13 @@
         carrito = []
         renderCarrito()
         // Limpiar campos
-        ;['co-nombre','co-telefono','co-direccion','co-obs'].forEach(id => {
+        ;['co-nombre','co-telefono','co-barrio','co-direccion','co-obs'].forEach(id => {
             document.getElementById(id).value = ''
         })
+        _barrios = []
+        _domicilioValor = 0
+        document.getElementById('co-domicilio-precio').textContent = ''
+        document.getElementById('co-barrios-list').innerHTML = ''
         document.querySelectorAll('#co-sedes .sede-btn-pm').forEach(b => b.classList.remove('active'))
         alert('Pedido creado correctamente.')
     }

@@ -431,6 +431,12 @@
                     <div class="det-item" style="grid-column:1/-1" id="det-dir-wrap">
                         <label>Dirección</label><span id="det-direccion"></span>
                     </div>
+                    <div class="det-item" id="det-domi-wrap">
+                        <label>Barrio</label><span id="det-domi-barrio"></span>
+                    </div>
+                    <div class="det-item" id="det-domi-valor-wrap">
+                        <label>Domicilio</label><span id="det-domi-valor"></span>
+                    </div>
                     <div class="det-item" style="grid-column:1/-1" id="det-obs-wrap">
                         <label>Observación</label><span id="det-obs"></span>
                     </div>
@@ -683,6 +689,18 @@
             const dirWrap = document.getElementById('det-dir-wrap')
             document.getElementById('det-direccion').textContent = p.direccion || ''
             dirWrap.style.display = p.direccion ? '' : 'none'
+
+            const domiWrap      = document.getElementById('det-domi-wrap')
+            const domiValorWrap = document.getElementById('det-domi-valor-wrap')
+            if (p.domicilio?.barrio) {
+                document.getElementById('det-domi-barrio').textContent = p.domicilio.barrio
+                document.getElementById('det-domi-valor').textContent  = `$${(p.domicilio.valor || 0).toLocaleString()}`
+                domiWrap.style.display      = ''
+                domiValorWrap.style.display = ''
+            } else {
+                domiWrap.style.display      = 'none'
+                domiValorWrap.style.display = 'none'
+            }
 
             const obsWrap = document.getElementById('det-obs-wrap')
             document.getElementById('det-obs').textContent = p.obs || ''

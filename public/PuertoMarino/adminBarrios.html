@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puerto Marino — Administrar Barrios</title>
+    <link rel="stylesheet" href="../Estilos/styles.css">
+    <link rel="stylesheet" href="./Estilos/theme.css">
+    <style>
+        body { overflow: hidden; }
+
+        #workspace {
+            padding: 0;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* ── Sidebar sedes ── */
+        #sidebar-sedes {
+            width: 160px;
+            flex-shrink: 0;
+            background: #fff;
+            border-right: 1px solid var(--pm-borde);
+            display: flex;
+            flex-direction: column;
+            padding: 12px 8px;
+            gap: 4px;
+            overflow-y: auto;
+        }
+        .sede-nav-btn {
+            width: 100%;
+            padding: 10px 10px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            cursor: pointer;
+            text-align: left;
+            font-size: 1.3rem;
+            font-weight: 500;
+            color: #475569;
+            transition: background 0.15s, color 0.15s;
+        }
+        .sede-nav-btn:hover  { background: #f0f7fc; color: var(--pm-azul); }
+        .sede-nav-btn.active { background: var(--pm-azul); color: #fff; font-weight: 700; }
+
+        /* ── Contenido principal ── */
+        #main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-width: 0;
+        }
+
+        /* ── Topbar ── */
+        #topbar {
+            flex-shrink: 0;
+            background: #fff;
+            border-bottom: 1px solid var(--pm-borde);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        #topbar h2 {
+            margin: 0;
+            font-size: 1.5rem;
+            color: var(--pm-azul);
+            flex: 1;
+        }
+        #barrio-search {
+            padding: 7px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1.3rem;
+            font-family: inherit;
+            outline: none;
+            width: 200px;
+        }
+        #barrio-search:focus { border-color: var(--pm-azul); }
+        .btn-agregar {
+            padding: 8px 16px;
+            background: var(--pm-azul);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .btn-agregar:hover { background: var(--pm-azul-medio); }
+
+        /* ── Tabla ── */
+        #tabla-wrap {
+            flex: 1;
+            overflow-y: auto;
+        }
+        .barrios-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .barrios-table thead th {
+            position: sticky;
+            top: 0;
+            background: var(--pm-azul);
+            color: #fff;
+            padding: 10px 14px;
+            text-align: left;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+        .barrios-table tbody tr {
+            border-bottom: 1px solid #f1f5f9;
+            transition: background 0.1s;
+        }
+        .barrios-table tbody tr:hover { background: #f8fafc; }
+        .barrios-table tbody td {
+            padding: 10px 14px;
+            font-size: 1.3rem;
+            color: #334155;
+        }
+        .td-acciones { display: flex; gap: 6px; }
+        .btn-editar, .btn-eliminar {
+            padding: 5px 12px;
+            border-radius: 6px;
+            border: none;
+            font-size: 1.2rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .btn-editar  { background: #e0f2fe; color: #0369a1; }
+        .btn-editar:hover  { background: #bae6fd; }
+        .btn-eliminar { background: #fee2e2; color: #991b1b; }
+        .btn-eliminar:hover { background: #fecaca; }
+
+        #tabla-estado {
+            padding: 40px;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 1.4rem;
+        }
+
+        /* ── Modal ── */
+        #modal-barrio {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        #modal-barrio.open { display: flex; }
+        .modal-barrio-box {
+            background: #fff;
+            border-radius: 14px;
+            padding: 24px;
+            width: 360px;
+            max-width: 95vw;
+            box-shadow: 0 16px 48px rgba(0,0,0,0.25);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .modal-barrio-box h3 {
+            margin: 0;
+            font-size: 1.6rem;
+            color: var(--pm-azul);
+        }
+        .modal-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .modal-field label {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #64748b;
+        }
+        .modal-field input {
+            padding: 9px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1.4rem;
+            font-family: inherit;
+            outline: none;
+        }
+        .modal-field input:focus { border-color: var(--pm-azul); }
+        .modal-btns {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+        .btn-modal-cancel {
+            padding: 8px 18px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #fff;
+            font-size: 1.3rem;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .btn-modal-save {
+            padding: 8px 18px;
+            border: none;
+            border-radius: 8px;
+            background: var(--pm-azul);
+            color: #fff;
+            font-size: 1.3rem;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .btn-modal-save:hover { background: var(--pm-azul-medio); }
+        .btn-modal-save:disabled { background: #94a3b8; cursor: not-allowed; }
+    </style>
+</head>
+<body class="pm-page">
+
+<div id="header-container"></div>
+
+<div id="workspace">
+    <!-- Sidebar sedes -->
+    <div id="sidebar-sedes"></div>
+
+    <!-- Contenido -->
+    <div id="main-content">
+        <div id="topbar">
+            <h2 id="titulo-sede">Barrios</h2>
+            <input type="text" id="barrio-search" placeholder="Buscar barrio...">
+            <button class="btn-agregar" id="btn-agregar">+ Agregar</button>
+        </div>
+        <div id="tabla-wrap">
+            <div id="tabla-estado">Selecciona una sede</div>
+            <table class="barrios-table" id="barrios-table" style="display:none">
+                <thead>
+                    <tr>
+                        <th>Barrio</th>
+                        <th>Valor domicilio</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="barrios-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal agregar/editar -->
+<div id="modal-barrio">
+    <div class="modal-barrio-box">
+        <h3 id="modal-titulo">Agregar barrio</h3>
+        <div class="modal-field">
+            <label for="mb-barrio">Barrio</label>
+            <input type="text" id="mb-barrio" placeholder="Nombre del barrio" autocomplete="off">
+        </div>
+        <div class="modal-field">
+            <label for="mb-valor">Valor domicilio ($)</label>
+            <input type="number" id="mb-valor" placeholder="Ej: 5000" min="0" step="500">
+        </div>
+        <div class="modal-btns">
+            <button class="btn-modal-cancel" id="btn-modal-cancel">Cancelar</button>
+            <button class="btn-modal-save" id="btn-modal-save">Guardar</button>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { checkAuthPM, ROLES_ADMIN }  from './authPM.js'
+    import { initHeaderPM }             from './headerPM.js'
+    import { supabase as supabasePM }   from './supabaseConfig.js'
+
+    ;(async function init() {
+        const usuario = await checkAuthPM()
+        if (!usuario) { window.top.location.href = './index.html'; return }
+
+        // Solo admins
+        if (!ROLES_ADMIN.includes(usuario.rol)) {
+            window.parent.postMessage({ type: 'nav-switch', page: 'home' }, '*')
+            return
+        }
+
+        window._usuarioPM = usuario
+        initHeaderPM(usuario, 'barrios')
+
+        // ── Estado ───────────────────────────────────────────────────────────
+        let _sedeActual = ''
+        let _barrios    = []
+        let _query      = ''
+        let _editId     = null   // null = agregar, number = editar
+
+        // ── Cargar sedes ──────────────────────────────────────────────────────
+        const { data: sedes } = await supabasePM.from('sedes').select('id, name').order('name')
+        const sidebar = document.getElementById('sidebar-sedes')
+        ;(sedes || []).forEach((s, i) => {
+            const btn = document.createElement('button')
+            btn.className   = 'sede-nav-btn' + (i === 0 ? ' active' : '')
+            btn.textContent = s.name
+            btn.dataset.sede = s.name
+            btn.addEventListener('click', () => {
+                sidebar.querySelectorAll('.sede-nav-btn').forEach(b => b.classList.remove('active'))
+                btn.classList.add('active')
+                _sedeActual = s.name
+                document.getElementById('titulo-sede').textContent = s.name
+                document.getElementById('barrio-search').value = ''
+                _query = ''
+                cargarBarrios()
+            })
+            sidebar.appendChild(btn)
+            if (i === 0) { _sedeActual = s.name; document.getElementById('titulo-sede').textContent = s.name }
+        })
+
+        // ── Cargar barrios ────────────────────────────────────────────────────
+        async function cargarBarrios() {
+            document.getElementById('tabla-estado').textContent  = 'Cargando...'
+            document.getElementById('tabla-estado').style.display = ''
+            document.getElementById('barrios-table').style.display = 'none'
+
+            const { data, error } = await supabasePM
+                .from('barrios_domicilio')
+                .select('id, barrio, valor')
+                .eq('sede', _sedeActual)
+                .order('barrio')
+
+            if (error) {
+                document.getElementById('tabla-estado').textContent = 'Error: ' + error.message
+                return
+            }
+            _barrios = data || []
+            renderTabla()
+        }
+
+        function renderTabla() {
+            const filtrados = _query
+                ? _barrios.filter(b => b.barrio.toLowerCase().includes(_query))
+                : _barrios
+
+            const tbody = document.getElementById('barrios-tbody')
+            const tabla = document.getElementById('barrios-table')
+            const estado = document.getElementById('tabla-estado')
+
+            if (filtrados.length === 0) {
+                estado.textContent   = _query ? 'Sin resultados para la búsqueda.' : 'No hay barrios para esta sede. Haz clic en "+ Agregar".'
+                estado.style.display = ''
+                tabla.style.display  = 'none'
+                return
+            }
+
+            tbody.innerHTML = ''
+            filtrados.forEach(b => {
+                const tr = document.createElement('tr')
+                tr.innerHTML = `
+                    <td>${b.barrio}</td>
+                    <td>$${b.valor.toLocaleString()}</td>
+                    <td>
+                        <div class="td-acciones">
+                            <button class="btn-editar"   data-id="${b.id}">Editar</button>
+                            <button class="btn-eliminar" data-id="${b.id}" data-barrio="${b.barrio}">Eliminar</button>
+                        </div>
+                    </td>
+                `
+                tbody.appendChild(tr)
+            })
+
+            // Event delegation
+            tbody.onclick = (e) => {
+                const id = Number(e.target.dataset.id)
+                if (!id) return
+                if (e.target.classList.contains('btn-editar')) {
+                    const b = _barrios.find(x => x.id === id)
+                    if (b) abrirModal(b)
+                }
+                if (e.target.classList.contains('btn-eliminar')) {
+                    if (confirm(`¿Eliminar "${e.target.dataset.barrio}" de ${_sedeActual}?`)) {
+                        eliminarBarrio(id)
+                    }
+                }
+            }
+
+            estado.style.display  = 'none'
+            tabla.style.display   = ''
+        }
+
+        // ── Modal ─────────────────────────────────────────────────────────────
+        function abrirModal(barrio = null) {
+            _editId = barrio ? barrio.id : null
+            document.getElementById('modal-titulo').textContent = barrio ? 'Editar barrio' : 'Agregar barrio'
+            document.getElementById('mb-barrio').value = barrio ? barrio.barrio : ''
+            document.getElementById('mb-valor').value  = barrio ? barrio.valor  : ''
+            document.getElementById('mb-barrio').disabled = !!barrio  // no cambiar nombre al editar
+            document.getElementById('modal-barrio').classList.add('open')
+            const foco = barrio ? document.getElementById('mb-valor') : document.getElementById('mb-barrio')
+            setTimeout(() => foco.focus(), 50)
+        }
+
+        function cerrarModal() {
+            document.getElementById('modal-barrio').classList.remove('open')
+            _editId = null
+        }
+
+        document.getElementById('btn-agregar').addEventListener('click', () => abrirModal())
+        document.getElementById('btn-modal-cancel').addEventListener('click', cerrarModal)
+        document.getElementById('modal-barrio').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) cerrarModal()
+        })
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') cerrarModal()
+        })
+
+        document.getElementById('btn-modal-save').addEventListener('click', async () => {
+            const nombre = document.getElementById('mb-barrio').value.trim()
+            const valor  = parseInt(document.getElementById('mb-valor').value, 10)
+
+            if (!nombre)        return alert('El nombre del barrio es obligatorio.')
+            if (isNaN(valor) || valor < 0) return alert('El valor debe ser un número positivo.')
+
+            const btn = document.getElementById('btn-modal-save')
+            btn.disabled = true; btn.textContent = 'Guardando...'
+
+            let error
+            if (_editId) {
+                ({ error } = await supabasePM
+                    .from('barrios_domicilio')
+                    .update({ valor })
+                    .eq('id', _editId))
+            } else {
+                ({ error } = await supabasePM
+                    .from('barrios_domicilio')
+                    .insert({ sede: _sedeActual, barrio: nombre, valor }))
+            }
+
+            btn.disabled = false; btn.textContent = 'Guardar'
+
+            if (error) {
+                if (error.code === '23505') return alert('Ya existe ese barrio para esta sede.')
+                return alert('Error: ' + error.message)
+            }
+            cerrarModal()
+            cargarBarrios()
+        })
+
+        // ── Eliminar ──────────────────────────────────────────────────────────
+        async function eliminarBarrio(id) {
+            const { error } = await supabasePM
+                .from('barrios_domicilio')
+                .delete()
+                .eq('id', id)
+            if (error) return alert('Error: ' + error.message)
+            cargarBarrios()
+        }
+
+        // ── Búsqueda ──────────────────────────────────────────────────────────
+        document.getElementById('barrio-search').addEventListener('input', (e) => {
+            _query = e.target.value.toLowerCase().trim()
+            renderTabla()
+        })
+
+        // ── Frame messaging ───────────────────────────────────────────────────
+        window.addEventListener('message', (e) => {
+            if (e.data?.type === 'frame-visible') cargarBarrios()
+            if (e.data?.type === 'wa-workspace-offset') {
+                document.getElementById('workspace').style.marginLeft = e.data.offset + 'px'
+            }
+        })
+
+        // ── Init ──────────────────────────────────────────────────────────────
+        window.parent.postMessage({ type: 'frame-ready' }, '*')
+        document.body.classList.add('loaded')
+        if (_sedeActual) cargarBarrios()
+    })()
+</script>
+
+</body>
+</html>
