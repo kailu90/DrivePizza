@@ -282,19 +282,22 @@
         }
         .btn-cerrar-modal:hover { background: #f1f5f9; color: #1e293b; }
 
-        .detalle-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+        .detalle-body { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
         .det-cliente-nombre { font-size: 1.9rem; font-weight: 800; color: #1e293b; }
         .det-info-row {
             display: flex; align-items: center; gap: 6px;
             font-size: 1.3rem; color: #475569; flex-wrap: wrap;
         }
         .det-sep { color: #cbd5e1; }
-        .det-entrega-chip {
-            display: inline-flex; align-items: center; gap: 6px;
-            padding: 5px 12px; background: #f0f7fc; border-radius: 20px;
-            font-size: 1.3rem; color: var(--pm-azul); font-weight: 600;
-            align-self: flex-start;
+        /* Chip dirección/entrega */
+        .det-addr-chip {
+            display: flex; align-items: flex-start; gap: 8px;
+            padding: 8px 12px; background: #f8fafc;
+            border: 1px solid #e2e8f0; border-radius: 10px;
+            font-size: 1.3rem; color: #334155; line-height: 1.4;
         }
+        .det-addr-icon { flex-shrink: 0; margin-top: 1px; }
+        /* Obs */
         .det-obs-box {
             font-size: 1.3rem; color: #78350f;
             padding: 8px 12px; background: #fffbeb; border-radius: 8px;
@@ -303,34 +306,60 @@
         .det-section-title {
             font-size: 1.1rem; font-weight: 700; color: #94a3b8;
             text-transform: uppercase; letter-spacing: 0.05em;
+            margin-top: 4px;
         }
-        .det-prod-lista { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
-        .det-prod-item {
-            display: flex; justify-content: space-between; align-items: flex-start;
-            padding: 8px 12px; background: #f8fafc; border-radius: 8px; font-size: 1.3rem;
-        }
-        .det-prod-nombre { font-weight: 600; color: #1e293b; }
-        .det-prod-precio { color: var(--pm-azul); font-weight: 700; white-space: nowrap; margin-left: 10px; }
-        .det-prod-obs    { font-size: 1.2rem; color: #64748b; }
-        .det-prod-adic   { font-size: 1.2rem; color: #64748b; padding-left: 12px; }
+        /* Lista de productos — simple, sin precio por item */
+        .det-prod-lista { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; }
+        .det-prod-line  { font-size: 1.3rem; color: #334155; padding: 2px 0; }
+        .det-prod-obs   { font-size: 1.2rem; color: #64748b; padding-left: 16px; font-style: italic; }
+        .det-prod-adic  { font-size: 1.2rem; color: #64748b; padding-left: 16px; }
+        /* Resumen con borde */
         .det-resumen-box {
-            background: #f8fafc; border-radius: 10px; padding: 12px 16px;
+            border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 16px;
             display: flex; flex-direction: column; gap: 4px;
         }
         .det-resumen-line {
-            display: flex; justify-content: space-between;
-            font-size: 1.3rem; color: #64748b;
+            display: flex; justify-content: space-between; font-size: 1.3rem; color: #64748b;
         }
         .det-resumen-total {
             display: flex; justify-content: space-between; align-items: center;
             font-size: 1.6rem; font-weight: 800; color: var(--pm-azul);
             padding-top: 8px; border-top: 1px solid #e2e8f0; margin-top: 4px;
         }
-        /* Badge estado */
-        .badge-estado {
-            display: inline-block; padding: 3px 10px; border-radius: 20px;
-            font-size: 1.2rem; font-weight: 700;
+        /* Stepper */
+        .det-stepper { display: flex; align-items: flex-start; padding: 4px 0; }
+        .det-step {
+            flex: 1; display: flex; flex-direction: column; align-items: center;
+            gap: 4px; position: relative;
         }
+        .det-step:not(:last-child)::after {
+            content: ''; position: absolute;
+            top: 17px; left: 50%; width: 100%; height: 2px;
+            background: #e2e8f0; z-index: 0;
+        }
+        .det-step--done:not(:last-child)::after   { background: #22c55e; }
+        .det-step--active:not(:last-child)::after { background: #e2e8f0; }
+        .det-step__circle {
+            width: 36px; height: 36px; border-radius: 50%;
+            border: 2px solid #e2e8f0; background: #fff; color: #94a3b8;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.3rem; position: relative; z-index: 1;
+        }
+        .det-step--done   .det-step__circle { background: #22c55e; border-color: #22c55e; color: #fff; font-size: 1.4rem; }
+        .det-step--active .det-step__circle { background: var(--pm-azul); border-color: var(--pm-azul); color: #fff; }
+        .det-step__label { font-size: 1.1rem; color: #94a3b8; font-weight: 600; text-align: center; line-height: 1.3; }
+        .det-step--done   .det-step__label { color: #22c55e; }
+        .det-step--active .det-step__label { color: var(--pm-azul); font-weight: 700; }
+        /* Botón cancelar en modal */
+        .btn-cancelar-det {
+            width: 100%; padding: 11px; border-radius: 10px;
+            border: 1.5px solid #fca5a5; background: #fff;
+            color: #ef4444; font-size: 1.4rem; font-weight: 700;
+            cursor: pointer; font-family: inherit; transition: background 0.15s;
+        }
+        .btn-cancelar-det:hover { background: #fff1f2; }
+        /* Badge estado */
+        .badge-estado { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 1.2rem; font-weight: 700; }
         .badge-pendiente   { background: #fef3c7; color: #92400e; }
         .badge-preparacion { background: #dbeafe; color: #1e40af; }
         .badge-despachado  { background: #ede9fe; color: #5b21b6; }
@@ -414,14 +443,12 @@
                 <span class="det-sep">·</span>
                 👤 <span id="det-asesor"></span>
             </div>
-            <div class="det-info-row">
-                <span id="det-estado-badge"></span>
-                <span class="det-sep" id="det-pago-sep" style="display:none">·</span>
-                💳 <strong id="det-pago" style="display:none"></strong>
+            <div class="det-info-row" id="det-pago-row" style="display:none">
+                Pago: <strong id="det-pago"></strong>
             </div>
-            <div class="det-entrega-chip" id="det-entrega" style="display:none"></div>
-            <div class="det-info-row" id="det-dir-wrap" style="display:none; color:#64748b;">
-                📍 <span id="det-direccion"></span>
+            <div class="det-addr-chip" id="det-addr" style="display:none">
+                <span class="det-addr-icon" id="det-addr-icon"></span>
+                <span id="det-addr-texto"></span>
             </div>
             <div class="det-obs-box" id="det-obs-wrap" style="display:none">
                 <span id="det-obs"></span>
@@ -429,6 +456,25 @@
             <div class="det-section-title">Productos</div>
             <ul class="det-prod-lista" id="det-productos"></ul>
             <div class="det-resumen-box" id="det-resumen-box"></div>
+            <div class="det-stepper" id="det-stepper">
+                <div class="det-step" id="det-step-0">
+                    <div class="det-step__circle">📋</div>
+                    <div class="det-step__label">Pendiente</div>
+                </div>
+                <div class="det-step" id="det-step-1">
+                    <div class="det-step__circle">👨‍🍳</div>
+                    <div class="det-step__label">Preparando</div>
+                </div>
+                <div class="det-step" id="det-step-2">
+                    <div class="det-step__circle">🛵</div>
+                    <div class="det-step__label">Despachado</div>
+                </div>
+                <div class="det-step" id="det-step-3">
+                    <div class="det-step__circle">✓</div>
+                    <div class="det-step__label">Entregado</div>
+                </div>
+            </div>
+            <button class="btn-cancelar-det" id="btn-cancelar-det" style="display:none">× Cancelar pedido</button>
         </div>
     </div>
 </div>
@@ -671,51 +717,42 @@
         }
 
         // ── Modal detalle ─────────────────────────────────────────────────────
+        const STEP_ESTADOS = ['pendiente', 'en preparacion', 'despachado', 'entregado']
+        const STEP_ICONS   = ['📋', '👨‍🍳', '🛵', '✓']
+        const PAGO_LABELS  = { efectivo: 'Efectivo', transferencia: 'Transferencia', datafono: 'Datáfono' }
+
         function abrirDetalle(p) {
-            document.getElementById('det-titulo').textContent    = `#${p.id}`
+            document.getElementById('det-titulo').textContent     = `#${p.id}`
             document.getElementById('det-fecha-dia').textContent  = fmtDia(p.created_at)
             document.getElementById('det-fecha-hora').textContent = fmtHora(p.created_at)
-            document.getElementById('det-nombre').textContent   = p.nombre || '—'
-            document.getElementById('det-telefono').textContent = p.telefono || '—'
-            document.getElementById('det-sede').textContent     = p.sede || '—'
-            document.getElementById('det-asesor').textContent   = p.asesor || '—'
-
-            // Estado badge
-            document.getElementById('det-estado-badge').innerHTML = badgeHTML(p.estado)
+            document.getElementById('det-nombre').textContent     = p.nombre || '—'
+            document.getElementById('det-telefono').textContent   = p.telefono || '—'
+            document.getElementById('det-sede').textContent       = p.sede || '—'
+            document.getElementById('det-asesor').textContent     = p.asesor || '—'
 
             // Pago
-            const pagoEl  = document.getElementById('det-pago')
-            const pagoSep = document.getElementById('det-pago-sep')
-            const PAGO_LABELS = { efectivo: 'Efectivo', transferencia: 'Transferencia', datafono: 'Datáfono' }
+            const pagoRow = document.getElementById('det-pago-row')
             if (p.pago) {
-                pagoEl.textContent   = PAGO_LABELS[p.pago] || p.pago
-                pagoEl.style.display = ''
-                pagoSep.style.display = ''
+                document.getElementById('det-pago').textContent = PAGO_LABELS[p.pago] || p.pago
+                pagoRow.style.display = ''
             } else {
-                pagoEl.style.display  = 'none'
-                pagoSep.style.display = 'none'
+                pagoRow.style.display = 'none'
             }
 
-            // Entrega
-            const entregaEl = document.getElementById('det-entrega')
+            // Chip dirección + entrega
+            const addrEl   = document.getElementById('det-addr')
+            const addrIcon = document.getElementById('det-addr-icon')
+            const addrText = document.getElementById('det-addr-texto')
             if (p.domicilio?.tipo === 'recoger') {
-                entregaEl.textContent   = '🏪 Recoger en tienda'
-                entregaEl.style.display = ''
-            } else if (p.domicilio?.barrio) {
-                const val = p.domicilio.valor > 0 ? ` · $${p.domicilio.valor.toLocaleString()}` : ''
-                entregaEl.textContent   = `🛵 ${p.domicilio.barrio}${val}`
-                entregaEl.style.display = ''
+                addrIcon.textContent = '🏪'
+                addrText.textContent = 'Recoger en tienda'
+                addrEl.style.display = ''
+            } else if (p.domicilio?.barrio || p.direccion) {
+                addrIcon.textContent = '📍'
+                addrText.textContent = [p.direccion, p.domicilio?.barrio].filter(Boolean).join(' · ')
+                addrEl.style.display = ''
             } else {
-                entregaEl.style.display = 'none'
-            }
-
-            // Dirección
-            const dirWrap = document.getElementById('det-dir-wrap')
-            if (p.direccion) {
-                document.getElementById('det-direccion').textContent = p.direccion
-                dirWrap.style.display = ''
-            } else {
-                dirWrap.style.display = 'none'
+                addrEl.style.display = 'none'
             }
 
             // Observación
@@ -727,25 +764,17 @@
                 obsWrap.style.display = 'none'
             }
 
-            // Productos
+            // Productos — simple, sin precio por línea
             const lista = document.getElementById('det-productos')
             lista.innerHTML = ''
-            const productos = Array.isArray(p.productos) ? p.productos : []
-            productos.forEach(prod => {
-                const li = document.createElement('li')
-                li.className = 'det-prod-item'
+            ;(Array.isArray(p.productos) ? p.productos : []).forEach(prod => {
+                const li    = document.createElement('li')
                 const qty   = `${prod.qty || 1}× `
                 const obs   = prod.obs ? `<div class="det-prod-obs">📝 ${prod.obs}</div>` : ''
                 const adics = (prod.adiciones || []).map(a =>
-                    `<div class="det-prod-adic">↳ ${a.nombre} × ${a.qty} — $${(a.precio * a.qty).toLocaleString()}</div>`
+                    `<div class="det-prod-adic">↳ ${a.nombre}${a.qty > 1 ? ' ×' + a.qty : ''}</div>`
                 ).join('')
-                li.innerHTML = `
-                    <div>
-                        <div class="det-prod-nombre">${qty}${prod.nombre}</div>
-                        ${obs}${adics}
-                    </div>
-                    <div class="det-prod-precio">$${((prod.precio || 0) * (prod.qty || 1)).toLocaleString()}</div>
-                `
+                li.innerHTML = `<div class="det-prod-line">${qty}${prod.nombre}${obs}${adics}</div>`
                 lista.appendChild(li)
             })
 
@@ -753,12 +782,45 @@
             const domi = p.domicilio?.valor || 0
             const prodsTotal = (p.total || 0) - domi
             const domiLine = domi > 0
-                ? `<div class="det-resumen-line"><span>Domicilio</span><span>$${domi.toLocaleString()}</span></div>` : ''
+                ? `<div class="det-resumen-line"><span>Domicilio:</span><span>$${domi.toLocaleString()}</span></div>` : ''
             document.getElementById('det-resumen-box').innerHTML = `
-                <div class="det-resumen-line"><span>Productos</span><span>$${prodsTotal.toLocaleString()}</span></div>
+                <div class="det-resumen-line"><span>Productos:</span><span>$${prodsTotal.toLocaleString()}</span></div>
                 ${domiLine}
-                <div class="det-resumen-total"><span>TOTAL</span><span>$${(p.total || 0).toLocaleString()}</span></div>
+                <div class="det-resumen-total"><span>TOTAL:</span><span>$${(p.total || 0).toLocaleString()}</span></div>
             `
+
+            // Stepper
+            const stepIdx = STEP_ESTADOS.indexOf(p.estado) // -1 si cancelado
+            for (let i = 0; i < 4; i++) {
+                const stepEl   = document.getElementById(`det-step-${i}`)
+                const circleEl = stepEl.querySelector('.det-step__circle')
+                circleEl.textContent = (i < stepIdx) ? '✓' : STEP_ICONS[i]
+                stepEl.className = 'det-step' +
+                    (i < stepIdx ? ' det-step--done' : i === stepIdx ? ' det-step--active' : '')
+            }
+            document.getElementById('det-stepper').style.display = p.estado === 'cancelado' ? 'none' : ''
+
+            // Botón cancelar
+            const cancelBtn = document.getElementById('btn-cancelar-det')
+            const cancelable = ['pendiente', 'en preparacion', 'despachado'].includes(p.estado)
+            cancelBtn.style.display = cancelable ? '' : 'none'
+            cancelBtn.disabled = false
+            cancelBtn.textContent = '× Cancelar pedido'
+            cancelBtn.onclick = async () => {
+                if (!confirm(`¿Cancelar el pedido #${p.id}?`)) return
+                cancelBtn.disabled = true
+                cancelBtn.textContent = 'Cancelando...'
+                const { error } = await supabasePM.from('pedidos').update({ estado: 'cancelado' }).eq('id', p.id)
+                if (error) {
+                    alert('Error: ' + error.message)
+                    cancelBtn.disabled = false
+                    cancelBtn.textContent = '× Cancelar pedido'
+                    return
+                }
+                document.getElementById('modal-detalle').classList.remove('open')
+                await cargarActivos()
+            }
+
             document.getElementById('modal-detalle').classList.add('open')
         }
 

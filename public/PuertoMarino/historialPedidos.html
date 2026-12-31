@@ -187,19 +187,20 @@
         }
         .btn-cerrar-modal:hover { background: #f1f5f9; color: #1e293b; }
 
-        .detalle-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+        .detalle-body { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
         .det-cliente-nombre { font-size: 1.9rem; font-weight: 800; color: #1e293b; }
         .det-info-row {
             display: flex; align-items: center; gap: 6px;
             font-size: 1.3rem; color: #475569; flex-wrap: wrap;
         }
         .det-sep { color: #cbd5e1; }
-        .det-entrega-chip {
-            display: inline-flex; align-items: center; gap: 6px;
-            padding: 5px 12px; background: #f0f7fc; border-radius: 20px;
-            font-size: 1.3rem; color: var(--pm-azul); font-weight: 600;
-            align-self: flex-start;
+        .det-addr-chip {
+            display: flex; align-items: flex-start; gap: 8px;
+            padding: 8px 12px; background: #f8fafc;
+            border: 1px solid #e2e8f0; border-radius: 10px;
+            font-size: 1.3rem; color: #334155; line-height: 1.4;
         }
+        .det-addr-icon { flex-shrink: 0; margin-top: 1px; }
         .det-obs-box {
             font-size: 1.3rem; color: #78350f;
             padding: 8px 12px; background: #fffbeb; border-radius: 8px;
@@ -207,35 +208,25 @@
         }
         .det-section-title {
             font-size: 1.1rem; font-weight: 700; color: #94a3b8;
-            text-transform: uppercase; letter-spacing: 0.05em;
+            text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px;
         }
-        .det-prod-lista { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
-        .det-prod-item {
-            display: flex; justify-content: space-between; align-items: flex-start;
-            padding: 8px 12px; background: #f8fafc; border-radius: 8px; font-size: 1.3rem;
-        }
-        .det-prod-nombre { font-weight: 600; color: #1e293b; }
-        .det-prod-precio { color: var(--pm-azul); font-weight: 700; white-space: nowrap; margin-left: 10px; }
-        .det-prod-obs    { font-size: 1.2rem; color: #64748b; }
-        .det-prod-adic   { font-size: 1.2rem; color: #64748b; padding-left: 12px; }
+        .det-prod-lista { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; }
+        .det-prod-line  { font-size: 1.3rem; color: #334155; padding: 2px 0; }
+        .det-prod-obs   { font-size: 1.2rem; color: #64748b; padding-left: 16px; font-style: italic; }
+        .det-prod-adic  { font-size: 1.2rem; color: #64748b; padding-left: 16px; }
         .det-resumen-box {
-            background: #f8fafc; border-radius: 10px; padding: 12px 16px;
+            border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 16px;
             display: flex; flex-direction: column; gap: 4px;
         }
         .det-resumen-line {
-            display: flex; justify-content: space-between;
-            font-size: 1.3rem; color: #64748b;
+            display: flex; justify-content: space-between; font-size: 1.3rem; color: #64748b;
         }
         .det-resumen-total {
             display: flex; justify-content: space-between; align-items: center;
             font-size: 1.6rem; font-weight: 800; color: var(--pm-azul);
             padding-top: 8px; border-top: 1px solid #e2e8f0; margin-top: 4px;
         }
-        /* Badge estado */
-        .badge-estado {
-            display: inline-block; padding: 3px 10px; border-radius: 20px;
-            font-size: 1.2rem; font-weight: 700;
-        }
+        .badge-estado { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 1.2rem; font-weight: 700; }
         .badge-pendiente   { background: #fef3c7; color: #92400e; }
         .badge-preparacion { background: #dbeafe; color: #1e40af; }
         .badge-despachado  { background: #ede9fe; color: #5b21b6; }
@@ -339,11 +330,11 @@
             <div class="det-info-row">
                 <span id="det-estado-badge"></span>
                 <span class="det-sep" id="det-pago-sep" style="display:none">·</span>
-                💳 <strong id="det-pago" style="display:none"></strong>
+                <span id="det-pago-row" style="display:none">Pago: <strong id="det-pago"></strong></span>
             </div>
-            <div class="det-entrega-chip" id="det-entrega" style="display:none"></div>
-            <div class="det-info-row" id="det-dir-wrap" style="display:none; color:#64748b;">
-                📍 <span id="det-direccion"></span>
+            <div class="det-addr-chip" id="det-addr" style="display:none">
+                <span class="det-addr-icon" id="det-addr-icon"></span>
+                <span id="det-addr-texto"></span>
             </div>
             <div class="det-obs-box" id="det-obs-wrap" style="display:none">
                 <span id="det-obs"></span>
@@ -516,6 +507,8 @@
         }
 
         // ── Modal detalle ─────────────────────────────────────────────────────
+        const PAGO_LABELS = { efectivo: 'Efectivo', transferencia: 'Transferencia', datafono: 'Datáfono' }
+
         function fmtDia(isoStr) {
             return new Date(isoStr).toLocaleDateString('es-CO', {
                 timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric'
@@ -528,50 +521,43 @@
         }
 
         function abrirDetalle(p) {
-            document.getElementById('det-titulo').textContent    = `#${p.id}`
+            document.getElementById('det-titulo').textContent     = `#${p.id}`
             document.getElementById('det-fecha-dia').textContent  = fmtDia(p.created_at)
             document.getElementById('det-fecha-hora').textContent = fmtHora(p.created_at)
-            document.getElementById('det-nombre').textContent   = p.nombre || '—'
-            document.getElementById('det-telefono').textContent = p.telefono || '—'
-            document.getElementById('det-sede').textContent     = p.sede || '—'
-            document.getElementById('det-asesor').textContent   = p.asesor || '—'
+            document.getElementById('det-nombre').textContent     = p.nombre || '—'
+            document.getElementById('det-telefono').textContent   = p.telefono || '—'
+            document.getElementById('det-sede').textContent       = p.sede || '—'
+            document.getElementById('det-asesor').textContent     = p.asesor || '—'
 
             // Estado badge
             document.getElementById('det-estado-badge').innerHTML = badgeHTML(p.estado)
 
             // Pago
-            const pagoEl  = document.getElementById('det-pago')
+            const pagoRow = document.getElementById('det-pago-row')
             const pagoSep = document.getElementById('det-pago-sep')
-            const PAGO_LABELS = { efectivo: 'Efectivo', transferencia: 'Transferencia', datafono: 'Datáfono' }
             if (p.pago) {
-                pagoEl.textContent    = PAGO_LABELS[p.pago] || p.pago
-                pagoEl.style.display  = ''
+                document.getElementById('det-pago').textContent = PAGO_LABELS[p.pago] || p.pago
+                pagoRow.style.display = ''
                 pagoSep.style.display = ''
             } else {
-                pagoEl.style.display  = 'none'
+                pagoRow.style.display = 'none'
                 pagoSep.style.display = 'none'
             }
 
-            // Entrega
-            const entregaEl = document.getElementById('det-entrega')
+            // Chip dirección + entrega
+            const addrEl   = document.getElementById('det-addr')
+            const addrIcon = document.getElementById('det-addr-icon')
+            const addrText = document.getElementById('det-addr-texto')
             if (p.domicilio?.tipo === 'recoger') {
-                entregaEl.textContent   = '🏪 Recoger en tienda'
-                entregaEl.style.display = ''
-            } else if (p.domicilio?.barrio) {
-                const val = p.domicilio.valor > 0 ? ` · $${p.domicilio.valor.toLocaleString()}` : ''
-                entregaEl.textContent   = `🛵 ${p.domicilio.barrio}${val}`
-                entregaEl.style.display = ''
+                addrIcon.textContent = '🏪'
+                addrText.textContent = 'Recoger en tienda'
+                addrEl.style.display = ''
+            } else if (p.domicilio?.barrio || p.direccion) {
+                addrIcon.textContent = '📍'
+                addrText.textContent = [p.direccion, p.domicilio?.barrio].filter(Boolean).join(' · ')
+                addrEl.style.display = ''
             } else {
-                entregaEl.style.display = 'none'
-            }
-
-            // Dirección
-            const dirWrap = document.getElementById('det-dir-wrap')
-            if (p.direccion) {
-                document.getElementById('det-direccion').textContent = p.direccion
-                dirWrap.style.display = ''
-            } else {
-                dirWrap.style.display = 'none'
+                addrEl.style.display = 'none'
             }
 
             // Observación
@@ -583,25 +569,17 @@
                 obsWrap.style.display = 'none'
             }
 
-            // Productos
+            // Productos — simple, sin precio por línea
             const lista = document.getElementById('det-productos')
             lista.innerHTML = ''
-            const productos = Array.isArray(p.productos) ? p.productos : []
-            productos.forEach(prod => {
-                const li = document.createElement('li')
-                li.className = 'det-prod-item'
+            ;(Array.isArray(p.productos) ? p.productos : []).forEach(prod => {
+                const li    = document.createElement('li')
                 const qty   = `${prod.qty || 1}× `
                 const obs   = prod.obs ? `<div class="det-prod-obs">📝 ${prod.obs}</div>` : ''
                 const adics = (prod.adiciones || []).map(a =>
-                    `<div class="det-prod-adic">↳ ${a.nombre} × ${a.qty} — $${(a.precio * a.qty).toLocaleString()}</div>`
+                    `<div class="det-prod-adic">↳ ${a.nombre}${a.qty > 1 ? ' ×' + a.qty : ''}</div>`
                 ).join('')
-                li.innerHTML = `
-                    <div>
-                        <div class="det-prod-nombre">${qty}${prod.nombre}</div>
-                        ${obs}${adics}
-                    </div>
-                    <div class="det-prod-precio">$${((prod.precio || 0) * (prod.qty || 1)).toLocaleString()}</div>
-                `
+                li.innerHTML = `<div class="det-prod-line">${qty}${prod.nombre}${obs}${adics}</div>`
                 lista.appendChild(li)
             })
 
@@ -609,11 +587,11 @@
             const domi = p.domicilio?.valor || 0
             const prodsTotal = (p.total || 0) - domi
             const domiLine = domi > 0
-                ? `<div class="det-resumen-line"><span>Domicilio</span><span>$${domi.toLocaleString()}</span></div>` : ''
+                ? `<div class="det-resumen-line"><span>Domicilio:</span><span>$${domi.toLocaleString()}</span></div>` : ''
             document.getElementById('det-resumen-box').innerHTML = `
-                <div class="det-resumen-line"><span>Productos</span><span>$${prodsTotal.toLocaleString()}</span></div>
+                <div class="det-resumen-line"><span>Productos:</span><span>$${prodsTotal.toLocaleString()}</span></div>
                 ${domiLine}
-                <div class="det-resumen-total"><span>TOTAL</span><span>$${(p.total || 0).toLocaleString()}</span></div>
+                <div class="det-resumen-total"><span>TOTAL:</span><span>$${(p.total || 0).toLocaleString()}</span></div>
             `
             document.getElementById('modal-detalle').classList.add('open')
         }
