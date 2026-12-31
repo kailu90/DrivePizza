@@ -247,9 +247,16 @@
         .btn-tamano strong { color: var(--pm-azul, #0D4C73); }
 
         /* ── Barrio domicilio ── */
-        #barrio-field-pm { display: none; }
         .barrio-row { display: flex; gap: 8px; align-items: center; }
-        .barrio-row input { flex: 1; }
+        .barrio-row select { flex: 1; }
+        #co-barrio {
+            padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px;
+            font-size: 1.4rem; font-family: inherit; color: #1e293b;
+            background: #fff; cursor: pointer;
+            transition: border-color 0.15s;
+        }
+        #co-barrio:focus { outline: none; border-color: var(--pm-azul, #0D4C73); }
+        #co-barrio:disabled { background: #f8fafc; color: #94a3b8; cursor: not-allowed; }
         #co-domicilio-precio {
             font-weight: 700; color: var(--pm-azul, #0D4C73);
             font-size: 1.4rem; white-space: nowrap; min-width: 70px;
@@ -321,12 +328,12 @@
             <label>Sede</label>
             <div class="modal-sede-toggle" id="co-sedes"></div>
         </div>
-        <div id="barrio-field-pm">
+        <div>
             <label>Barrio (domicilio)</label>
             <div class="barrio-row">
-                <input type="text" id="co-barrio" list="co-barrios-list"
-                       placeholder="Escribe el barrio...">
-                <datalist id="co-barrios-list"></datalist>
+                <select id="co-barrio" disabled>
+                    <option value="">— Selecciona una sede primero —</option>
+                </select>
                 <span id="co-domicilio-precio"></span>
             </div>
         </div>
@@ -669,35 +676,32 @@
     }
 
     async function _cargarBarriosDeSede(sedeNombre) {
+        const sel = document.getElementById('co-barrio')
+        sel.disabled = true
+        sel.innerHTML = '<option value="">Cargando...</option>'
+        _domicilioValor = 0
+        document.getElementById('co-domicilio-precio').textContent = ''
+
         const { data } = await supabasePM
             .from('barrios_domicilio')
             .select('barrio, valor')
             .eq('sede', sedeNombre)
             .order('barrio')
         _barrios = data || []
-        const dl = document.getElementById('co-barrios-list')
-        dl.innerHTML = ''
+
+        sel.innerHTML = '<option value="">— Selecciona barrio —</option>'
         _barrios.forEach(b => {
             const opt = document.createElement('option')
-            opt.value = b.barrio
-            dl.appendChild(opt)
+            opt.value       = b.barrio
+            opt.textContent = `${b.barrio}  $${b.valor.toLocaleString()}`
+            sel.appendChild(opt)
         })
-        const barrioField = document.getElementById('barrio-field-pm')
-        const barrioInput = document.getElementById('co-barrio')
-        barrioInput.value = ''
-        _domicilioValor = 0
-        document.getElementById('co-domicilio-precio').textContent = ''
-        if (_barrios.length > 0) {
-            barrioField.style.display = 'block'
-            setTimeout(() => barrioInput.focus(), 50)
-        } else {
-            barrioField.style.display = 'none'
-        }
+        sel.disabled = _barrios.length === 0
     }
 
-    document.getElementById('co-barrio').addEventListener('input', (e) => {
-        const nombre = e.target.value.trim()
-        const b = _barrios.find(x => x.barrio.toLowerCase() === nombre.toLowerCase())
+    document.getElementById('co-barrio').addEventListener('change', (e) => {
+        const nombre = e.target.value
+        const b = _barrios.find(x => x.barrio === nombre)
         _domicilioValor = b ? b.valor : 0
         document.getElementById('co-domicilio-precio').textContent = b ? `$${b.valor.toLocaleString()}` : ''
     })
@@ -719,10 +723,10 @@
 
     window.cerrarCheckout = function() {
         document.getElementById('modal-checkout').classList.remove('open')
-        document.getElementById('barrio-field-pm').style.display = 'none'
-        document.getElementById('co-barrio').value = ''
+        const sel = document.getElementById('co-barrio')
+        sel.innerHTML = '<option value="">— Selecciona una sede primero —</option>'
+        sel.disabled = true
         document.getElementById('co-domicilio-precio').textContent = ''
-        document.getElementById('co-barrios-list').innerHTML = ''
         _barrios = []
         _domicilioValor = 0
         document.querySelectorAll('#co-sedes .sede-btn-pm').forEach(b => b.classList.remove('active'))
@@ -739,7 +743,7 @@
         if (!telefono) return alert('El teléfono es obligatorio.')
         if (!sedeBtnAc) return alert('Selecciona una sede.')
 
-        const barrioInput = document.getElementById('co-barrio').value.trim()
+        const barrioInput = document.getElementById('co-barrio').value
         const domicilioObj = (_domicilioValor > 0 && barrioInput)
             ? { barrio: barrioInput, valor: _domicilioValor } : null
         const totalProductos = carrito.reduce((s, i) => s + i.precio * i.qty, 0)
