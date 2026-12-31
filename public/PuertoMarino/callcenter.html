@@ -286,6 +286,32 @@
             font-weight: 700; color: var(--pm-azul, #0D4C73);
             font-size: 1.4rem; margin-top: 4px; display: block;
         }
+
+        /* ── Checkout — entrega y pago toggles ── */
+        .entrega-toggle, .pago-toggle {
+            display: flex; gap: 8px;
+        }
+        .entrega-btn, .pago-btn {
+            flex: 1; padding: 10px 8px;
+            border-radius: 10px; border: 1.5px solid #cbd5e1;
+            background: #fff; cursor: pointer;
+            font-size: 1.3rem; font-weight: 600; color: #475569;
+            transition: all 0.15s; text-align: center;
+        }
+        .entrega-btn:hover, .pago-btn:hover {
+            border-color: var(--pm-azul, #0D4C73);
+            color: var(--pm-azul, #0D4C73);
+        }
+        .entrega-btn.active, .pago-btn.active {
+            background: var(--pm-azul, #0D4C73);
+            color: #fff; border-color: var(--pm-azul, #0D4C73);
+        }
+        /* Campos domicilio: ocultos cuando es "recoger" */
+        #co-fields-domicilio { display: flex; flex-direction: column; gap: 14px; }
+        #co-fields-domicilio.oculto { display: none; }
+        /* Nombre + Teléfono en dos columnas */
+        .co-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media (max-width: 480px) { .co-row-2 { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body class="pm-page">
@@ -341,42 +367,73 @@
     <div class="modal-box">
         <h3>Datos del cliente</h3>
 
-        <div>
-            <label>Nombre</label>
-            <input type="text" id="co-nombre" placeholder="Nombre completo" autocomplete="off">
-        </div>
-        <div>
-            <label>Teléfono</label>
-            <input type="tel" id="co-telefono" placeholder="3001234567" autocomplete="off">
-        </div>
+        <!-- Sede -->
         <div>
             <label>Sede</label>
             <div class="modal-sede-toggle" id="co-sedes"></div>
         </div>
+
+        <!-- Domicilio / Recoger -->
         <div>
-            <label>Barrio (domicilio)</label>
-            <div class="barrio-search-wrap">
-                <input type="text" id="co-barrio" disabled
-                       placeholder="— Selecciona una sede primero —"
-                       autocomplete="off">
-                <div id="co-barrio-resultados"></div>
+            <div class="entrega-toggle" id="co-entrega-toggle">
+                <button type="button" class="entrega-btn active" data-entrega="domicilio">🛵 Domicilio</button>
+                <button type="button" class="entrega-btn" data-entrega="recoger">🏪 Recoger en tienda</button>
             </div>
-            <span id="co-domicilio-precio"></span>
         </div>
+
+        <!-- Nombre + Teléfono -->
+        <div class="co-row-2">
+            <div>
+                <label>Teléfono</label>
+                <input type="tel" id="co-telefono" placeholder="3001234567" autocomplete="off">
+            </div>
+            <div>
+                <label>Nombre</label>
+                <input type="text" id="co-nombre" placeholder="Nombre cliente" autocomplete="off">
+            </div>
+        </div>
+
+        <!-- Barrio + Dirección (solo domicilio) -->
+        <div id="co-fields-domicilio">
+            <div>
+                <label>Barrio</label>
+                <div class="barrio-search-wrap">
+                    <input type="text" id="co-barrio" disabled
+                           placeholder="— Selecciona una sede primero —"
+                           autocomplete="off">
+                    <div id="co-barrio-resultados"></div>
+                </div>
+                <span id="co-domicilio-precio"></span>
+            </div>
+            <div style="margin-top:14px;">
+                <label>Dirección</label>
+                <input type="text" id="co-direccion" placeholder="Dirección de entrega" autocomplete="off">
+            </div>
+        </div>
+
+        <!-- Tipo de pago -->
         <div>
-            <label>Dirección</label>
-            <input type="text" id="co-direccion" placeholder="Dirección de entrega" autocomplete="off">
+            <label>Tipo de pago</label>
+            <div class="pago-toggle" id="co-pago-toggle">
+                <button type="button" class="pago-btn active" data-pago="efectivo">💵 Efectivo</button>
+                <button type="button" class="pago-btn" data-pago="transferencia">📱 Transferencia</button>
+                <button type="button" class="pago-btn" data-pago="datafono">💳 Datáfono</button>
+            </div>
         </div>
+
+        <!-- Observaciones -->
         <div>
             <label>Observaciones</label>
             <textarea id="co-obs" placeholder="Alguna indicación especial..."></textarea>
         </div>
 
+        <!-- Resumen -->
         <div class="modal-resumen" id="co-resumen"></div>
 
+        <!-- Botones -->
         <div class="modal-btns">
             <button id="btn-cancelar-modal" onclick="cerrarCheckout()">Cancelar</button>
-            <button id="btn-confirmar" onclick="confirmarPedido()">Confirmar pedido</button>
+            <button id="btn-confirmar" onclick="confirmarPedido()">Enviar pedido</button>
         </div>
     </div>
 </div>
@@ -395,6 +452,8 @@
     let _adicionesParent = null
     let _barrios = []
     let _domicilioValor = 0
+    let _tipoEntrega = 'domicilio'
+    let _tipoPago    = 'efectivo'
     const _cartEmptyEl = document.getElementById('cart-empty')
 
     // ── Auth ──────────────────────────────────────────────────────────────────
@@ -687,19 +746,53 @@
         container.innerHTML = ''
         _sedes.forEach(s => {
             const btn = document.createElement('button')
-            btn.type      = 'button'
-            btn.className = 'sede-btn-pm'
-            btn.dataset.id  = s.id
+            btn.type           = 'button'
+            btn.className      = 'sede-btn-pm'
+            btn.dataset.id     = s.id
             btn.dataset.nombre = s.name
-            btn.textContent   = s.name
+            btn.textContent    = s.name
             btn.addEventListener('click', () => {
                 container.querySelectorAll('.sede-btn-pm').forEach(b => b.classList.remove('active'))
                 btn.classList.add('active')
-                _cargarBarriosDeSede(s.name)
+                if (_tipoEntrega === 'domicilio') _cargarBarriosDeSede(s.name)
             })
             container.appendChild(btn)
         })
     }
+
+    // ── Toggle entrega (domicilio / recoger) ──────────────────────────────────
+    document.getElementById('co-entrega-toggle').addEventListener('click', (e) => {
+        const btn = e.target.closest('.entrega-btn')
+        if (!btn) return
+        _tipoEntrega = btn.dataset.entrega
+        document.querySelectorAll('.entrega-btn').forEach(b => b.classList.toggle('active', b === btn))
+        const domFields = document.getElementById('co-fields-domicilio')
+        if (_tipoEntrega === 'recoger') {
+            domFields.classList.add('oculto')
+            // Limpiar selección de barrio
+            const input = document.getElementById('co-barrio')
+            input.value       = ''
+            input.disabled    = true
+            input.placeholder = '— Selecciona una sede primero —'
+            document.getElementById('co-barrio-resultados').style.display = 'none'
+            document.getElementById('co-domicilio-precio').textContent = ''
+            _barrios        = []
+            _domicilioValor = 0
+        } else {
+            domFields.classList.remove('oculto')
+            // Si ya hay sede activa, cargar barrios
+            const sedeActiva = document.querySelector('#co-sedes .sede-btn-pm.active')
+            if (sedeActiva) _cargarBarriosDeSede(sedeActiva.dataset.nombre)
+        }
+    })
+
+    // ── Toggle pago ───────────────────────────────────────────────────────────
+    document.getElementById('co-pago-toggle').addEventListener('click', (e) => {
+        const btn = e.target.closest('.pago-btn')
+        if (!btn) return
+        _tipoPago = btn.dataset.pago
+        document.querySelectorAll('.pago-btn').forEach(b => b.classList.toggle('active', b === btn))
+    })
 
     async function _cargarBarriosDeSede(sedeNombre) {
         const input = document.getElementById('co-barrio')
@@ -778,15 +871,24 @@
                 .join('')
             return `${i.qty}× ${i.nombre} — $${(i.precio * i.qty).toLocaleString()}${adics}`
         }).join('<br>')
+        _actualizarResumen(lines, total)
+        document.getElementById('modal-checkout').classList.add('open')
+        document.getElementById('co-telefono').focus()
+    }
+
+    function _actualizarResumen(lines, total) {
         const domiLine = _domicilioValor > 0
             ? `<br><span style="color:#64748b;font-size:1.2rem;">Domicilio: $${_domicilioValor.toLocaleString()}</span>` : ''
-        document.getElementById('co-resumen').innerHTML = `${lines}${domiLine}<div class="modal-resumen-total">Total: $${(total + _domicilioValor).toLocaleString()}</div>`
-        document.getElementById('modal-checkout').classList.add('open')
-        document.getElementById('co-nombre').focus()
+        const grandTotal = total !== undefined
+            ? total : carrito.reduce((s, i) => s + i.precio * i.qty, 0)
+        document.getElementById('co-resumen').innerHTML =
+            `${lines || carrito.filter(i=>!i.parentId).map(i=>`${i.qty}× ${i.nombre} — $${(i.precio*i.qty).toLocaleString()}`).join('<br>')}` +
+            `${domiLine}<div class="modal-resumen-total">Total: $${(grandTotal + _domicilioValor).toLocaleString()}</div>`
     }
 
     window.cerrarCheckout = function() {
         document.getElementById('modal-checkout').classList.remove('open')
+        // Reset barrio
         const input = document.getElementById('co-barrio')
         input.value       = ''
         input.disabled    = true
@@ -795,23 +897,40 @@
         document.getElementById('co-domicilio-precio').textContent = ''
         _barrios        = []
         _domicilioValor = 0
+        // Reset sede
         document.querySelectorAll('#co-sedes .sede-btn-pm').forEach(b => b.classList.remove('active'))
+        // Reset entrega → domicilio
+        _tipoEntrega = 'domicilio'
+        document.querySelectorAll('.entrega-btn').forEach(b =>
+            b.classList.toggle('active', b.dataset.entrega === 'domicilio'))
+        document.getElementById('co-fields-domicilio').classList.remove('oculto')
+        // Reset pago → efectivo
+        _tipoPago = 'efectivo'
+        document.querySelectorAll('.pago-btn').forEach(b =>
+            b.classList.toggle('active', b.dataset.pago === 'efectivo'))
     }
 
     window.confirmarPedido = async function() {
         const nombre    = document.getElementById('co-nombre').value.trim()
         const telefono  = document.getElementById('co-telefono').value.trim()
         const sedeBtnAc = document.querySelector('#co-sedes .sede-btn-pm.active')
-        const direccion = document.getElementById('co-direccion').value.trim()
         const obs       = document.getElementById('co-obs').value.trim()
 
-        if (!nombre)   return alert('El nombre del cliente es obligatorio.')
-        if (!telefono) return alert('El teléfono es obligatorio.')
         if (!sedeBtnAc) return alert('Selecciona una sede.')
+        if (!telefono)  return alert('El teléfono es obligatorio.')
+        if (!nombre)    return alert('El nombre del cliente es obligatorio.')
 
-        const barrioInput = document.getElementById('co-barrio').value
-        const domicilioObj = (_domicilioValor > 0 && barrioInput)
-            ? { barrio: barrioInput, valor: _domicilioValor } : null
+        let domicilioObj
+        let direccion = ''
+        if (_tipoEntrega === 'domicilio') {
+            const barrioInput = document.getElementById('co-barrio').value.trim()
+            if (!barrioInput || !_domicilioValor) return alert('Selecciona el barrio de domicilio.')
+            direccion    = document.getElementById('co-direccion').value.trim()
+            domicilioObj = { barrio: barrioInput, valor: _domicilioValor }
+        } else {
+            domicilioObj = { tipo: 'recoger', valor: 0 }
+        }
+
         const totalProductos = carrito.reduce((s, i) => s + i.precio * i.qty, 0)
 
         const pedido = {
@@ -820,6 +939,7 @@
             sede:      sedeBtnAc.dataset.nombre,
             direccion,
             obs,
+            pago:      _tipoPago,
             productos: carrito.filter(i => !i.parentId).map(i => {
                 const prod = { nombre: i.nombre, precio: i.precio, qty: i.qty }
                 if (i.obs?.trim()) prod.obs = i.obs.trim()
@@ -848,12 +968,13 @@
             return
         }
 
-        cerrarCheckout()
         carrito = []
         renderCarrito()
         ;['co-nombre','co-telefono','co-direccion','co-obs'].forEach(id => {
-            document.getElementById(id).value = ''
+            const el = document.getElementById(id)
+            if (el) el.value = ''
         })
+        cerrarCheckout()
         alert('Pedido creado correctamente.')
     }
 
