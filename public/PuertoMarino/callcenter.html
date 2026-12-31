@@ -247,6 +247,7 @@
         .btn-tamano strong { color: var(--pm-azul, #0D4C73); }
 
         /* ── Barrio domicilio ── */
+        #barrio-field-pm { display: none; }
         .barrio-row { display: flex; gap: 8px; align-items: center; }
         .barrio-row input { flex: 1; }
         #co-domicilio-precio {
@@ -320,11 +321,11 @@
             <label>Sede</label>
             <div class="modal-sede-toggle" id="co-sedes"></div>
         </div>
-        <div>
+        <div id="barrio-field-pm">
             <label>Barrio (domicilio)</label>
             <div class="barrio-row">
                 <input type="text" id="co-barrio" list="co-barrios-list"
-                       placeholder="Escribe el barrio..." autocomplete="off">
+                       placeholder="Escribe el barrio...">
                 <datalist id="co-barrios-list"></datalist>
                 <span id="co-domicilio-precio"></span>
             </div>
@@ -681,9 +682,17 @@
             opt.value = b.barrio
             dl.appendChild(opt)
         })
-        document.getElementById('co-barrio').value = ''
+        const barrioField = document.getElementById('barrio-field-pm')
+        const barrioInput = document.getElementById('co-barrio')
+        barrioInput.value = ''
         _domicilioValor = 0
         document.getElementById('co-domicilio-precio').textContent = ''
+        if (_barrios.length > 0) {
+            barrioField.style.display = ''
+            setTimeout(() => barrioInput.focus(), 50)
+        } else {
+            barrioField.style.display = 'none'
+        }
     }
 
     document.getElementById('co-barrio').addEventListener('input', (e) => {
@@ -710,6 +719,13 @@
 
     window.cerrarCheckout = function() {
         document.getElementById('modal-checkout').classList.remove('open')
+        document.getElementById('barrio-field-pm').style.display = 'none'
+        document.getElementById('co-barrio').value = ''
+        document.getElementById('co-domicilio-precio').textContent = ''
+        document.getElementById('co-barrios-list').innerHTML = ''
+        _barrios = []
+        _domicilioValor = 0
+        document.querySelectorAll('#co-sedes .sede-btn-pm').forEach(b => b.classList.remove('active'))
     }
 
     window.confirmarPedido = async function() {
@@ -765,15 +781,9 @@
         cerrarCheckout()
         carrito = []
         renderCarrito()
-        // Limpiar campos
-        ;['co-nombre','co-telefono','co-barrio','co-direccion','co-obs'].forEach(id => {
+        ;['co-nombre','co-telefono','co-direccion','co-obs'].forEach(id => {
             document.getElementById(id).value = ''
         })
-        _barrios = []
-        _domicilioValor = 0
-        document.getElementById('co-domicilio-precio').textContent = ''
-        document.getElementById('co-barrios-list').innerHTML = ''
-        document.querySelectorAll('#co-sedes .sede-btn-pm').forEach(b => b.classList.remove('active'))
         alert('Pedido creado correctamente.')
     }
 
