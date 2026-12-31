@@ -247,19 +247,44 @@
         .btn-tamano strong { color: var(--pm-azul, #0D4C73); }
 
         /* ── Barrio domicilio ── */
-        .barrio-row { display: flex; gap: 8px; align-items: center; }
-        .barrio-row select { flex: 1; }
+        .barrio-search-wrap { position: relative; }
         #co-barrio {
+            width: 100%; box-sizing: border-box;
             padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px;
             font-size: 1.4rem; font-family: inherit; color: #1e293b;
-            background: #fff; cursor: pointer;
             transition: border-color 0.15s;
         }
         #co-barrio:focus { outline: none; border-color: var(--pm-azul, #0D4C73); }
         #co-barrio:disabled { background: #f8fafc; color: #94a3b8; cursor: not-allowed; }
+        #co-barrio-resultados {
+            display: none;
+            position: absolute;
+            top: 100%; left: 0; right: 0;
+            background: #fff;
+            border: 1.5px solid #cbd5e1;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 9999;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .barrio-option {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 9px 12px;
+            cursor: pointer;
+            font-size: 1.3rem;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .barrio-option:hover { background: #f0f7fc; }
+        .barrio-option:last-child { border-bottom: none; }
+        .barrio-option strong { color: var(--pm-azul, #0D4C73); font-size: 1.2rem; white-space: nowrap; margin-left: 8px; }
+        .barrio-no-result { padding: 12px; text-align: center; color: #94a3b8; font-size: 1.3rem; }
         #co-domicilio-precio {
             font-weight: 700; color: var(--pm-azul, #0D4C73);
-            font-size: 1.4rem; white-space: nowrap; min-width: 70px;
+            font-size: 1.4rem; margin-top: 4px; display: block;
         }
     </style>
 </head>
@@ -330,12 +355,13 @@
         </div>
         <div>
             <label>Barrio (domicilio)</label>
-            <div class="barrio-row">
-                <select id="co-barrio" disabled>
-                    <option value="">— Selecciona una sede primero —</option>
-                </select>
-                <span id="co-domicilio-precio"></span>
+            <div class="barrio-search-wrap">
+                <input type="text" id="co-barrio" disabled
+                       placeholder="— Selecciona una sede primero —"
+                       autocomplete="off">
+                <div id="co-barrio-resultados"></div>
             </div>
+            <span id="co-domicilio-precio"></span>
         </div>
         <div>
             <label>Dirección</label>
@@ -676,52 +702,72 @@
     }
 
     async function _cargarBarriosDeSede(sedeNombre) {
-        const sel = document.getElementById('co-barrio')
-        sel.disabled = true
-        sel.innerHTML = '<option value="">Cargando barrios...</option>'
-        _domicilioValor = 0
+        const input = document.getElementById('co-barrio')
+        const res   = document.getElementById('co-barrio-resultados')
+        input.disabled    = true
+        input.value       = ''
+        input.placeholder = 'Cargando barrios...'
+        res.style.display = 'none'
+        _domicilioValor   = 0
         document.getElementById('co-domicilio-precio').textContent = ''
 
-        try {
-            const { data, error } = await supabasePM
-                .from('barrios_domicilio')
-                .select('barrio, valor')
-                .eq('sede', sedeNombre)
-                .order('barrio')
+        const { data, error } = await supabasePM
+            .from('barrios_domicilio')
+            .select('barrio, valor')
+            .eq('sede', sedeNombre)
+            .order('barrio')
 
-            if (error) {
-                sel.innerHTML = `<option value="">⚠ Error: ${error.message}</option>`
-                sel.disabled = false
-                return
-            }
-
-            _barrios = data || []
-
-            if (_barrios.length === 0) {
-                sel.innerHTML = '<option value="">Sin barrios para esta sede</option>'
-                sel.disabled = true
-                return
-            }
-
-            sel.innerHTML = '<option value="">— Selecciona barrio —</option>'
-            _barrios.forEach(b => {
-                const opt = document.createElement('option')
-                opt.value       = b.barrio
-                opt.textContent = `${b.barrio}  $${b.valor.toLocaleString()}`
-                sel.appendChild(opt)
-            })
-            sel.disabled = false
-        } catch (e) {
-            sel.innerHTML = `<option value="">⚠ ${e.message}</option>`
-            sel.disabled = false
+        if (error || !data?.length) {
+            input.placeholder = error ? `Error: ${error.message}` : 'Sin barrios para esta sede'
+            return
         }
+
+        _barrios          = data
+        input.disabled    = false
+        input.placeholder = 'Escribe el barrio...'
+        setTimeout(() => input.focus(), 50)
     }
 
-    document.getElementById('co-barrio').addEventListener('change', (e) => {
-        const nombre = e.target.value
-        const b = _barrios.find(x => x.barrio === nombre)
-        _domicilioValor = b ? b.valor : 0
-        document.getElementById('co-domicilio-precio').textContent = b ? `$${b.valor.toLocaleString()}` : ''
+    function _mostrarResultadosBarrio(q) {
+        const res = document.getElementById('co-barrio-resultados')
+        if (!q) { res.style.display = 'none'; return }
+
+        const matches = _barrios.filter(b => b.barrio.toLowerCase().includes(q.toLowerCase()))
+        if (!matches.length) {
+            res.innerHTML   = '<div class="barrio-no-result">Sin resultados</div>'
+            res.style.display = 'block'
+            return
+        }
+        res.innerHTML = matches.map(b =>
+            `<div class="barrio-option" data-barrio="${b.barrio.replace(/"/g,'&quot;')}" data-valor="${b.valor}">
+                <span>${b.barrio}</span>
+                <strong>$${b.valor.toLocaleString()}</strong>
+            </div>`
+        ).join('')
+        res.style.display = 'block'
+    }
+
+    document.getElementById('co-barrio').addEventListener('input', (e) => {
+        _domicilioValor = 0
+        document.getElementById('co-domicilio-precio').textContent = ''
+        _mostrarResultadosBarrio(e.target.value.trim())
+    })
+
+    document.getElementById('co-barrio-resultados').addEventListener('mousedown', (e) => {
+        const opt = e.target.closest('.barrio-option')
+        if (!opt) return
+        const barrio = opt.dataset.barrio
+        const valor  = Number(opt.dataset.valor)
+        document.getElementById('co-barrio').value = barrio
+        _domicilioValor = valor
+        document.getElementById('co-domicilio-precio').textContent = `$${valor.toLocaleString()}`
+        document.getElementById('co-barrio-resultados').style.display = 'none'
+    })
+
+    document.getElementById('co-barrio').addEventListener('blur', () => {
+        setTimeout(() => {
+            document.getElementById('co-barrio-resultados').style.display = 'none'
+        }, 150)
     })
 
     function abrirCheckout() {
@@ -741,11 +787,13 @@
 
     window.cerrarCheckout = function() {
         document.getElementById('modal-checkout').classList.remove('open')
-        const sel = document.getElementById('co-barrio')
-        sel.innerHTML = '<option value="">— Selecciona una sede primero —</option>'
-        sel.disabled = true
+        const input = document.getElementById('co-barrio')
+        input.value       = ''
+        input.disabled    = true
+        input.placeholder = '— Selecciona una sede primero —'
+        document.getElementById('co-barrio-resultados').style.display = 'none'
         document.getElementById('co-domicilio-precio').textContent = ''
-        _barrios = []
+        _barrios        = []
         _domicilioValor = 0
         document.querySelectorAll('#co-sedes .sede-btn-pm').forEach(b => b.classList.remove('active'))
     }
