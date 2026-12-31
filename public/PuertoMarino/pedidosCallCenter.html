@@ -3,301 +3,221 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Puerto Marino — Pedidos Activos</title>
+    <title>Puerto Marino — Restaurante</title>
     <link rel="stylesheet" href="../Estilos/styles.css">
     <link rel="stylesheet" href="./Estilos/theme.css">
     <style>
-        body { overflow: hidden; }
-
+        /* ── Layout base ─────────────────────────────────────────────── */
+        body.pm-page { overflow: hidden; }
         #workspace {
-            padding: 0;
-            display: flex;
-            flex-direction: column;
+            display: flex; flex-direction: column;
+            height: calc(100vh - 54px);
             overflow: hidden;
         }
 
-        /* ── Topbar ── */
+        /* ── Topbar ───────────────────────────────────────────────────── */
         #topbar {
             flex-shrink: 0;
-            background: #fff;
-            border-bottom: 1px solid var(--pm-borde);
-            padding: 10px 16px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
+            background: #fff; border-bottom: 1px solid var(--pm-borde);
+            padding: 8px 16px;
+            display: flex; align-items: center; gap: 10px;
         }
-        #f-sede-activos {
-            padding: 6px 10px;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            font-size: 1.3rem;
-            font-family: inherit;
-            outline: none;
-            height: 32px;
-            box-sizing: border-box;
-            min-width: 170px;
+        #topbar-title { font-size: 1.5rem; font-weight: 700; color: var(--pm-azul); }
+        #f-sede {
+            padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
+            font-size: 1.3rem; font-family: inherit; height: 32px; min-width: 160px; outline: none;
         }
-        #f-sede-activos:focus { border-color: var(--pm-azul); }
-
-        .cnt-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 1.3rem;
-            font-weight: 700;
-        }
-        .cnt-pendiente   { background: #fef3c7; color: #92400e; }
-        .cnt-preparacion { background: #dbeafe; color: #1e40af; }
-        .cnt-despachado  { background: #ede9fe; color: #5b21b6; }
-
+        #f-sede:focus { border-color: var(--pm-azul); }
         #btn-refresh {
-            margin-left: auto;
-            height: 32px;
-            width: 32px;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            background: #f8fafc;
-            cursor: pointer;
-            font-size: 1.5rem;
+            margin-left: auto; height: 32px; width: 32px;
+            border: 1px solid #cbd5e1; border-radius: 8px;
+            background: #f8fafc; cursor: pointer; font-size: 1.5rem;
             display: flex; align-items: center; justify-content: center;
-            flex-shrink: 0;
             transition: background 0.15s;
         }
         #btn-refresh:hover { background: #e2e8f0; }
         #btn-refresh.loading { animation: spin 0.6s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
-
         #realtime-dot {
-            width: 8px; height: 8px;
-            border-radius: 50%;
-            background: #94a3b8;
+            width: 8px; height: 8px; border-radius: 50%;
+            background: #94a3b8; flex-shrink: 0; transition: background 0.3s;
+        }
+        #realtime-dot.ok    { background: #22c55e; }
+        #realtime-dot.error { background: #ef4444; }
+
+        /* ── KPIs ─────────────────────────────────────────────────────── */
+        .pm-kpis {
             flex-shrink: 0;
-            transition: background 0.3s;
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 10px; padding: 10px 16px 0;
         }
-        #realtime-dot.ok     { background: #22c55e; }
-        #realtime-dot.error  { background: #ef4444; }
-
-        /* ── Kanban board ── */
-        #kanban {
-            flex: 1;
-            overflow: hidden;
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
-            padding: 12px;
-            box-sizing: border-box;
-        }
-
-        .kanban-col {
-            background: #f1f5f9;
-            border-radius: 12px;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            min-height: 0;
-        }
-        .col-header {
+        .pm-kpi {
+            background: #fff; border-radius: 10px;
+            border: 1px solid var(--pm-borde);
             padding: 10px 14px;
-            font-size: 1.4rem;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-shrink: 0;
+            display: flex; align-items: center; gap: 10px;
         }
-        .col-header--pendiente   { background: #fef9c3; color: #78350f; border-bottom: 2px solid #fde68a; }
-        .col-header--preparacion { background: #dbeafe; color: #1e3a8a; border-bottom: 2px solid #bfdbfe; }
-        .col-header--despachado  { background: #ede9fe; color: #3b0764; border-bottom: 2px solid #ddd6fe; }
+        .pm-kpi__icon {
+            width: 32px; height: 32px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.3rem; flex-shrink: 0;
+        }
+        .pm-kpi__icon--blue  { background: #eff6ff; }
+        .pm-kpi__icon--green { background: #f0fdf4; }
+        .pm-kpi__icon--red   { background: #fef2f2; }
+        .pm-kpi__value { font-size: 2.2rem; font-weight: 800; color: #1a1a1a; line-height: 1; }
+        .pm-kpi__label { font-size: 1.2rem; color: #64748b; margin-top: 2px; }
 
-        .col-badge {
-            background: rgba(0,0,0,0.12);
-            color: inherit;
-            border-radius: 20px;
-            padding: 1px 9px;
-            font-size: 1.2rem;
-            font-weight: 700;
+        /* ── Dashboard body ───────────────────────────────────────────── */
+        .dash-body {
+            flex: 1; min-height: 0;
+            display: grid; grid-template-columns: 2fr 1fr;
+            gap: 10px; padding: 10px 16px;
         }
+        .dash-left  { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+        .dash-right { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
 
-        .col-cards {
-            flex: 1;
-            overflow-y: auto;
-            padding: 8px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
+        /* ── Bloque genérico ──────────────────────────────────────────── */
+        .pm-bloque {
+            background: #fff; border-radius: 12px;
+            border: 1px solid var(--pm-borde);
+            display: flex; flex-direction: column; overflow: hidden;
         }
+        .pm-bloque-head {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            padding: 10px 14px 8px; border-bottom: 1px solid #f1f5f9; flex-shrink: 0;
+        }
+        .pm-bloque-head h3 { font-size: 1.4rem; font-weight: 700; color: #1a1a1a; margin: 0; }
+        .pm-bloque-head p  { font-size: 1.1rem; color: #94a3b8; margin: 2px 0 0; }
 
-        .col-empty {
-            text-align: center;
-            padding: 32px 16px;
-            color: #94a3b8;
-            font-size: 1.3rem;
+        /* ── Kanban ───────────────────────────────────────────────────── */
+        .pm-vivo { flex: 1; min-height: 0; }
+        .pm-kanban {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 8px; padding: 8px 10px;
+            flex: 1; min-height: 0; overflow: hidden;
         }
+        .pm-kanban-col {
+            display: flex; flex-direction: column;
+            border-radius: 10px; background: #f8fafc;
+            border: 1px solid #e2e8f0; overflow: hidden; min-height: 0;
+        }
+        .pm-kanban-hdr {
+            padding: 8px 12px; flex-shrink: 0;
+            font-size: 1.3rem; font-weight: 700;
+        }
+        .pm-kanban-hdr--pendiente   { background: #fef9c3; color: #78350f; }
+        .pm-kanban-hdr--preparacion { background: #dbeafe; color: #1e3a8a; }
+        .pm-kanban-hdr--despachado  { background: #ede9fe; color: #3b0764; }
+        .pm-kanban-items {
+            flex: 1; overflow-y: auto; padding: 6px;
+            display: flex; flex-direction: column; gap: 4px;
+        }
+        .pm-kanban-card {
+            background: #fff; border: 1px solid #e2e8f0;
+            border-radius: 8px; padding: 8px 10px;
+            font-size: 1.2rem; cursor: pointer;
+            transition: box-shadow 0.1s;
+        }
+        .pm-kanban-card:hover { box-shadow: 0 2px 6px rgba(0,0,0,0.08); border-color: #cbd5e1; }
+        .pm-kanban-card-top {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;
+        }
+        .pm-kban-num  { font-weight: 700; color: var(--pm-azul); }
+        .pm-kban-time {
+            font-size: 1.1rem; padding: 1px 6px; border-radius: 4px;
+            background: #f1f5f9; color: #64748b;
+        }
+        .pm-kban-time--warn { background: #fff7ed; color: #c2410c; }
+        .pm-kban-time--late { background: #fef2f2; color: #dc2626; font-weight: 700; }
+        .pm-kban-nombre { font-weight: 600; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pm-kban-bottom { display: flex; justify-content: space-between; margin-top: 3px; }
+        .pm-kban-prods  { color: #94a3b8; font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 65%; }
+        .pm-kban-total  { font-weight: 700; color: #334155; font-size: 1.1rem; }
+        .pm-kban-empty  { color: #cbd5e1; font-size: 1.2rem; text-align: center; padding: 24px 0; }
 
-        /* ── Tarjeta pedido ── */
-        .pedido-card {
-            background: #fff;
-            border-radius: 10px;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
-            overflow: hidden;
-            transition: box-shadow 0.15s;
+        /* ── Alertas de demora ────────────────────────────────────────── */
+        .pm-alertas { height: 160px; flex-shrink: 0; }
+        .pm-alertas-lista { flex: 1; min-height: 0; overflow-y: auto; }
+        .pm-alerta-row {
+            display: grid; grid-template-columns: 50px 1fr auto auto;
+            align-items: center; gap: 8px;
+            padding: 6px 14px; border-bottom: 1px solid #fff5f5; font-size: 1.2rem;
         }
-        .pedido-card:hover { box-shadow: 0 4px 14px rgba(0,0,0,0.13); }
+        .pm-alerta-row:last-child { border-bottom: none; }
+        .pm-alerta-num   { font-weight: 700; color: #dc2626; }
+        .pm-alerta-name  { color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pm-alerta-time  { background: #fef2f2; color: #dc2626; padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 1.1rem; }
+        .pm-alerta-total { font-weight: 600; color: #64748b; font-size: 1.1rem; }
+        .pm-alertas-empty { color: #94a3b8; font-size: 1.2rem; text-align: center; padding: 20px 0; }
 
-        .card-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 8px 12px;
-            background: #f8fafc;
-            border-bottom: 1px solid #f1f5f9;
-        }
-        .card-id    { font-weight: 700; font-size: 1.3rem; color: var(--pm-azul); }
-        .card-sede  { font-size: 1.2rem; color: #64748b; }
-        .card-timer {
-            font-size: 1.2rem;
-            font-weight: 700;
-            padding: 2px 8px;
-            border-radius: 20px;
-            background: #f1f5f9;
-            color: #64748b;
-            white-space: nowrap;
-        }
-        .card-timer.warn { background: #fef3c7; color: #92400e; }
-        .card-timer.late { background: #fee2e2; color: #991b1b; }
+        /* ── Top productos ────────────────────────────────────────────── */
+        .pm-side-grow { flex: 1; min-height: 0; }
+        .pm-top-lista { flex: 1; overflow-y: auto; padding: 6px 12px; display: flex; flex-direction: column; gap: 4px; }
+        .pm-top-row   { display: flex; align-items: center; gap: 8px; font-size: 1.2rem; }
+        .pm-top-rank  { font-weight: 700; color: #cbd5e1; min-width: 16px; font-size: 1.1rem; text-align: center; }
+        .pm-top-nombre { flex: 1; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pm-top-bar-wrap { width: 50px; background: #f1f5f9; border-radius: 4px; height: 5px; flex-shrink: 0; }
+        .pm-top-bar   { height: 5px; border-radius: 4px; background: var(--pm-azul); }
+        .pm-top-count { font-weight: 700; color: #334155; min-width: 24px; text-align: right; font-size: 1.1rem; }
 
-        .card-body {
-            padding: 10px 12px;
-            cursor: pointer;
+        /* ── Desempeño ────────────────────────────────────────────────── */
+        .pm-desemp-wrap { padding: 6px 14px 10px; }
+        .pm-desemp-hdr {
+            display: grid; grid-template-columns: 1fr 1fr 1fr;
+            font-size: 1.1rem; font-weight: 700; color: #94a3b8; text-align: right;
+            padding: 4px 0; border-bottom: 1px solid #f1f5f9; margin-bottom: 2px;
         }
-        .card-cliente { font-weight: 700; font-size: 1.4rem; color: #1e293b; }
-        .card-tel     { font-size: 1.2rem; color: #64748b; margin-top: 2px; }
-        .card-prods   {
-            font-size: 1.2rem;
-            color: #475569;
-            margin-top: 6px;
-            line-height: 1.5;
+        .pm-desemp-hdr span:first-child { text-align: left; }
+        .pm-desemp-row {
+            display: grid; grid-template-columns: 1fr 1fr 1fr;
+            align-items: center; padding: 5px 0;
+            border-bottom: 1px solid #f8fafc; font-size: 1.25rem;
         }
-        .card-dir {
-            font-size: 1.2rem;
-            color: #64748b;
-            margin-top: 4px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        .card-total {
-            font-size: 1.4rem;
-            font-weight: 700;
-            color: var(--pm-azul);
-            margin-top: 6px;
-        }
-        .card-asesor { font-size: 1.1rem; color: #94a3b8; margin-top: 2px; }
+        .pm-desemp-row:last-child { border-bottom: none; }
+        .pm-desemp-label { color: #64748b; }
+        .pm-desemp-val   { font-weight: 600; color: #1e293b; text-align: right; }
 
-        .card-footer {
-            padding: 8px 12px;
-            border-top: 1px solid #f1f5f9;
-            display: flex;
-            gap: 6px;
-        }
-        .btn-avanzar {
-            flex: 1;
-            padding: 7px 10px;
-            border: none;
-            border-radius: 8px;
-            background: var(--pm-azul);
-            color: #fff;
-            font-size: 1.3rem;
-            font-weight: 700;
-            font-family: inherit;
-            cursor: pointer;
-            transition: background 0.15s;
-        }
-        .btn-avanzar:hover    { background: var(--pm-azul-medio); }
-        .btn-avanzar:disabled { background: #94a3b8; cursor: not-allowed; }
-        .btn-cancelar-card {
-            padding: 7px 10px;
-            border: 1px solid #fca5a5;
-            border-radius: 8px;
-            background: #fff;
-            color: #ef4444;
-            font-size: 1.3rem;
-            font-weight: 700;
-            font-family: inherit;
-            cursor: pointer;
-            transition: background 0.15s, color 0.15s;
-        }
-        .btn-cancelar-card:hover { background: #fee2e2; }
-
-        /* ── Estado carga global ── */
-        #estado-global {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 1.5rem;
-            color: #94a3b8;
-        }
-
-        /* ── Modal detalle ── */
+        /* ── Modal detalle ────────────────────────────────────────────── */
         #modal-detalle {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(0,0,0,0.5);
-            z-index: 1000;
-            align-items: center;
-            justify-content: center;
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0.45); z-index: 1000;
+            align-items: center; justify-content: center; padding: 16px;
         }
         #modal-detalle.open { display: flex; }
-
         .detalle-box {
-            background: #fff;
-            border-radius: 16px;
-            width: 460px;
-            max-width: 95vw;
-            max-height: 90vh;
-            overflow-y: auto;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            background: #fff; border-radius: 16px;
+            width: 100%; max-width: 440px; max-height: 90vh;
+            display: flex; flex-direction: column; overflow: hidden;
         }
         .detalle-header {
-            padding: 14px 18px;
-            border-bottom: 1px solid #e2e8f0;
-            border-radius: 16px 16px 0 0;
-            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 18px; border-bottom: 1px solid #e2e8f0;
             background: #fff;
+            display: flex; justify-content: space-between; align-items: center;
+            flex-shrink: 0;
         }
-        .det-head-left { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+        .det-head-left { display: flex; align-items: baseline; gap: 8px; }
         .det-num  { font-size: 1.7rem; font-weight: 800; color: var(--pm-azul); }
-        .det-fecha-dia  { font-size: 1.3rem; color: #64748b; }
-        .det-fecha-hora { font-size: 1.3rem; font-weight: 700; color: #1e293b; }
+        .det-fecha-dia  { font-size: 1.2rem; color: #94a3b8; }
+        .det-fecha-hora { font-size: 1.3rem; color: #334155; }
         .btn-cerrar-modal {
-            background: none; border: none; color: #94a3b8;
-            font-size: 2rem; cursor: pointer; line-height: 1;
-            padding: 2px 6px; border-radius: 6px;
-            transition: background 0.15s, color 0.15s;
+            background: none; border: none; font-size: 2rem; color: #94a3b8;
+            cursor: pointer; line-height: 1; padding: 0 4px;
         }
-        .btn-cerrar-modal:hover { background: #f1f5f9; color: #1e293b; }
-
-        .detalle-body { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
-        .det-cliente-nombre { font-size: 1.9rem; font-weight: 800; color: #1e293b; }
+        .btn-cerrar-modal:hover { color: #334155; }
+        .detalle-body { flex: 1; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+        .det-cliente-nombre { font-size: 1.8rem; font-weight: 800; color: #1e293b; }
         .det-info-row {
-            display: flex; align-items: center; gap: 6px;
-            font-size: 1.3rem; color: #475569; flex-wrap: wrap;
+            font-size: 1.3rem; color: #64748b;
+            display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
         }
         .det-sep { color: #cbd5e1; }
-        /* Chip dirección/entrega */
         .det-addr-chip {
             display: flex; align-items: flex-start; gap: 8px;
             padding: 8px 12px; background: #f8fafc;
-            border: 1px solid #e2e8f0; border-radius: 10px;
-            font-size: 1.3rem; color: #334155; line-height: 1.4;
+            border: 1px solid #e2e8f0; border-radius: 10px; font-size: 1.3rem;
         }
         .det-addr-icon { flex-shrink: 0; margin-top: 1px; }
-        /* Obs */
         .det-obs-box {
             display: flex; flex-direction: column; gap: 2px;
             padding: 8px 12px; background: #f8fafc;
@@ -306,40 +226,23 @@
         .det-obs-label {
             display: block; font-weight: 700; font-size: 1.1rem;
             color: #64748b; margin-bottom: 2px; text-transform: uppercase;
-            letter-spacing: 0.04em;
         }
-        .det-section-title {
-            font-size: 1.1rem; font-weight: 700; color: #94a3b8;
-            text-transform: uppercase; letter-spacing: 0.05em;
-            margin-top: 4px;
-        }
-        /* Lista de productos — simple, sin precio por item */
+        .det-section-title { font-size: 1.1rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
         .det-prod-lista { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; }
         .det-prod-line  { font-size: 1.3rem; color: #334155; padding: 2px 0; }
-        .det-prod-obs   { font-size: 1.2rem; color: #64748b; padding-left: 16px; font-style: italic; }
-        .det-prod-adic  { font-size: 1.2rem; color: #64748b; padding-left: 16px; }
-        /* Resumen con borde */
+        .det-prod-obs   { font-size: 1.1rem; color: #94a3b8; margin-top: 1px; }
+        .det-prod-adic  { font-size: 1.1rem; color: #64748b; margin-top: 1px; }
         .det-resumen-box {
             border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 16px;
             display: flex; flex-direction: column; gap: 4px;
         }
-        .det-resumen-line {
-            display: flex; justify-content: space-between; font-size: 1.3rem; color: #64748b;
-        }
-        .det-resumen-total {
-            display: flex; justify-content: space-between; align-items: center;
-            font-size: 1.6rem; font-weight: 800; color: var(--pm-azul);
-            padding-top: 8px; border-top: 1px solid #e2e8f0; margin-top: 4px;
-        }
+        .det-resumen-line { display: flex; justify-content: space-between; font-size: 1.3rem; color: #64748b; }
+        .det-resumen-total { display: flex; justify-content: space-between; font-size: 1.6rem; font-weight: 800; color: var(--pm-azul); border-top: 1px solid #e2e8f0; padding-top: 8px; margin-top: 4px; }
         /* Stepper */
         .det-stepper { display: flex; align-items: flex-start; padding: 4px 0; }
-        .det-step {
-            flex: 1; display: flex; flex-direction: column; align-items: center;
-            gap: 4px; position: relative;
-        }
+        .det-step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; }
         .det-step:not(:last-child)::after {
-            content: ''; position: absolute;
-            top: 17px; left: 50%; width: 100%; height: 2px;
+            content: ''; position: absolute; top: 17px; left: 50%; width: 100%; height: 2px;
             background: #e2e8f0; z-index: 0;
         }
         .det-step--done:not(:last-child)::after   { background: var(--pm-azul); }
@@ -356,25 +259,36 @@
         .det-step--done   .det-step__label { color: var(--pm-azul); }
         .det-step--active .det-step__label { color: var(--pm-azul); font-weight: 700; }
         .det-step__hora { font-size: 1.0rem; color: #94a3b8; text-align: center; margin-top: 2px; }
-        /* Botón cancelar en modal */
-        .btn-cancelar-det {
+        /* Botón avanzar estado */
+        .btn-avanzar-estado {
             width: 100%; padding: 11px; border-radius: 10px;
-            border: 1.5px solid #fca5a5; background: #fff;
-            color: #ef4444; font-size: 1.4rem; font-weight: 700;
-            cursor: pointer; font-family: inherit; transition: background 0.15s;
+            background: var(--pm-azul); color: #fff;
+            border: none; font-size: 1.4rem; font-weight: 700; cursor: pointer;
+            transition: opacity 0.15s;
         }
-        .btn-cancelar-det:hover { background: #fff1f2; }
-        /* Badge estado */
-        .badge-estado { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 1.2rem; font-weight: 700; }
-        .badge-pendiente   { background: #fef3c7; color: #92400e; }
-        .badge-preparacion { background: #dbeafe; color: #1e40af; }
-        .badge-despachado  { background: #ede9fe; color: #5b21b6; }
-        .badge-entregado   { background: #d1fae5; color: #065f46; }
-        .badge-cancelado   { background: #fee2e2; color: #991b1b; }
+        .btn-avanzar-estado:hover { opacity: 0.9; }
+        .btn-avanzar-estado:disabled { opacity: 0.5; cursor: not-allowed; }
+        /* Botón cancelar */
+        .btn-cancelar-det {
+            width: 100%; padding: 10px; border-radius: 10px;
+            background: #fff; border: 1.5px solid #fca5a5; color: #ef4444;
+            font-size: 1.3rem; font-weight: 600; cursor: pointer;
+            transition: background 0.15s;
+        }
+        .btn-cancelar-det:hover { background: #fff5f5; }
 
-        @media (max-width: 700px) {
-            #kanban { grid-template-columns: 1fr; overflow-y: auto; }
-            .kanban-col { min-height: 200px; }
+        /* ── Responsive ───────────────────────────────────────────────── */
+        @media (max-width: 900px) {
+            .dash-body { grid-template-columns: 1fr; }
+            .dash-right { overflow-y: visible; }
+            .pm-vivo { max-height: 300px; }
+        }
+        @media (max-width: 600px) {
+            .pm-kpis { grid-template-columns: repeat(2, 1fr); }
+            #workspace { height: calc(100vh - 54px); overflow-y: auto; }
+            .dash-body { padding: 8px; }
+            .pm-kanban { grid-template-columns: 1fr; }
+            .pm-alertas { height: auto; max-height: 160px; }
         }
     </style>
 </head>
@@ -382,51 +296,140 @@
 
 <div id="header-container"></div>
 
-<div id="workspace" style="position:relative;">
+<div id="workspace">
+
     <!-- Topbar -->
     <div id="topbar">
-        <select id="f-sede-activos">
+        <span id="topbar-title"></span>
+        <select id="f-sede" style="display:none">
             <option value="">Todas las sedes</option>
         </select>
-        <span class="cnt-badge cnt-pendiente"   id="cnt-pendiente">0 pendientes</span>
-        <span class="cnt-badge cnt-preparacion" id="cnt-preparacion">0 en preparación</span>
-        <span class="cnt-badge cnt-despachado"  id="cnt-despachado">0 despachados</span>
-        <div id="realtime-dot" title="Realtime"></div>
+        <div id="realtime-dot" title="Tiempo real"></div>
         <button id="btn-refresh" title="Recargar">↻</button>
     </div>
 
-    <!-- Kanban -->
-    <div id="kanban">
-        <div class="kanban-col">
-            <div class="col-header col-header--pendiente">
-                Pendiente
-                <span class="col-badge" id="badge-pendiente">0</span>
-            </div>
-            <div class="col-cards" id="cards-pendiente">
-                <div class="col-empty">Sin pedidos pendientes</div>
+    <!-- KPIs -->
+    <div class="pm-kpis">
+        <div class="pm-kpi">
+            <div class="pm-kpi__icon pm-kpi__icon--blue">📋</div>
+            <div>
+                <div class="pm-kpi__value" id="kpi-total">—</div>
+                <div class="pm-kpi__label">Total pedidos hoy</div>
             </div>
         </div>
-        <div class="kanban-col">
-            <div class="col-header col-header--preparacion">
-                En preparación
-                <span class="col-badge" id="badge-preparacion">0</span>
-            </div>
-            <div class="col-cards" id="cards-preparacion">
-                <div class="col-empty">Sin pedidos en preparación</div>
+        <div class="pm-kpi">
+            <div class="pm-kpi__icon pm-kpi__icon--green">✓</div>
+            <div>
+                <div class="pm-kpi__value" id="kpi-entregados">—</div>
+                <div class="pm-kpi__label">Entregados hoy</div>
             </div>
         </div>
-        <div class="kanban-col">
-            <div class="col-header col-header--despachado">
-                Despachado
-                <span class="col-badge" id="badge-despachado">0</span>
-            </div>
-            <div class="col-cards" id="cards-despachado">
-                <div class="col-empty">Sin pedidos despachados</div>
+        <div class="pm-kpi">
+            <div class="pm-kpi__icon pm-kpi__icon--red">✕</div>
+            <div>
+                <div class="pm-kpi__value" id="kpi-cancelados">—</div>
+                <div class="pm-kpi__label">Cancelados hoy</div>
             </div>
         </div>
     </div>
 
-    <div id="estado-global" style="display:none">Cargando...</div>
+    <!-- Cuerpo dos columnas -->
+    <div class="dash-body">
+
+        <!-- Columna izquierda: kanban + alertas -->
+        <div class="dash-left">
+
+            <div class="pm-bloque pm-vivo">
+                <div class="pm-bloque-head">
+                    <div>
+                        <h3>Estado en vivo</h3>
+                        <p>Pedidos activos de tu sede en tiempo real</p>
+                    </div>
+                </div>
+                <div class="pm-kanban">
+                    <div class="pm-kanban-col">
+                        <div class="pm-kanban-hdr pm-kanban-hdr--pendiente">
+                            Recibido <span id="kban-pend-count">0</span>
+                        </div>
+                        <div class="pm-kanban-items" id="kban-pendiente">
+                            <div class="pm-kban-empty">Sin pedidos</div>
+                        </div>
+                    </div>
+                    <div class="pm-kanban-col">
+                        <div class="pm-kanban-hdr pm-kanban-hdr--preparacion">
+                            Preparando <span id="kban-prep-count">0</span>
+                        </div>
+                        <div class="pm-kanban-items" id="kban-preparacion">
+                            <div class="pm-kban-empty">Sin pedidos</div>
+                        </div>
+                    </div>
+                    <div class="pm-kanban-col">
+                        <div class="pm-kanban-hdr pm-kanban-hdr--despachado">
+                            Despachado <span id="kban-desp-count">0</span>
+                        </div>
+                        <div class="pm-kanban-items" id="kban-despachado">
+                            <div class="pm-kban-empty">Sin pedidos</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pm-bloque pm-alertas">
+                <div class="pm-bloque-head">
+                    <div>
+                        <h3>Alertas de demora</h3>
+                        <p>Pedidos con más de 30 min sin avanzar</p>
+                    </div>
+                </div>
+                <div class="pm-alertas-lista" id="alertas-lista">
+                    <div class="pm-alertas-empty">Sin alertas activas ✓</div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Columna derecha: top productos + desempeño -->
+        <div class="dash-right">
+
+            <div class="pm-bloque pm-side-grow">
+                <div class="pm-bloque-head">
+                    <h3>Top productos del día</h3>
+                </div>
+                <div class="pm-top-lista" id="top-prods-lista">
+                    <div class="pm-kban-empty">Sin datos aún</div>
+                </div>
+            </div>
+
+            <div class="pm-bloque">
+                <div class="pm-bloque-head">
+                    <h3>Desempeño</h3>
+                    <span style="font-size:1.1rem;color:#94a3b8;" id="desemp-mes-label"></span>
+                </div>
+                <div class="pm-desemp-wrap">
+                    <div class="pm-desemp-hdr">
+                        <span></span><span>Hoy</span><span>Mes</span>
+                    </div>
+                    <div class="pm-desemp-row">
+                        <span class="pm-desemp-label">Ventas</span>
+                        <span class="pm-desemp-val" id="desemp-ventas-hoy">—</span>
+                        <span class="pm-desemp-val" id="desemp-ventas-mes">—</span>
+                    </div>
+                    <div class="pm-desemp-row">
+                        <span class="pm-desemp-label">Pedidos</span>
+                        <span class="pm-desemp-val" id="desemp-count-hoy">—</span>
+                        <span class="pm-desemp-val" id="desemp-count-mes">—</span>
+                    </div>
+                    <div class="pm-desemp-row">
+                        <span class="pm-desemp-label">Ticket prom.</span>
+                        <span class="pm-desemp-val" id="desemp-ticket-hoy">—</span>
+                        <span class="pm-desemp-val" id="desemp-ticket-mes">—</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
 </div>
 
 <!-- Modal detalle -->
@@ -485,247 +488,65 @@
                     <div class="det-step__hora" id="det-step-hora-3"></div>
                 </div>
             </div>
-            <button class="btn-cancelar-det" id="btn-cancelar-det" style="display:none">× Cancelar pedido</button>
+            <button class="btn-avanzar-estado" id="btn-avanzar-det" style="display:none"></button>
+            <button class="btn-cancelar-det"   id="btn-cancelar-det" style="display:none">× Cancelar pedido</button>
         </div>
     </div>
 </div>
 
 <script type="module">
-    import { checkAuthPM }           from './authPM.js'
-    import { initHeaderPM }          from './headerPM.js'
-    import { supabase as supabasePM } from './supabaseConfig.js'
+    import { checkAuthPM }             from './authPM.js'
+    import { initHeaderPM }            from './headerPM.js'
+    import { supabase as supabasePM }  from './supabaseConfig.js'
 
     ;(async function init() {
-        // ── Auth ─────────────────────────────────────────────────────────────
+
         const usuario = await checkAuthPM()
         if (!usuario) { window.top.location.href = './index.html'; return }
 
         window._usuarioPM = usuario
         initHeaderPM(usuario, 'pedidos')
 
-        // ── Estado ───────────────────────────────────────────────────────────
-        let _pedidos   = []
-        let _visible   = false
-        let _pollTimer = null
+        // ── Título topbar ──────────────────────────────────────────────
+        const esRestaurante = usuario.rol === 'pm-restaurante'
+        document.getElementById('topbar-title').textContent =
+            esRestaurante ? (usuario.sede || 'Restaurante') : 'Pedidos Activos'
 
-        const ESTADOS_ACTIVOS = ['pendiente', 'en preparacion', 'despachado']
-        const COL_ID = {
-            'pendiente':      'cards-pendiente',
-            'en preparacion': 'cards-preparacion',
-            'despachado':     'cards-despachado',
-        }
-        const NEXT = {
-            'pendiente':      { key: 'en preparacion', btn: 'En preparación →' },
-            'en preparacion': { key: 'despachado',     btn: 'Despachar →' },
-            'despachado':     { key: 'entregado',      btn: 'Entregado ✓' },
-        }
-        const BADGE_CLASS = {
-            'pendiente':      'badge-pendiente',
-            'en preparacion': 'badge-preparacion',
-            'despachado':     'badge-despachado',
-            'entregado':      'badge-entregado',
-            'cancelado':      'badge-cancelado',
-        }
-        const BADGE_LABEL = {
-            'pendiente':      'Pendiente',
-            'en preparacion': 'En preparación',
-            'despachado':     'Despachado',
-            'entregado':      'Entregado',
-            'cancelado':      'Cancelado',
-        }
+        // ── Selector de sede ───────────────────────────────────────────
+        let _sedeActiva = ''
 
-        // ── Helpers ───────────────────────────────────────────────────────────
-        function fmtFecha(isoStr) {
-            return new Date(isoStr).toLocaleString('es-CO', {
-                timeZone: 'America/Bogota',
-                day: '2-digit', month: '2-digit',
-                hour: '2-digit', minute: '2-digit',
-                hour12: false
+        if (esRestaurante) {
+            _sedeActiva = usuario.sede
+        } else {
+            const selEl = document.getElementById('f-sede')
+            selEl.style.display = ''
+            const { data: sedes } = await supabasePM.from('sedes').select('id, name').order('name')
+            sedes?.forEach(s => {
+                const o = document.createElement('option')
+                o.value = s.name; o.textContent = s.name
+                selEl.appendChild(o)
+            })
+            selEl.addEventListener('change', () => {
+                _sedeActiva = selEl.value
+                _pedidosActivos = []
+                cargarDashboard()
+                suscribirRealtime()
             })
         }
+
+        // ── Estado global ──────────────────────────────────────────────
+        let _pedidosActivos = []   // pedidos en estados activos (para kanban)
+        let _realtimeChannel = null
+
+        const fmtCOP = v => '$' + Math.round(v).toLocaleString('es-CO')
+
         function minutosDesde(isoStr) {
             return Math.floor((Date.now() - new Date(isoStr).getTime()) / 60000)
         }
-        function fmtMinutos(min) {
-            if (min < 1)  return '< 1 min'
-            if (min < 60) return `${min} min`
+        function fmtMin(min) {
+            if (min < 60) return `${min}m`
             return `${Math.floor(min / 60)}h ${min % 60}m`
         }
-        function timerClass(min) {
-            if (min >= 40) return 'late'
-            if (min >= 20) return 'warn'
-            return ''
-        }
-        function resumenProds(productos) {
-            if (!Array.isArray(productos) || !productos.length) return '—'
-            return productos.map(p => `${p.qty > 1 ? p.qty + '× ' : ''}${p.nombre}`).join(', ')
-        }
-        function badgeHTML(estado) {
-            return `<span class="badge-estado ${BADGE_CLASS[estado] || 'badge-pendiente'}">${BADGE_LABEL[estado] || estado}</span>`
-        }
-
-        // ── Rol restaurante: fijar sede automáticamente ───────────────────────
-        const esRestaurante = usuario.rol === 'pm-restaurante'
-        if (esRestaurante && usuario.sede) {
-            const sel = document.getElementById('f-sede-activos')
-            sel.innerHTML = `<option value="${usuario.sede}">${usuario.sede}</option>`
-            sel.value     = usuario.sede
-            sel.disabled  = true
-            sel.closest('.filtro-grupo')?.style.setProperty('display', 'none')
-        } else {
-            // ── Cargar sedes ──────────────────────────────────────────────────
-            const { data: sedes } = await supabasePM.from('sedes').select('id, name').order('name')
-            if (sedes?.length) {
-                const sel = document.getElementById('f-sede-activos')
-                sedes.forEach(s => {
-                    const opt = document.createElement('option')
-                    opt.value       = s.name
-                    opt.textContent = s.name
-                    sel.appendChild(opt)
-                })
-            }
-        }
-
-        // ── Cargar pedidos activos ────────────────────────────────────────────
-        async function cargarActivos() {
-            const btn = document.getElementById('btn-refresh')
-            btn.classList.add('loading')
-
-            const sedeFiltro = document.getElementById('f-sede-activos').value
-
-            let q = supabasePM
-                .from('pedidos')
-                .select('id, created_at, nombre, telefono, sede, direccion, obs, productos, domicilio, pago, total, asesor, estado, ts_en_preparacion, ts_despachado, ts_entregado')
-                .in('estado', ESTADOS_ACTIVOS)
-                .order('created_at', { ascending: true })
-
-            if (sedeFiltro) q = q.eq('sede', sedeFiltro)
-
-            const { data, error } = await q
-            btn.classList.remove('loading')
-
-            if (error) {
-                console.error('[PM pedidos activos]', error)
-                return
-            }
-
-            _pedidos = data || []
-            renderKanban()
-        }
-
-        // ── Render kanban ─────────────────────────────────────────────────────
-        function renderKanban() {
-            const grupos = {
-                'pendiente':      [],
-                'en preparacion': [],
-                'despachado':     [],
-            }
-            _pedidos.forEach(p => { if (grupos[p.estado]) grupos[p.estado].push(p) })
-
-            // Contadores topbar
-            document.getElementById('cnt-pendiente').textContent   = `${grupos['pendiente'].length} pendientes`
-            document.getElementById('cnt-preparacion').textContent = `${grupos['en preparacion'].length} en preparación`
-            document.getElementById('cnt-despachado').textContent  = `${grupos['despachado'].length} despachados`
-
-            Object.entries(grupos).forEach(([estado, pedidos]) => {
-                const colId  = COL_ID[estado]
-                const badgeId = {
-                    'pendiente':      'badge-pendiente',
-                    'en preparacion': 'badge-preparacion',
-                    'despachado':     'badge-despachado',
-                }[estado]
-
-                document.getElementById(badgeId).textContent = pedidos.length
-                const container = document.getElementById(colId)
-                container.innerHTML = ''
-
-                if (pedidos.length === 0) {
-                    container.innerHTML = `<div class="col-empty">Sin pedidos</div>`
-                    return
-                }
-
-                pedidos.forEach(p => container.appendChild(buildCard(p)))
-            })
-        }
-
-        function buildCard(p) {
-            const min       = minutosDesde(p.created_at)
-            const timerCls  = timerClass(min)
-            const next      = NEXT[p.estado]
-            const resumen   = resumenProds(p.productos)
-
-            const card = document.createElement('div')
-            card.className  = 'pedido-card'
-            card.dataset.id = p.id
-            card.innerHTML = `
-                <div class="card-top">
-                    <span class="card-id">#${p.id}</span>
-                    <span class="card-sede">${p.sede || '—'}</span>
-                    <span class="card-timer ${timerCls}" data-created="${p.created_at}">${fmtMinutos(min)}</span>
-                </div>
-                <div class="card-body" data-action="detalle">
-                    <div class="card-cliente">${p.nombre || '—'}</div>
-                    ${p.telefono ? `<div class="card-tel">${p.telefono}</div>` : ''}
-                    <div class="card-prods">${resumen}</div>
-                    ${p.direccion ? `<div class="card-dir">${p.direccion}</div>` : ''}
-                    <div class="card-total">$${(p.total || 0).toLocaleString()}</div>
-                    <div class="card-asesor">Asesor: ${p.asesor || '—'}</div>
-                </div>
-                <div class="card-footer">
-                    ${next ? `<button class="btn-avanzar" data-action="avanzar" data-id="${p.id}" data-next="${next.key}">${next.btn}</button>` : ''}
-                    <button class="btn-cancelar-card" data-action="cancelar" data-id="${p.id}" title="Cancelar pedido">✕</button>
-                </div>
-            `
-
-            // Event delegation en la card
-            card.addEventListener('click', (e) => {
-                const action = e.target.closest('[data-action]')?.dataset.action
-                if (!action) return
-                if (action === 'detalle')  abrirDetalle(p)
-                if (action === 'avanzar')  avanzarEstado(p.id, e.target.closest('[data-action]').dataset.next, e.target.closest('[data-action]'))
-                if (action === 'cancelar') cancelarPedido(p.id)
-            })
-
-            return card
-        }
-
-        // ── Avanzar estado ────────────────────────────────────────────────────
-        async function avanzarEstado(id, nuevoEstado, btn) {
-            if (nuevoEstado === 'entregado') {
-                if (!confirm('¿Confirmar entrega del pedido?')) return
-            }
-            if (btn) { btn.disabled = true; btn.textContent = '...' }
-
-            const { error } = await supabasePM
-                .from('pedidos')
-                .update({ estado: nuevoEstado })
-                .eq('id', id)
-
-            if (error) {
-                alert('Error al actualizar: ' + error.message)
-                if (btn) { btn.disabled = false }
-                return
-            }
-            await cargarActivos()
-        }
-
-        // ── Cancelar pedido ───────────────────────────────────────────────────
-        async function cancelarPedido(id) {
-            if (!confirm(`¿Cancelar el pedido #${id}?`)) return
-
-            const { error } = await supabasePM
-                .from('pedidos')
-                .update({ estado: 'cancelado' })
-                .eq('id', id)
-
-            if (error) {
-                alert('Error al cancelar: ' + error.message)
-                return
-            }
-            await cargarActivos()
-        }
-
-        // ── Helpers fecha detalle ─────────────────────────────────────────────
         function fmtDia(isoStr) {
             return new Date(isoStr).toLocaleDateString('es-CO', {
                 timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric'
@@ -737,7 +558,219 @@
             })
         }
 
-        // ── Modal detalle ─────────────────────────────────────────────────────
+        // ── Renderizado ────────────────────────────────────────────────
+        const NEXT_ESTADO = {
+            'pendiente':      { key: 'en preparacion', btn: 'Marcar En preparación →' },
+            'en preparacion': { key: 'despachado',     btn: 'Marcar Despachado →'     },
+            'despachado':     { key: 'entregado',      btn: 'Confirmar Entregado ✓'   },
+        }
+
+        function renderKanban() {
+            const grupos = {
+                'pendiente':      [],
+                'en preparacion': [],
+                'despachado':     [],
+            }
+            _pedidosActivos.forEach(p => { if (grupos[p.estado] !== undefined) grupos[p.estado].push(p) })
+
+            const cols = [
+                { estado: 'pendiente',      elId: 'kban-pendiente',  cntId: 'kban-pend-count' },
+                { estado: 'en preparacion', elId: 'kban-preparacion', cntId: 'kban-prep-count' },
+                { estado: 'despachado',     elId: 'kban-despachado',  cntId: 'kban-desp-count' },
+            ]
+            cols.forEach(({ estado, elId, cntId }) => {
+                const pedidos = grupos[estado]
+                document.getElementById(cntId).textContent = pedidos.length
+                const el = document.getElementById(elId)
+                if (!pedidos.length) {
+                    el.innerHTML = '<div class="pm-kban-empty">Sin pedidos</div>'
+                    return
+                }
+                el.innerHTML = ''
+                pedidos.forEach(p => {
+                    const min      = minutosDesde(p.created_at)
+                    const timeCls  = min < 20 ? '' : min < 35 ? 'pm-kban-time--warn' : 'pm-kban-time--late'
+                    const prods    = Array.isArray(p.productos) ? p.productos : []
+                    const resumen  = prods.length
+                        ? prods[0].nombre + (prods.length > 1 ? ` +${prods.length - 1}` : '')
+                        : '—'
+                    const card = document.createElement('div')
+                    card.className = 'pm-kanban-card'
+                    card.innerHTML = `
+                        <div class="pm-kanban-card-top">
+                            <span class="pm-kban-num">#${p.id}</span>
+                            <span class="pm-kban-time ${timeCls}">${fmtMin(min)}</span>
+                        </div>
+                        <div class="pm-kban-nombre">${p.nombre || '—'}</div>
+                        <div class="pm-kban-bottom">
+                            <span class="pm-kban-prods">${resumen}</span>
+                            <span class="pm-kban-total">${fmtCOP(p.total || 0)}</span>
+                        </div>
+                    `
+                    card.addEventListener('click', () => abrirDetalle(p))
+                    el.appendChild(card)
+                })
+            })
+        }
+
+        function actualizarKPIs(pedidosHoy) {
+            document.getElementById('kpi-total').textContent      = pedidosHoy.filter(p => p.estado !== 'cancelado').length
+            document.getElementById('kpi-entregados').textContent = pedidosHoy.filter(p => p.estado === 'entregado').length
+            document.getElementById('kpi-cancelados').textContent = pedidosHoy.filter(p => p.estado === 'cancelado').length
+        }
+
+        function renderAlertas() {
+            const alertas = _pedidosActivos
+                .map(p => ({ ...p, min: minutosDesde(p.created_at) }))
+                .filter(p => p.min >= 30)
+                .sort((a, b) => b.min - a.min)
+            const el = document.getElementById('alertas-lista')
+            if (!alertas.length) {
+                el.innerHTML = '<div class="pm-alertas-empty">Sin alertas activas ✓</div>'
+                return
+            }
+            el.innerHTML = alertas.map(p => `
+                <div class="pm-alerta-row">
+                    <span class="pm-alerta-num">#${p.id}</span>
+                    <span class="pm-alerta-name">${p.nombre || '—'}</span>
+                    <span class="pm-alerta-time">${fmtMin(p.min)}</span>
+                    <span class="pm-alerta-total">${fmtCOP(p.total || 0)}</span>
+                </div>
+            `).join('')
+        }
+
+        function renderTopProductos(pedidosHoy) {
+            const mapa = new Map()
+            pedidosHoy.filter(p => p.estado !== 'cancelado').forEach(p => {
+                ;(p.productos || []).forEach(prod => {
+                    const k = prod.nombre || '?'
+                    mapa.set(k, (mapa.get(k) || 0) + (prod.qty || 1))
+                })
+            })
+            const sorted = [...mapa.entries()].sort((a, b) => b[1] - a[1]).slice(0, 7)
+            const maxVal = sorted[0]?.[1] || 1
+            const el = document.getElementById('top-prods-lista')
+            if (!sorted.length) {
+                el.innerHTML = '<div class="pm-kban-empty">Sin datos aún</div>'
+                return
+            }
+            el.innerHTML = sorted.map(([nombre, count], i) => `
+                <div class="pm-top-row">
+                    <span class="pm-top-rank">${i + 1}</span>
+                    <span class="pm-top-nombre">${nombre}</span>
+                    <div class="pm-top-bar-wrap"><div class="pm-top-bar" style="width:${Math.round(count / maxVal * 100)}%"></div></div>
+                    <span class="pm-top-count">${count}</span>
+                </div>
+            `).join('')
+        }
+
+        function renderDesempeno(hoy, mes) {
+            const totalHoy = hoy.filter(p => p.estado !== 'cancelado').reduce((s, p) => s + (p.total || 0), 0)
+            const countHoy = hoy.filter(p => p.estado !== 'cancelado').length
+            const ticketHoy = countHoy ? Math.round(totalHoy / countHoy) : 0
+
+            const totalMes = mes.filter(p => p.estado !== 'cancelado').reduce((s, p) => s + (p.total || 0), 0)
+            const countMes = mes.filter(p => p.estado !== 'cancelado').length
+            const ticketMes = countMes ? Math.round(totalMes / countMes) : 0
+
+            document.getElementById('desemp-ventas-hoy').textContent  = fmtCOP(totalHoy)
+            document.getElementById('desemp-ventas-mes').textContent  = fmtCOP(totalMes)
+            document.getElementById('desemp-count-hoy').textContent   = countHoy
+            document.getElementById('desemp-count-mes').textContent   = countMes
+            document.getElementById('desemp-ticket-hoy').textContent  = fmtCOP(ticketHoy)
+            document.getElementById('desemp-ticket-mes').textContent  = fmtCOP(ticketMes)
+
+            const ahora = new Date()
+            document.getElementById('desemp-mes-label').textContent =
+                ahora.toLocaleDateString('es-CO', { month: 'long', year: 'numeric', timeZone: 'America/Bogota' })
+        }
+
+        // ── Carga de datos ─────────────────────────────────────────────
+        async function cargarDashboard() {
+            const btn = document.getElementById('btn-refresh')
+            btn.classList.add('loading')
+
+            const ahora    = new Date()
+            const hoy      = ahora.toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
+            const manana   = new Date(ahora); manana.setDate(manana.getDate() + 1)
+            const mananaStr = manana.toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
+            const inicioMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1)
+                .toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
+
+            let qActivos = supabasePM.from('pedidos')
+                .select('id, created_at, nombre, telefono, sede, direccion, obs, productos, domicilio, pago, total, asesor, estado, ts_en_preparacion, ts_despachado, ts_entregado')
+                .in('estado', ['pendiente', 'en preparacion', 'despachado'])
+                .order('created_at', { ascending: true })
+
+            let qHoy = supabasePM.from('pedidos')
+                .select('id, estado, total, productos')
+                .gte('created_at', `${hoy}T00:00:00-05:00`)
+                .lt('created_at',  `${mananaStr}T00:00:00-05:00`)
+
+            let qMes = supabasePM.from('pedidos')
+                .select('id, estado, total')
+                .gte('created_at', `${inicioMes}T00:00:00-05:00`)
+                .lt('created_at',  `${mananaStr}T00:00:00-05:00`)
+
+            if (_sedeActiva) {
+                qActivos = qActivos.eq('sede', _sedeActiva)
+                qHoy     = qHoy.eq('sede', _sedeActiva)
+                qMes     = qMes.eq('sede', _sedeActiva)
+            }
+
+            const [{ data: activos }, { data: pedidosHoy }, { data: pedidosMes }] =
+                await Promise.all([qActivos, qHoy, qMes])
+
+            btn.classList.remove('loading')
+
+            _pedidosActivos = activos || []
+
+            renderKanban()
+            renderAlertas()
+            actualizarKPIs(pedidosHoy || [])
+            renderTopProductos(pedidosHoy || [])
+            renderDesempeno(pedidosHoy || [], pedidosMes || [])
+        }
+
+        // ── Realtime ───────────────────────────────────────────────────
+        function suscribirRealtime() {
+            if (_realtimeChannel) supabasePM.removeChannel(_realtimeChannel)
+
+            const filter = _sedeActiva ? `sede=eq.${_sedeActiva}` : undefined
+            _realtimeChannel = supabasePM
+                .channel(`pm-restaurante-${_sedeActiva || 'all'}`)
+                .on('postgres_changes', {
+                    event:  '*',
+                    schema: 'puertomarino',
+                    table:  'pedidos',
+                    ...(filter ? { filter } : {}),
+                }, () => { cargarDashboard() })
+                .subscribe(status => {
+                    const dot = document.getElementById('realtime-dot')
+                    dot.className = status === 'SUBSCRIBED' ? 'ok' : 'error'
+                })
+        }
+
+        // ── Avanzar estado ─────────────────────────────────────────────
+        async function avanzarEstado(id, nuevoEstado, btn) {
+            if (nuevoEstado === 'entregado' && !confirm('¿Confirmar entrega del pedido?')) return
+            if (btn) { btn.disabled = true; btn.textContent = '...' }
+            const { error } = await supabasePM.from('pedidos').update({ estado: nuevoEstado }).eq('id', id)
+            if (error) { alert('Error: ' + error.message); if (btn) btn.disabled = false; return }
+            document.getElementById('modal-detalle').classList.remove('open')
+            await cargarDashboard()
+        }
+
+        // ── Cancelar pedido ────────────────────────────────────────────
+        async function cancelarPedido(id) {
+            if (!confirm(`¿Cancelar el pedido #${id}?`)) return
+            const { error } = await supabasePM.from('pedidos').update({ estado: 'cancelado' }).eq('id', id)
+            if (error) { alert('Error: ' + error.message); return }
+            document.getElementById('modal-detalle').classList.remove('open')
+            await cargarDashboard()
+        }
+
+        // ── Modal detalle ──────────────────────────────────────────────
         const STEP_ESTADOS = ['pendiente', 'en preparacion', 'despachado', 'entregado']
         const PAGO_LABELS  = { efectivo: 'Efectivo', transferencia: 'Transferencia', datafono: 'Datáfono' }
 
@@ -750,7 +783,6 @@
             document.getElementById('det-sede').textContent       = p.sede || '—'
             document.getElementById('det-asesor').textContent     = p.asesor || '—'
 
-            // Pago
             const pagoRow = document.getElementById('det-pago-row')
             if (p.pago) {
                 document.getElementById('det-pago').textContent = PAGO_LABELS[p.pago] || p.pago
@@ -759,14 +791,11 @@
                 pagoRow.style.display = 'none'
             }
 
-            // Chip dirección + entrega
             const addrEl   = document.getElementById('det-addr')
             const addrIcon = document.getElementById('det-addr-icon')
             const addrText = document.getElementById('det-addr-texto')
             if (p.domicilio?.tipo === 'recoger') {
-                addrIcon.textContent = '🏪'
-                addrText.textContent = 'Recoger en tienda'
-                addrEl.style.display = ''
+                addrIcon.textContent = '🏪'; addrText.textContent = 'Recoger en tienda'; addrEl.style.display = ''
             } else if (p.domicilio?.barrio || p.direccion) {
                 addrIcon.textContent = '📍'
                 addrText.textContent = [p.direccion, p.domicilio?.barrio].filter(Boolean).join(' · ')
@@ -775,16 +804,13 @@
                 addrEl.style.display = 'none'
             }
 
-            // Observación
             const obsWrap = document.getElementById('det-obs-wrap')
             if (p.obs) {
-                document.getElementById('det-obs').textContent = p.obs
-                obsWrap.style.display = ''
+                document.getElementById('det-obs').textContent = p.obs; obsWrap.style.display = ''
             } else {
                 obsWrap.style.display = 'none'
             }
 
-            // Productos — simple, sin precio por línea
             const lista = document.getElementById('det-productos')
             lista.innerHTML = ''
             ;(Array.isArray(p.productos) ? p.productos : []).forEach(prod => {
@@ -798,20 +824,18 @@
                 lista.appendChild(li)
             })
 
-            // Resumen
             const domi = p.domicilio?.valor || 0
             const prodsTotal = (p.total || 0) - domi
             const domiLine = domi > 0
-                ? `<div class="det-resumen-line"><span>Domicilio:</span><span>$${domi.toLocaleString()}</span></div>` : ''
+                ? `<div class="det-resumen-line"><span>Domicilio:</span><span>${fmtCOP(domi)}</span></div>` : ''
             document.getElementById('det-resumen-box').innerHTML = `
-                <div class="det-resumen-line"><span>Productos:</span><span>$${prodsTotal.toLocaleString()}</span></div>
+                <div class="det-resumen-line"><span>Productos:</span><span>${fmtCOP(prodsTotal)}</span></div>
                 ${domiLine}
-                <div class="det-resumen-total"><span>TOTAL:</span><span>$${(p.total || 0).toLocaleString()}</span></div>
+                <div class="det-resumen-total"><span>TOTAL:</span><span>${fmtCOP(p.total || 0)}</span></div>
             `
 
-            // Stepper
-            const stepIdx = STEP_ESTADOS.indexOf(p.estado) // -1 si cancelado
             const STEP_TS = [p.created_at, p.ts_en_preparacion, p.ts_despachado, p.ts_entregado]
+            const stepIdx = STEP_ESTADOS.indexOf(p.estado)
             for (let i = 0; i < 4; i++) {
                 const stepEl   = document.getElementById(`det-step-${i}`)
                 const circleEl = stepEl.querySelector('.det-step__circle')
@@ -823,25 +847,21 @@
             }
             document.getElementById('det-stepper').style.display = p.estado === 'cancelado' ? 'none' : ''
 
-            // Botón cancelar
-            const cancelBtn = document.getElementById('btn-cancelar-det')
-            const cancelable = ['pendiente', 'en preparacion', 'despachado'].includes(p.estado)
-            cancelBtn.style.display = cancelable ? '' : 'none'
-            cancelBtn.disabled = false
-            cancelBtn.textContent = '× Cancelar pedido'
-            cancelBtn.onclick = async () => {
-                if (!confirm(`¿Cancelar el pedido #${p.id}?`)) return
-                cancelBtn.disabled = true
-                cancelBtn.textContent = 'Cancelando...'
-                const { error } = await supabasePM.from('pedidos').update({ estado: 'cancelado' }).eq('id', p.id)
-                if (error) {
-                    alert('Error: ' + error.message)
-                    cancelBtn.disabled = false
-                    cancelBtn.textContent = '× Cancelar pedido'
-                    return
-                }
-                document.getElementById('modal-detalle').classList.remove('open')
-                await cargarActivos()
+            const btnAvanzar  = document.getElementById('btn-avanzar-det')
+            const btnCancelar = document.getElementById('btn-cancelar-det')
+            const next = NEXT_ESTADO[p.estado]
+            if (next) {
+                btnAvanzar.textContent = next.btn
+                btnAvanzar.style.display = ''
+                btnAvanzar.onclick = () => avanzarEstado(p.id, next.key, btnAvanzar)
+            } else {
+                btnAvanzar.style.display = 'none'
+            }
+            if (['pendiente', 'en preparacion', 'despachado'].includes(p.estado)) {
+                btnCancelar.style.display = ''
+                btnCancelar.onclick = () => cancelarPedido(p.id)
+            } else {
+                btnCancelar.style.display = 'none'
             }
 
             document.getElementById('modal-detalle').classList.add('open')
@@ -851,80 +871,17 @@
             document.getElementById('modal-detalle').classList.remove('open')
         })
         document.getElementById('modal-detalle').addEventListener('click', (e) => {
-            if (e.target === e.currentTarget) document.getElementById('modal-detalle').classList.remove('open')
-        })
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') document.getElementById('modal-detalle').classList.remove('open')
+            if (e.target === document.getElementById('modal-detalle'))
+                document.getElementById('modal-detalle').classList.remove('open')
         })
 
-        // ── Timer live update (cada 30s) ──────────────────────────────────────
-        setInterval(() => {
-            document.querySelectorAll('.card-timer[data-created]').forEach(el => {
-                const min = minutosDesde(el.dataset.created)
-                el.textContent = fmtMinutos(min)
-                el.className   = `card-timer ${timerClass(min)}`
-            })
-        }, 30_000)
+        // ── Refresh manual ─────────────────────────────────────────────
+        document.getElementById('btn-refresh').addEventListener('click', cargarDashboard)
 
-        // ── Realtime Supabase ─────────────────────────────────────────────────
-        const dot = document.getElementById('realtime-dot')
-        let _realtimeDebounce = null
+        // ── Init ───────────────────────────────────────────────────────
+        await cargarDashboard()
+        suscribirRealtime()
 
-        const channel = supabasePM
-            .channel('pm-pedidos-activos')
-            .on('postgres_changes', {
-                event: '*',
-                schema: 'puertomarino',
-                table: 'pedidos',
-            }, () => {
-                if (!_visible) return
-                clearTimeout(_realtimeDebounce)
-                _realtimeDebounce = setTimeout(cargarActivos, 800)
-            })
-            .subscribe((status) => {
-                dot.className = status === 'SUBSCRIBED' ? 'ok' : (status === 'CHANNEL_ERROR' ? 'error' : '')
-                dot.title     = `Realtime: ${status}`
-            })
-
-        // ── Polling fallback cada 45s ─────────────────────────────────────────
-        function iniciarPolling() {
-            clearInterval(_pollTimer)
-            _pollTimer = setInterval(() => { if (_visible) cargarActivos() }, 45_000)
-        }
-
-        // ── Visibilidad de página ─────────────────────────────────────────────
-        document.addEventListener('visibilitychange', () => {
-            if (_visible && document.visibilityState === 'visible') cargarActivos()
-        })
-
-        // ── Listeners UI ─────────────────────────────────────────────────────
-        document.getElementById('btn-refresh').addEventListener('click', cargarActivos)
-        document.getElementById('f-sede-activos').addEventListener('change', cargarActivos)
-
-        // ── Frame messaging ───────────────────────────────────────────────────
-        window.addEventListener('message', (e) => {
-            if (e.data?.type === 'frame-visible') {
-                _visible = true
-                cargarActivos()
-                iniciarPolling()
-            }
-            if (e.data?.type === 'frame-hidden') {
-                _visible = false
-                clearInterval(_pollTimer)
-            }
-            if (e.data?.type === 'wa-workspace-offset') {
-                document.getElementById('workspace').style.marginLeft = e.data.offset + 'px'
-            }
-        })
-
-        // ── Init ──────────────────────────────────────────────────────────────
-        window.parent.postMessage({ type: 'frame-ready' }, '*')
-        document.body.classList.add('loaded')
-
-        // Carga inicial (el shell también puede mandar frame-visible)
-        _visible = true
-        await cargarActivos()
-        iniciarPolling()
     })()
 </script>
 
