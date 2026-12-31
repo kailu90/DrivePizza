@@ -37,10 +37,12 @@ loginForm.addEventListener('submit', async (e) => {
         if (!acceso.active) { await supabase.auth.signOut(); ocultarOverlay(); displayError('Tu cuenta está pendiente de aprobación.'); return }
 
         const REDIRECT_ROL = {
-            'pm-cc':          'shell.html',
-            'pm-cc-admin':    'shell.html',
-            'pm-admin':       'shell.html',
-            'pm-restaurante': 'pedidosCallCenter.html',
+            'pm-cc':           'shell.html',
+            'pm-cc-admin':     'shell.html',
+            'pm-admin':        'shell.html',
+            'admin':           'shell.html',
+            'callcenter-admin':'shell.html',
+            'pm-restaurante':  'pedidosCallCenter.html',
         }
         window.location.href = REDIRECT_ROL[acceso.rol] ?? 'shell.html'
     } catch (err) {

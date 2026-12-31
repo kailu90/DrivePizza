@@ -108,7 +108,7 @@ const PAGES = {
 // Orden global de izquierda a derecha
 const GLOBAL_ORDER = ['callcenter', 'pedidos', 'historial', 'barrios'];
 
-const ROLES_ADMIN       = ['pm-cc-admin', 'pm-admin'];
+const ROLES_ADMIN       = ['pm-cc-admin', 'pm-admin', 'admin', 'callcenter-admin'];
 const ROLES_RESTAURANTE = ['pm-restaurante'];
 
 /**

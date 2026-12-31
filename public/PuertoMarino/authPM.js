@@ -13,8 +13,8 @@
 import { supabase } from '../Api/supabaseConfig.js'
 
 export const CLIENTE       = 'puertomarino'
-export const ROLES_VALIDOS = ['pm-cc', 'pm-cc-admin', 'pm-admin', 'pm-restaurante']
-export const ROLES_ADMIN   = ['pm-cc-admin', 'pm-admin']
+export const ROLES_VALIDOS = ['pm-cc', 'pm-cc-admin', 'pm-admin', 'pm-restaurante', 'admin', 'callcenter-admin']
+export const ROLES_ADMIN   = ['pm-cc-admin', 'pm-admin', 'admin', 'callcenter-admin']
 
 export async function checkAuthPM() {
     const { data: { user } } = await supabase.auth.getUser()

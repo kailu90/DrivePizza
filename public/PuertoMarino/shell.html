@@ -347,7 +347,7 @@
     })
 
     // ── Auth ──────────────────────────────────────────────────────────────────
-    const ROLES_VALIDOS = ['pm-cc', 'pm-cc-admin', 'pm-admin']
+    const ROLES_VALIDOS = ['pm-cc', 'pm-cc-admin', 'pm-admin', 'admin', 'callcenter-admin']
 
     window._usuarioPMPromise = (async () => {
         const { data: { user } } = await supabase.auth.getUser()
