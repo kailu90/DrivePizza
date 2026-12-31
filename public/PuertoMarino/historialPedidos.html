@@ -202,13 +202,13 @@
         }
         .det-addr-icon { flex-shrink: 0; margin-top: 1px; }
         .det-obs-box {
-            font-size: 1.3rem; color: #78350f;
-            padding: 8px 12px; background: #fffbeb; border-radius: 8px;
-            border-left: 3px solid #fcd34d;
+            display: flex; flex-direction: column; gap: 2px;
+            padding: 8px 12px; background: #f8fafc;
+            border: 1px solid #e2e8f0; border-radius: 10px; font-size: 1.3rem; color: #334155;
         }
         .det-obs-label {
             display: block; font-weight: 700; font-size: 1.1rem;
-            color: #92400e; margin-bottom: 2px; text-transform: uppercase;
+            color: #64748b; margin-bottom: 2px; text-transform: uppercase;
             letter-spacing: 0.04em;
         }
         .det-section-title {
@@ -356,11 +356,7 @@
                 <span class="det-sep">·</span>
                 👤 <span id="det-asesor"></span>
             </div>
-            <div class="det-info-row">
-                <span id="det-estado-badge"></span>
-                <span class="det-sep" id="det-pago-sep" style="display:none">·</span>
-                <span id="det-pago-row" style="display:none">Pago: <strong id="det-pago"></strong></span>
-            </div>
+            <div class="det-info-row" id="det-pago-row" style="display:none">Pago: <strong id="det-pago"></strong></div>
             <div class="det-addr-chip" id="det-addr" style="display:none">
                 <span class="det-addr-icon" id="det-addr-icon"></span>
                 <span id="det-addr-texto"></span>
@@ -581,19 +577,13 @@
             document.getElementById('det-sede').textContent       = p.sede || '—'
             document.getElementById('det-asesor').textContent     = p.asesor || '—'
 
-            // Estado badge
-            document.getElementById('det-estado-badge').innerHTML = badgeHTML(p.estado)
-
             // Pago
             const pagoRow = document.getElementById('det-pago-row')
-            const pagoSep = document.getElementById('det-pago-sep')
             if (p.pago) {
                 document.getElementById('det-pago').textContent = PAGO_LABELS[p.pago] || p.pago
                 pagoRow.style.display = ''
-                pagoSep.style.display = ''
             } else {
                 pagoRow.style.display = 'none'
-                pagoSep.style.display = 'none'
             }
 
             // Chip dirección + entrega
