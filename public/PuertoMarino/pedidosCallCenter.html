@@ -507,8 +507,23 @@
         window._usuarioPM = usuario
         initHeaderPM(usuario, 'pedidos')
 
-        // ── Título topbar ──────────────────────────────────────────────
+        // ── Rol restaurante: validar sede ─────────────────────────────
         const esRestaurante = usuario.rol === 'pm-restaurante'
+        if (esRestaurante) {
+            if (!usuario.sede) {
+                alert('Tu cuenta no tiene sede asignada. Contacta al administrador.')
+                window.top.location.href = './index.html'; return
+            }
+            const { data: sedeValida } = await supabasePM
+                .from('sedes').select('id').eq('name', usuario.sede).maybeSingle()
+            if (!sedeValida) {
+                alert(`La sede "${usuario.sede}" no es válida. Contacta al administrador.`)
+                await import('../Api/supabaseConfig.js').then(m => m.supabase.auth.signOut())
+                window.top.location.href = './index.html'; return
+            }
+        }
+
+        // ── Título topbar ──────────────────────────────────────────────
         document.getElementById('topbar-title').textContent =
             esRestaurante ? (usuario.sede || 'Restaurante') : 'Pedidos Activos'
 
