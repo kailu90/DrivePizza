@@ -107,7 +107,8 @@ const PAGES = {
 // Orden global de izquierda a derecha
 const GLOBAL_ORDER = ['callcenter', 'pedidos', 'historial', 'barrios'];
 
-const ROLES_ADMIN = ['pm-cc-admin', 'pm-admin'];
+const ROLES_ADMIN       = ['pm-cc-admin', 'pm-admin'];
+const ROLES_RESTAURANTE = ['pm-restaurante'];
 
 /**
  * @param {string} paginaActual  - clave de la página activa (se omite del menú)
@@ -116,6 +117,9 @@ const ROLES_ADMIN = ['pm-cc-admin', 'pm-admin'];
 export function initNavPM(paginaActual, { rol = '', exclude = [] } = {}) {
     const logout = document.getElementById('pm-btn-logout');
     if (!logout) return;
+
+    // Restaurante solo ve su página, sin navegación adicional
+    if (ROLES_RESTAURANTE.includes(rol)) return;
 
     const esAdmin  = ROLES_ADMIN.includes(rol);
     const fragment = document.createDocumentFragment();

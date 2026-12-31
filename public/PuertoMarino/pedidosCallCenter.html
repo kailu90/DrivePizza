@@ -564,16 +564,26 @@
             return `<span class="badge-estado ${BADGE_CLASS[estado] || 'badge-pendiente'}">${BADGE_LABEL[estado] || estado}</span>`
         }
 
-        // ── Cargar sedes ──────────────────────────────────────────────────────
-        const { data: sedes } = await supabasePM.from('sedes').select('id, name').order('name')
-        if (sedes?.length) {
+        // ── Rol restaurante: fijar sede automáticamente ───────────────────────
+        const esRestaurante = usuario.rol === 'pm-restaurante'
+        if (esRestaurante && usuario.sede) {
             const sel = document.getElementById('f-sede-activos')
-            sedes.forEach(s => {
-                const opt = document.createElement('option')
-                opt.value       = s.name
-                opt.textContent = s.name
-                sel.appendChild(opt)
-            })
+            sel.innerHTML = `<option value="${usuario.sede}">${usuario.sede}</option>`
+            sel.value     = usuario.sede
+            sel.disabled  = true
+            sel.closest('.filtro-grupo')?.style.setProperty('display', 'none')
+        } else {
+            // ── Cargar sedes ──────────────────────────────────────────────────
+            const { data: sedes } = await supabasePM.from('sedes').select('id, name').order('name')
+            if (sedes?.length) {
+                const sel = document.getElementById('f-sede-activos')
+                sedes.forEach(s => {
+                    const opt = document.createElement('option')
+                    opt.value       = s.name
+                    opt.textContent = s.name
+                    sel.appendChild(opt)
+                })
+            }
         }
 
         // ── Cargar pedidos activos ────────────────────────────────────────────
