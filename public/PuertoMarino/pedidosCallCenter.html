@@ -6,37 +6,793 @@
     <title>Puerto Marino — Pedidos Activos</title>
     <link rel="stylesheet" href="../Estilos/styles.css">
     <link rel="stylesheet" href="./Estilos/theme.css">
+    <style>
+        body { overflow: hidden; }
+
+        #workspace {
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ── Topbar ── */
+        #topbar {
+            flex-shrink: 0;
+            background: #fff;
+            border-bottom: 1px solid var(--pm-borde);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        #f-sede-activos {
+            padding: 6px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1.3rem;
+            font-family: inherit;
+            outline: none;
+            height: 32px;
+            box-sizing: border-box;
+            min-width: 170px;
+        }
+        #f-sede-activos:focus { border-color: var(--pm-azul); }
+
+        .cnt-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+        .cnt-pendiente   { background: #fef3c7; color: #92400e; }
+        .cnt-preparacion { background: #dbeafe; color: #1e40af; }
+        .cnt-despachado  { background: #ede9fe; color: #5b21b6; }
+
+        #btn-refresh {
+            margin-left: auto;
+            height: 32px;
+            width: 32px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #f8fafc;
+            cursor: pointer;
+            font-size: 1.5rem;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            transition: background 0.15s;
+        }
+        #btn-refresh:hover { background: #e2e8f0; }
+        #btn-refresh.loading { animation: spin 0.6s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        #realtime-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: #94a3b8;
+            flex-shrink: 0;
+            transition: background 0.3s;
+        }
+        #realtime-dot.ok     { background: #22c55e; }
+        #realtime-dot.error  { background: #ef4444; }
+
+        /* ── Kanban board ── */
+        #kanban {
+            flex: 1;
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            padding: 12px;
+            box-sizing: border-box;
+        }
+
+        .kanban-col {
+            background: #f1f5f9;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-height: 0;
+        }
+        .col-header {
+            padding: 10px 14px;
+            font-size: 1.4rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .col-header--pendiente   { background: #fef9c3; color: #78350f; border-bottom: 2px solid #fde68a; }
+        .col-header--preparacion { background: #dbeafe; color: #1e3a8a; border-bottom: 2px solid #bfdbfe; }
+        .col-header--despachado  { background: #ede9fe; color: #3b0764; border-bottom: 2px solid #ddd6fe; }
+
+        .col-badge {
+            background: rgba(0,0,0,0.12);
+            color: inherit;
+            border-radius: 20px;
+            padding: 1px 9px;
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .col-cards {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .col-empty {
+            text-align: center;
+            padding: 32px 16px;
+            color: #94a3b8;
+            font-size: 1.3rem;
+        }
+
+        /* ── Tarjeta pedido ── */
+        .pedido-card {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+            overflow: hidden;
+            transition: box-shadow 0.15s;
+        }
+        .pedido-card:hover { box-shadow: 0 4px 14px rgba(0,0,0,0.13); }
+
+        .card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: #f8fafc;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .card-id    { font-weight: 700; font-size: 1.3rem; color: var(--pm-azul); }
+        .card-sede  { font-size: 1.2rem; color: #64748b; }
+        .card-timer {
+            font-size: 1.2rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 20px;
+            background: #f1f5f9;
+            color: #64748b;
+            white-space: nowrap;
+        }
+        .card-timer.warn { background: #fef3c7; color: #92400e; }
+        .card-timer.late { background: #fee2e2; color: #991b1b; }
+
+        .card-body {
+            padding: 10px 12px;
+            cursor: pointer;
+        }
+        .card-cliente { font-weight: 700; font-size: 1.4rem; color: #1e293b; }
+        .card-tel     { font-size: 1.2rem; color: #64748b; margin-top: 2px; }
+        .card-prods   {
+            font-size: 1.2rem;
+            color: #475569;
+            margin-top: 6px;
+            line-height: 1.5;
+        }
+        .card-dir {
+            font-size: 1.2rem;
+            color: #64748b;
+            margin-top: 4px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .card-total {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--pm-azul);
+            margin-top: 6px;
+        }
+        .card-asesor { font-size: 1.1rem; color: #94a3b8; margin-top: 2px; }
+
+        .card-footer {
+            padding: 8px 12px;
+            border-top: 1px solid #f1f5f9;
+            display: flex;
+            gap: 6px;
+        }
+        .btn-avanzar {
+            flex: 1;
+            padding: 7px 10px;
+            border: none;
+            border-radius: 8px;
+            background: var(--pm-azul);
+            color: #fff;
+            font-size: 1.3rem;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .btn-avanzar:hover    { background: var(--pm-azul-medio); }
+        .btn-avanzar:disabled { background: #94a3b8; cursor: not-allowed; }
+        .btn-cancelar-card {
+            padding: 7px 10px;
+            border: 1px solid #fca5a5;
+            border-radius: 8px;
+            background: #fff;
+            color: #ef4444;
+            font-size: 1.3rem;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+        .btn-cancelar-card:hover { background: #fee2e2; }
+
+        /* ── Estado carga global ── */
+        #estado-global {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5rem;
+            color: #94a3b8;
+        }
+
+        /* ── Modal detalle ── */
+        #modal-detalle {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        #modal-detalle.open { display: flex; }
+
+        .detalle-box {
+            background: #fff;
+            border-radius: 16px;
+            width: 500px;
+            max-width: 95vw;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .detalle-header {
+            padding: 16px 20px;
+            background: var(--pm-azul);
+            color: #fff;
+            border-radius: 16px 16px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .detalle-header h2 { margin: 0; font-size: 1.6rem; }
+        .detalle-header small { font-size: 1.2rem; opacity: 0.8; display: block; }
+        .btn-cerrar-modal {
+            background: rgba(255,255,255,0.2);
+            border: none; color: #fff;
+            border-radius: 8px;
+            width: 32px; height: 32px;
+            font-size: 1.8rem; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .btn-cerrar-modal:hover { background: rgba(255,255,255,0.35); }
+
+        .detalle-body {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .det-section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 6px;
+        }
+        .det-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .det-item label { display: block; font-size: 1.1rem; color: #94a3b8; font-weight: 600; }
+        .det-item span  { font-size: 1.3rem; color: #1e293b; }
+
+        .det-prod-lista {
+            list-style: none;
+            padding: 0; margin: 0;
+            display: flex; flex-direction: column; gap: 6px;
+        }
+        .det-prod-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 8px 12px;
+            background: #f8fafc;
+            border-radius: 8px;
+            font-size: 1.3rem;
+        }
+        .det-prod-nombre { font-weight: 600; color: #1e293b; }
+        .det-prod-precio { color: var(--pm-azul); font-weight: 700; white-space: nowrap; margin-left: 10px; }
+        .det-prod-obs    { font-size: 1.2rem; color: #64748b; }
+        .det-prod-adic   { font-size: 1.2rem; color: #64748b; padding-left: 12px; }
+        .det-total {
+            display: flex;
+            justify-content: flex-end;
+            padding-top: 10px;
+            border-top: 2px solid #e2e8f0;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--pm-azul);
+        }
+
+        /* Badge estado en detalle */
+        .badge-estado {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+        .badge-pendiente   { background: #fef3c7; color: #92400e; }
+        .badge-preparacion { background: #dbeafe; color: #1e40af; }
+        .badge-despachado  { background: #ede9fe; color: #5b21b6; }
+        .badge-entregado   { background: #d1fae5; color: #065f46; }
+        .badge-cancelado   { background: #fee2e2; color: #991b1b; }
+
+        @media (max-width: 700px) {
+            #kanban { grid-template-columns: 1fr; overflow-y: auto; }
+            .kanban-col { min-height: 200px; }
+            .det-grid { grid-template-columns: 1fr; }
+        }
+    </style>
 </head>
 <body class="pm-page">
 
 <div id="header-container"></div>
 
-<div id="workspace">
-    <div class="pm-wip">
-        <p class="pm-wip__title">Pedidos Activos</p>
-        <p class="pm-wip__sub">Módulo en construcción</p>
+<div id="workspace" style="position:relative;">
+    <!-- Topbar -->
+    <div id="topbar">
+        <select id="f-sede-activos">
+            <option value="">Todas las sedes</option>
+        </select>
+        <span class="cnt-badge cnt-pendiente"   id="cnt-pendiente">0 pendientes</span>
+        <span class="cnt-badge cnt-preparacion" id="cnt-preparacion">0 en preparación</span>
+        <span class="cnt-badge cnt-despachado"  id="cnt-despachado">0 despachados</span>
+        <div id="realtime-dot" title="Realtime"></div>
+        <button id="btn-refresh" title="Recargar">↻</button>
+    </div>
+
+    <!-- Kanban -->
+    <div id="kanban">
+        <div class="kanban-col">
+            <div class="col-header col-header--pendiente">
+                Pendiente
+                <span class="col-badge" id="badge-pendiente">0</span>
+            </div>
+            <div class="col-cards" id="cards-pendiente">
+                <div class="col-empty">Sin pedidos pendientes</div>
+            </div>
+        </div>
+        <div class="kanban-col">
+            <div class="col-header col-header--preparacion">
+                En preparación
+                <span class="col-badge" id="badge-preparacion">0</span>
+            </div>
+            <div class="col-cards" id="cards-preparacion">
+                <div class="col-empty">Sin pedidos en preparación</div>
+            </div>
+        </div>
+        <div class="kanban-col">
+            <div class="col-header col-header--despachado">
+                Despachado
+                <span class="col-badge" id="badge-despachado">0</span>
+            </div>
+            <div class="col-cards" id="cards-despachado">
+                <div class="col-empty">Sin pedidos despachados</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="estado-global" style="display:none">Cargando...</div>
+</div>
+
+<!-- Modal detalle -->
+<div id="modal-detalle">
+    <div class="detalle-box">
+        <div class="detalle-header">
+            <div>
+                <h2 id="det-titulo">Pedido #</h2>
+                <small id="det-fecha"></small>
+            </div>
+            <button class="btn-cerrar-modal" id="btn-cerrar-det">&times;</button>
+        </div>
+        <div class="detalle-body">
+            <div>
+                <div class="det-section-title">Estado</div>
+                <span id="det-estado-badge"></span>
+            </div>
+            <div>
+                <div class="det-section-title">Cliente</div>
+                <div class="det-grid">
+                    <div class="det-item"><label>Nombre</label><span id="det-nombre"></span></div>
+                    <div class="det-item"><label>Teléfono</label><span id="det-telefono"></span></div>
+                    <div class="det-item"><label>Sede</label><span id="det-sede"></span></div>
+                    <div class="det-item"><label>Asesor</label><span id="det-asesor"></span></div>
+                    <div class="det-item" style="grid-column:1/-1" id="det-dir-wrap">
+                        <label>Dirección</label><span id="det-direccion"></span>
+                    </div>
+                    <div class="det-item" style="grid-column:1/-1" id="det-obs-wrap">
+                        <label>Observación</label><span id="det-obs"></span>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <div class="det-section-title">Productos</div>
+                <ul class="det-prod-lista" id="det-productos"></ul>
+            </div>
+            <div class="det-total" id="det-total"></div>
+        </div>
     </div>
 </div>
 
 <script type="module">
-    import { checkAuthPM }  from './authPM.js'
-    import { initHeaderPM } from './headerPM.js'
+    import { checkAuthPM }           from './authPM.js'
+    import { initHeaderPM }          from './headerPM.js'
+    import { supabase as supabasePM } from './supabaseConfig.js'
 
-    ;(async () => {
+    ;(async function init() {
+        // ── Auth ─────────────────────────────────────────────────────────────
         const usuario = await checkAuthPM()
         if (!usuario) { window.top.location.href = './index.html'; return }
 
         window._usuarioPM = usuario
         initHeaderPM(usuario, 'pedidos')
 
+        // ── Estado ───────────────────────────────────────────────────────────
+        let _pedidos   = []
+        let _visible   = false
+        let _pollTimer = null
+
+        const ESTADOS_ACTIVOS = ['pendiente', 'en preparacion', 'despachado']
+        const COL_ID = {
+            'pendiente':      'cards-pendiente',
+            'en preparacion': 'cards-preparacion',
+            'despachado':     'cards-despachado',
+        }
+        const NEXT = {
+            'pendiente':      { key: 'en preparacion', btn: 'En preparación →' },
+            'en preparacion': { key: 'despachado',     btn: 'Despachar →' },
+            'despachado':     { key: 'entregado',      btn: 'Entregado ✓' },
+        }
+        const BADGE_CLASS = {
+            'pendiente':      'badge-pendiente',
+            'en preparacion': 'badge-preparacion',
+            'despachado':     'badge-despachado',
+            'entregado':      'badge-entregado',
+            'cancelado':      'badge-cancelado',
+        }
+        const BADGE_LABEL = {
+            'pendiente':      'Pendiente',
+            'en preparacion': 'En preparación',
+            'despachado':     'Despachado',
+            'entregado':      'Entregado',
+            'cancelado':      'Cancelado',
+        }
+
+        // ── Helpers ───────────────────────────────────────────────────────────
+        function fmtFecha(isoStr) {
+            return new Date(isoStr).toLocaleString('es-CO', {
+                timeZone: 'America/Bogota',
+                day: '2-digit', month: '2-digit',
+                hour: '2-digit', minute: '2-digit',
+                hour12: false
+            })
+        }
+        function minutosDesde(isoStr) {
+            return Math.floor((Date.now() - new Date(isoStr).getTime()) / 60000)
+        }
+        function fmtMinutos(min) {
+            if (min < 1)  return '< 1 min'
+            if (min < 60) return `${min} min`
+            return `${Math.floor(min / 60)}h ${min % 60}m`
+        }
+        function timerClass(min) {
+            if (min >= 40) return 'late'
+            if (min >= 20) return 'warn'
+            return ''
+        }
+        function resumenProds(productos) {
+            if (!Array.isArray(productos) || !productos.length) return '—'
+            return productos.map(p => `${p.qty > 1 ? p.qty + '× ' : ''}${p.nombre}`).join(', ')
+        }
+        function badgeHTML(estado) {
+            return `<span class="badge-estado ${BADGE_CLASS[estado] || 'badge-pendiente'}">${BADGE_LABEL[estado] || estado}</span>`
+        }
+
+        // ── Cargar sedes ──────────────────────────────────────────────────────
+        const { data: sedes } = await supabasePM.from('sedes').select('id, name').order('name')
+        if (sedes?.length) {
+            const sel = document.getElementById('f-sede-activos')
+            sedes.forEach(s => {
+                const opt = document.createElement('option')
+                opt.value       = s.name
+                opt.textContent = s.name
+                sel.appendChild(opt)
+            })
+        }
+
+        // ── Cargar pedidos activos ────────────────────────────────────────────
+        async function cargarActivos() {
+            const btn = document.getElementById('btn-refresh')
+            btn.classList.add('loading')
+
+            const sedeFiltro = document.getElementById('f-sede-activos').value
+
+            let q = supabasePM
+                .from('pedidos')
+                .select('id, created_at, nombre, telefono, sede, direccion, obs, productos, total, asesor, estado')
+                .in('estado', ESTADOS_ACTIVOS)
+                .order('created_at', { ascending: true })
+
+            if (sedeFiltro) q = q.eq('sede', sedeFiltro)
+
+            const { data, error } = await q
+            btn.classList.remove('loading')
+
+            if (error) {
+                console.error('[PM pedidos activos]', error)
+                return
+            }
+
+            _pedidos = data || []
+            renderKanban()
+        }
+
+        // ── Render kanban ─────────────────────────────────────────────────────
+        function renderKanban() {
+            const grupos = {
+                'pendiente':      [],
+                'en preparacion': [],
+                'despachado':     [],
+            }
+            _pedidos.forEach(p => { if (grupos[p.estado]) grupos[p.estado].push(p) })
+
+            // Contadores topbar
+            document.getElementById('cnt-pendiente').textContent   = `${grupos['pendiente'].length} pendientes`
+            document.getElementById('cnt-preparacion').textContent = `${grupos['en preparacion'].length} en preparación`
+            document.getElementById('cnt-despachado').textContent  = `${grupos['despachado'].length} despachados`
+
+            Object.entries(grupos).forEach(([estado, pedidos]) => {
+                const colId  = COL_ID[estado]
+                const badgeId = {
+                    'pendiente':      'badge-pendiente',
+                    'en preparacion': 'badge-preparacion',
+                    'despachado':     'badge-despachado',
+                }[estado]
+
+                document.getElementById(badgeId).textContent = pedidos.length
+                const container = document.getElementById(colId)
+                container.innerHTML = ''
+
+                if (pedidos.length === 0) {
+                    container.innerHTML = `<div class="col-empty">Sin pedidos</div>`
+                    return
+                }
+
+                pedidos.forEach(p => container.appendChild(buildCard(p)))
+            })
+        }
+
+        function buildCard(p) {
+            const min       = minutosDesde(p.created_at)
+            const timerCls  = timerClass(min)
+            const next      = NEXT[p.estado]
+            const resumen   = resumenProds(p.productos)
+
+            const card = document.createElement('div')
+            card.className  = 'pedido-card'
+            card.dataset.id = p.id
+            card.innerHTML = `
+                <div class="card-top">
+                    <span class="card-id">#${p.id}</span>
+                    <span class="card-sede">${p.sede || '—'}</span>
+                    <span class="card-timer ${timerCls}" data-created="${p.created_at}">${fmtMinutos(min)}</span>
+                </div>
+                <div class="card-body" data-action="detalle">
+                    <div class="card-cliente">${p.nombre || '—'}</div>
+                    ${p.telefono ? `<div class="card-tel">${p.telefono}</div>` : ''}
+                    <div class="card-prods">${resumen}</div>
+                    ${p.direccion ? `<div class="card-dir">${p.direccion}</div>` : ''}
+                    <div class="card-total">$${(p.total || 0).toLocaleString()}</div>
+                    <div class="card-asesor">Asesor: ${p.asesor || '—'}</div>
+                </div>
+                <div class="card-footer">
+                    ${next ? `<button class="btn-avanzar" data-action="avanzar" data-id="${p.id}" data-next="${next.key}">${next.btn}</button>` : ''}
+                    <button class="btn-cancelar-card" data-action="cancelar" data-id="${p.id}" title="Cancelar pedido">✕</button>
+                </div>
+            `
+
+            // Event delegation en la card
+            card.addEventListener('click', (e) => {
+                const action = e.target.closest('[data-action]')?.dataset.action
+                if (!action) return
+                if (action === 'detalle')  abrirDetalle(p)
+                if (action === 'avanzar')  avanzarEstado(p.id, e.target.closest('[data-action]').dataset.next, e.target.closest('[data-action]'))
+                if (action === 'cancelar') cancelarPedido(p.id)
+            })
+
+            return card
+        }
+
+        // ── Avanzar estado ────────────────────────────────────────────────────
+        async function avanzarEstado(id, nuevoEstado, btn) {
+            if (nuevoEstado === 'entregado') {
+                if (!confirm('¿Confirmar entrega del pedido?')) return
+            }
+            if (btn) { btn.disabled = true; btn.textContent = '...' }
+
+            const { error } = await supabasePM
+                .from('pedidos')
+                .update({ estado: nuevoEstado })
+                .eq('id', id)
+
+            if (error) {
+                alert('Error al actualizar: ' + error.message)
+                if (btn) { btn.disabled = false }
+                return
+            }
+            await cargarActivos()
+        }
+
+        // ── Cancelar pedido ───────────────────────────────────────────────────
+        async function cancelarPedido(id) {
+            if (!confirm(`¿Cancelar el pedido #${id}?`)) return
+
+            const { error } = await supabasePM
+                .from('pedidos')
+                .update({ estado: 'cancelado' })
+                .eq('id', id)
+
+            if (error) {
+                alert('Error al cancelar: ' + error.message)
+                return
+            }
+            await cargarActivos()
+        }
+
+        // ── Modal detalle ─────────────────────────────────────────────────────
+        function abrirDetalle(p) {
+            document.getElementById('det-titulo').textContent      = `Pedido #${p.id}`
+            document.getElementById('det-fecha').textContent       = fmtFecha(p.created_at)
+            document.getElementById('det-estado-badge').innerHTML  = badgeHTML(p.estado)
+            document.getElementById('det-nombre').textContent      = p.nombre || '—'
+            document.getElementById('det-telefono').textContent    = p.telefono || '—'
+            document.getElementById('det-sede').textContent        = p.sede || '—'
+            document.getElementById('det-asesor').textContent      = p.asesor || '—'
+
+            const dirWrap = document.getElementById('det-dir-wrap')
+            document.getElementById('det-direccion').textContent = p.direccion || ''
+            dirWrap.style.display = p.direccion ? '' : 'none'
+
+            const obsWrap = document.getElementById('det-obs-wrap')
+            document.getElementById('det-obs').textContent = p.obs || ''
+            obsWrap.style.display = p.obs ? '' : 'none'
+
+            const lista = document.getElementById('det-productos')
+            lista.innerHTML = ''
+            const productos = Array.isArray(p.productos) ? p.productos : []
+            productos.forEach(prod => {
+                const li = document.createElement('li')
+                li.className = 'det-prod-item'
+                const qty   = (prod.qty || 1) > 1 ? `${prod.qty}× ` : ''
+                const obs   = prod.obs
+                    ? `<div class="det-prod-obs">📝 ${prod.obs}</div>` : ''
+                const adics = (prod.adiciones || []).map(a =>
+                    `<div class="det-prod-adic">↳ ${a.nombre} × ${a.qty} — $${(a.precio * a.qty).toLocaleString()}</div>`
+                ).join('')
+                li.innerHTML = `
+                    <div>
+                        <div class="det-prod-nombre">${qty}${prod.nombre}</div>
+                        ${obs}${adics}
+                    </div>
+                    <div class="det-prod-precio">$${((prod.precio || 0) * (prod.qty || 1)).toLocaleString()}</div>
+                `
+                lista.appendChild(li)
+            })
+
+            document.getElementById('det-total').textContent = `Total: $${(p.total || 0).toLocaleString()}`
+            document.getElementById('modal-detalle').classList.add('open')
+        }
+
+        document.getElementById('btn-cerrar-det').addEventListener('click', () => {
+            document.getElementById('modal-detalle').classList.remove('open')
+        })
+        document.getElementById('modal-detalle').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) document.getElementById('modal-detalle').classList.remove('open')
+        })
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') document.getElementById('modal-detalle').classList.remove('open')
+        })
+
+        // ── Timer live update (cada 30s) ──────────────────────────────────────
+        setInterval(() => {
+            document.querySelectorAll('.card-timer[data-created]').forEach(el => {
+                const min = minutosDesde(el.dataset.created)
+                el.textContent = fmtMinutos(min)
+                el.className   = `card-timer ${timerClass(min)}`
+            })
+        }, 30_000)
+
+        // ── Realtime Supabase ─────────────────────────────────────────────────
+        const dot = document.getElementById('realtime-dot')
+        let _realtimeDebounce = null
+
+        const channel = supabasePM
+            .channel('pm-pedidos-activos')
+            .on('postgres_changes', {
+                event: '*',
+                schema: 'puertomarino',
+                table: 'pedidos',
+            }, () => {
+                if (!_visible) return
+                clearTimeout(_realtimeDebounce)
+                _realtimeDebounce = setTimeout(cargarActivos, 800)
+            })
+            .subscribe((status) => {
+                dot.className = status === 'SUBSCRIBED' ? 'ok' : (status === 'CHANNEL_ERROR' ? 'error' : '')
+                dot.title     = `Realtime: ${status}`
+            })
+
+        // ── Polling fallback cada 45s ─────────────────────────────────────────
+        function iniciarPolling() {
+            clearInterval(_pollTimer)
+            _pollTimer = setInterval(() => { if (_visible) cargarActivos() }, 45_000)
+        }
+
+        // ── Visibilidad de página ─────────────────────────────────────────────
+        document.addEventListener('visibilitychange', () => {
+            if (_visible && document.visibilityState === 'visible') cargarActivos()
+        })
+
+        // ── Listeners UI ─────────────────────────────────────────────────────
+        document.getElementById('btn-refresh').addEventListener('click', cargarActivos)
+        document.getElementById('f-sede-activos').addEventListener('change', cargarActivos)
+
+        // ── Frame messaging ───────────────────────────────────────────────────
+        window.addEventListener('message', (e) => {
+            if (e.data?.type === 'frame-visible') {
+                _visible = true
+                cargarActivos()
+                iniciarPolling()
+            }
+            if (e.data?.type === 'frame-hidden') {
+                _visible = false
+                clearInterval(_pollTimer)
+            }
+            if (e.data?.type === 'wa-workspace-offset') {
+                document.getElementById('workspace').style.marginLeft = e.data.offset + 'px'
+            }
+        })
+
+        // ── Init ──────────────────────────────────────────────────────────────
         window.parent.postMessage({ type: 'frame-ready' }, '*')
         document.body.classList.add('loaded')
-    })()
 
-    window.addEventListener('message', (e) => {
-        if (e.data?.type === 'frame-visible') { /* recargar pedidos activos */ }
-        if (e.data?.type === 'frame-hidden')  { /* pausar suscripción realtime */ }
-    })
+        // Carga inicial (el shell también puede mandar frame-visible)
+        _visible = true
+        await cargarActivos()
+        iniciarPolling()
+    })()
 </script>
 
 </body>
