@@ -477,7 +477,7 @@
 
             let q = supabasePM
                 .from('pedidos')
-                .select('id, created_at, nombre, telefono, sede, direccion, obs, productos, total, asesor, estado')
+                .select('id, created_at, nombre, telefono, sede, direccion, obs, productos, domicilio, total, asesor, estado')
                 .order('created_at', { ascending: false })
                 .limit(500)
 
