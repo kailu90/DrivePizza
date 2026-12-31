@@ -347,7 +347,7 @@
     })
 
     // ── Auth ──────────────────────────────────────────────────────────────────
-    const ROLES_VALIDOS = ['pm-cc', 'pm-cc-admin', 'pm-admin', 'pm-restaurante']
+    const ROLES_VALIDOS = ['pm-cc', 'pm-cc-admin', 'pm-admin']
 
     window._usuarioPMPromise = (async () => {
         const { data: { user } } = await supabase.auth.getUser()
@@ -369,12 +369,6 @@
                 username: perfil?.username || user.email,
                 sede:     acceso.sede || '',
                 rol:      acceso.rol  || '',
-            }
-
-            // Restaurante: ir directo a pedidos activos, sin WA panel
-            if (acceso.rol === 'pm-restaurante') {
-                _switchView('pedidos')
-                return window._usuarioPM
             }
 
             // Inicializar WA panel

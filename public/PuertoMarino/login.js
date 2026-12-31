@@ -36,7 +36,13 @@ loginForm.addEventListener('submit', async (e) => {
         if (!acceso)        { await supabase.auth.signOut(); ocultarOverlay(); displayError('No tienes acceso a Puerto Marino.'); return }
         if (!acceso.active) { await supabase.auth.signOut(); ocultarOverlay(); displayError('Tu cuenta está pendiente de aprobación.'); return }
 
-        window.location.href = 'shell.html'
+        const REDIRECT_ROL = {
+            'pm-cc':          'shell.html',
+            'pm-cc-admin':    'shell.html',
+            'pm-admin':       'shell.html',
+            'pm-restaurante': 'pedidosCallCenter.html',
+        }
+        window.location.href = REDIRECT_ROL[acceso.rol] ?? 'shell.html'
     } catch (err) {
         ocultarOverlay()
         const msg = err.message?.includes('Invalid')   ? 'Usuario o contraseña incorrectos.'

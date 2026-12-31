@@ -13,7 +13,7 @@
 import { supabase } from '../Api/supabaseConfig.js'
 
 export const CLIENTE       = 'puertomarino'
-export const ROLES_VALIDOS = ['pm-cc', 'pm-cc-admin', 'pm-admin']
+export const ROLES_VALIDOS = ['pm-cc', 'pm-cc-admin', 'pm-admin', 'pm-restaurante']
 export const ROLES_ADMIN   = ['pm-cc-admin', 'pm-admin']
 
 export async function checkAuthPM() {
