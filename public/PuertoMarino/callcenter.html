@@ -678,25 +678,43 @@
     async function _cargarBarriosDeSede(sedeNombre) {
         const sel = document.getElementById('co-barrio')
         sel.disabled = true
-        sel.innerHTML = '<option value="">Cargando...</option>'
+        sel.innerHTML = '<option value="">Cargando barrios...</option>'
         _domicilioValor = 0
         document.getElementById('co-domicilio-precio').textContent = ''
 
-        const { data } = await supabasePM
-            .from('barrios_domicilio')
-            .select('barrio, valor')
-            .eq('sede', sedeNombre)
-            .order('barrio')
-        _barrios = data || []
+        try {
+            const { data, error } = await supabasePM
+                .from('barrios_domicilio')
+                .select('barrio, valor')
+                .eq('sede', sedeNombre)
+                .order('barrio')
 
-        sel.innerHTML = '<option value="">— Selecciona barrio —</option>'
-        _barrios.forEach(b => {
-            const opt = document.createElement('option')
-            opt.value       = b.barrio
-            opt.textContent = `${b.barrio}  $${b.valor.toLocaleString()}`
-            sel.appendChild(opt)
-        })
-        sel.disabled = _barrios.length === 0
+            if (error) {
+                sel.innerHTML = `<option value="">⚠ Error: ${error.message}</option>`
+                sel.disabled = false
+                return
+            }
+
+            _barrios = data || []
+
+            if (_barrios.length === 0) {
+                sel.innerHTML = '<option value="">Sin barrios para esta sede</option>'
+                sel.disabled = true
+                return
+            }
+
+            sel.innerHTML = '<option value="">— Selecciona barrio —</option>'
+            _barrios.forEach(b => {
+                const opt = document.createElement('option')
+                opt.value       = b.barrio
+                opt.textContent = `${b.barrio}  $${b.valor.toLocaleString()}`
+                sel.appendChild(opt)
+            })
+            sel.disabled = false
+        } catch (e) {
+            sel.innerHTML = `<option value="">⚠ ${e.message}</option>`
+            sel.disabled = false
+        }
     }
 
     document.getElementById('co-barrio').addEventListener('change', (e) => {
