@@ -4258,7 +4258,6 @@ function _connectWs() {
     _ws.onmessage = e => {
         try {
             const msg = JSON.parse(e.data);
-            console.log('[waPanel WS RAW]', msg.tipo, msg.tenant, msg); // DEBUG TEMP
             if (msg.tenant !== 'puertomarino') return;
             console.log('[waPanel WS]', msg.tipo, msg);
             if (msg.tipo === 'wa:mensaje')    _onMensaje(msg);
