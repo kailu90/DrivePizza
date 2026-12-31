@@ -28,6 +28,7 @@ const PAGES = {
     },
     pedidos: {
         tooltip: 'Pedidos Activos',
+        restauranteOnly: true,
         icon: `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24"
                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                  <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
@@ -121,13 +122,15 @@ export function initNavPM(paginaActual, { rol = '', exclude = [] } = {}) {
     // Restaurante solo ve su página, sin navegación adicional
     if (ROLES_RESTAURANTE.includes(rol)) return;
 
-    const esAdmin  = ROLES_ADMIN.includes(rol);
+    const esAdmin       = ROLES_ADMIN.includes(rol);
+    const esRestaurante = ROLES_RESTAURANTE.includes(rol);
     const fragment = document.createDocumentFragment();
 
     GLOBAL_ORDER
         .filter(key => key !== paginaActual)
         .filter(key => !exclude.includes(key))
         .filter(key => !PAGES[key]?.adminOnly || esAdmin)
+        .filter(key => !PAGES[key]?.restauranteOnly || esRestaurante)
         .forEach(key => {
             const page = PAGES[key];
             if (!page) return;
