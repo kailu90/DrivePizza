@@ -355,6 +355,7 @@
         .det-step__label { font-size: 1.1rem; color: #94a3b8; font-weight: 600; text-align: center; line-height: 1.3; }
         .det-step--done   .det-step__label { color: #22c55e; }
         .det-step--active .det-step__label { color: var(--pm-azul); font-weight: 700; }
+        .det-step__hora { font-size: 1.0rem; color: #94a3b8; text-align: center; margin-top: 2px; }
         /* Botón cancelar en modal */
         .btn-cancelar-det {
             width: 100%; padding: 11px; border-radius: 10px;
@@ -466,18 +467,22 @@
                 <div class="det-step" id="det-step-0">
                     <div class="det-step__circle">📋</div>
                     <div class="det-step__label">Pendiente</div>
+                    <div class="det-step__hora" id="det-step-hora-0"></div>
                 </div>
                 <div class="det-step" id="det-step-1">
                     <div class="det-step__circle">👨‍🍳</div>
                     <div class="det-step__label">Preparando</div>
+                    <div class="det-step__hora" id="det-step-hora-1"></div>
                 </div>
                 <div class="det-step" id="det-step-2">
                     <div class="det-step__circle">🛵</div>
                     <div class="det-step__label">Despachado</div>
+                    <div class="det-step__hora" id="det-step-hora-2"></div>
                 </div>
                 <div class="det-step" id="det-step-3">
                     <div class="det-step__circle">✓</div>
                     <div class="det-step__label">Entregado</div>
+                    <div class="det-step__hora" id="det-step-hora-3"></div>
                 </div>
             </div>
             <button class="btn-cancelar-det" id="btn-cancelar-det" style="display:none">× Cancelar pedido</button>
@@ -580,7 +585,7 @@
 
             let q = supabasePM
                 .from('pedidos')
-                .select('id, created_at, nombre, telefono, sede, direccion, obs, productos, domicilio, pago, total, asesor, estado')
+                .select('id, created_at, nombre, telefono, sede, direccion, obs, productos, domicilio, pago, total, asesor, estado, ts_en_preparacion, ts_despachado, ts_entregado')
                 .in('estado', ESTADOS_ACTIVOS)
                 .order('created_at', { ascending: true })
 
@@ -797,12 +802,15 @@
 
             // Stepper
             const stepIdx = STEP_ESTADOS.indexOf(p.estado) // -1 si cancelado
+            const STEP_TS = [p.created_at, p.ts_en_preparacion, p.ts_despachado, p.ts_entregado]
             for (let i = 0; i < 4; i++) {
                 const stepEl   = document.getElementById(`det-step-${i}`)
                 const circleEl = stepEl.querySelector('.det-step__circle')
+                const horaEl   = document.getElementById(`det-step-hora-${i}`)
                 circleEl.textContent = (i < stepIdx) ? '✓' : STEP_ICONS[i]
                 stepEl.className = 'det-step' +
                     (i < stepIdx ? ' det-step--done' : i === stepIdx ? ' det-step--active' : '')
+                horaEl.textContent = STEP_TS[i] ? fmtHora(STEP_TS[i]) : ''
             }
             document.getElementById('det-stepper').style.display = p.estado === 'cancelado' ? 'none' : ''
 
