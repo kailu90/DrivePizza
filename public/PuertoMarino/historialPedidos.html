@@ -6,37 +6,635 @@
     <title>Puerto Marino — Historial de Pedidos</title>
     <link rel="stylesheet" href="../Estilos/styles.css">
     <link rel="stylesheet" href="./Estilos/theme.css">
+    <style>
+        body { overflow: hidden; }
+
+        #workspace {
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ── Filtros ── */
+        #filtros {
+            flex-shrink: 0;
+            background: #fff;
+            border-bottom: 1px solid var(--pm-borde);
+            padding: 12px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: flex-end;
+        }
+        .filtro-grupo {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .filtro-grupo label {
+            font-size: 1.1rem;
+            color: #64748b;
+            font-weight: 600;
+        }
+        .filtro-input {
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1.3rem;
+            font-family: inherit;
+            outline: none;
+            height: 34px;
+            box-sizing: border-box;
+        }
+        .filtro-input:focus { border-color: var(--pm-azul); }
+        #f-search { width: 200px; }
+        #f-desde, #f-hasta { width: 140px; }
+        #f-sede, #f-estado { width: 160px; }
+
+        .filtro-acciones {
+            display: flex;
+            gap: 6px;
+            align-items: flex-end;
+        }
+        .btn-filtro {
+            height: 34px;
+            padding: 0 16px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 1.3rem;
+            font-weight: 600;
+            font-family: inherit;
+        }
+        .btn-filtro-primary { background: var(--pm-azul); color: #fff; }
+        .btn-filtro-primary:hover { background: var(--pm-azul-medio); }
+        .btn-filtro-ghost { background: #f1f5f9; color: #475569; }
+        .btn-filtro-ghost:hover { background: #e2e8f0; }
+        .btn-csv { background: #0f766e; color: #fff; }
+        .btn-csv:hover { background: #0d6460; }
+
+        /* ── Summary ── */
+        #hist-summary {
+            flex-shrink: 0;
+            padding: 8px 16px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            gap: 24px;
+            align-items: center;
+            font-size: 1.3rem;
+            color: #475569;
+        }
+        .summary-item strong { color: var(--pm-azul); }
+
+        /* ── Tabla ── */
+        #tabla-wrap { flex: 1; overflow-y: auto; }
+
+        .hist-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .hist-table thead th {
+            position: sticky;
+            top: 0;
+            background: var(--pm-azul);
+            color: #fff;
+            padding: 10px 12px;
+            text-align: left;
+            font-size: 1.3rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .hist-table tbody tr {
+            border-bottom: 1px solid #f1f5f9;
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+        .hist-table tbody tr:hover { background: #f0f7fc; }
+        .hist-table tbody td {
+            padding: 10px 12px;
+            font-size: 1.3rem;
+            color: #334155;
+        }
+        .td-dir {
+            max-width: 160px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Estado badges */
+        .badge-estado {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .badge-pendiente   { background: #fef3c7; color: #92400e; }
+        .badge-preparacion { background: #dbeafe; color: #1e40af; }
+        .badge-despachado  { background: #ede9fe; color: #5b21b6; }
+        .badge-entregado   { background: #d1fae5; color: #065f46; }
+        .badge-cancelado   { background: #fee2e2; color: #991b1b; }
+
+        /* Estado vacío / carga */
+        #tabla-estado {
+            padding: 40px;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 1.4rem;
+        }
+
+        /* ── Modal detalle ── */
+        #modal-detalle {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        #modal-detalle.open { display: flex; }
+
+        .detalle-box {
+            background: #fff;
+            border-radius: 16px;
+            width: 540px;
+            max-width: 95vw;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .detalle-header {
+            padding: 16px 20px;
+            background: var(--pm-azul);
+            color: #fff;
+            border-radius: 16px 16px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .detalle-header h2 { margin: 0; font-size: 1.6rem; }
+        .detalle-header small { font-size: 1.2rem; opacity: 0.8; display: block; }
+        .btn-cerrar-modal {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: #fff;
+            border-radius: 8px;
+            width: 32px; height: 32px;
+            font-size: 1.8rem;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .btn-cerrar-modal:hover { background: rgba(255,255,255,0.35); }
+
+        .detalle-body {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .detalle-section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 6px;
+        }
+        .detalle-info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .detalle-info-item label {
+            display: block;
+            font-size: 1.1rem;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+        .detalle-info-item span { font-size: 1.3rem; color: #1e293b; }
+
+        .prod-lista {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .prod-lista-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 8px 12px;
+            background: #f8fafc;
+            border-radius: 8px;
+            font-size: 1.3rem;
+        }
+        .prod-lista-item__nombre { font-weight: 600; color: #1e293b; }
+        .prod-lista-item__precio { color: var(--pm-azul); font-weight: 700; white-space: nowrap; margin-left: 12px; }
+        .prod-lista-item__obs    { font-size: 1.2rem; color: #64748b; }
+        .prod-lista-item__adicion { font-size: 1.2rem; color: #64748b; padding-left: 12px; }
+
+        .detalle-total {
+            display: flex;
+            justify-content: flex-end;
+            padding-top: 10px;
+            border-top: 2px solid #e2e8f0;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--pm-azul);
+        }
+
+        @media (max-width: 600px) {
+            #filtros { flex-direction: column; }
+            #f-search, #f-desde, #f-hasta, #f-sede, #f-estado { width: 100%; }
+            .detalle-info-grid { grid-template-columns: 1fr; }
+        }
+    </style>
 </head>
 <body class="pm-page">
 
 <div id="header-container"></div>
 
 <div id="workspace">
-    <div class="pm-wip">
-        <p class="pm-wip__title">Historial de Pedidos</p>
-        <p class="pm-wip__sub">Módulo en construcción</p>
+    <div id="filtros">
+        <div class="filtro-grupo">
+            <label for="f-desde">Desde</label>
+            <input type="date" id="f-desde" class="filtro-input">
+        </div>
+        <div class="filtro-grupo">
+            <label for="f-hasta">Hasta</label>
+            <input type="date" id="f-hasta" class="filtro-input">
+        </div>
+        <div class="filtro-grupo">
+            <label for="f-sede">Sede</label>
+            <select id="f-sede" class="filtro-input">
+                <option value="">Todas las sedes</option>
+            </select>
+        </div>
+        <div class="filtro-grupo">
+            <label for="f-estado">Estado</label>
+            <select id="f-estado" class="filtro-input">
+                <option value="">Todos</option>
+                <option value="pendiente">Pendiente</option>
+                <option value="en preparacion">En preparación</option>
+                <option value="despachado">Despachado</option>
+                <option value="entregado">Entregado</option>
+                <option value="cancelado">Cancelado</option>
+            </select>
+        </div>
+        <div class="filtro-grupo">
+            <label for="f-search">Buscar</label>
+            <input type="text" id="f-search" class="filtro-input" placeholder="Nombre o teléfono...">
+        </div>
+        <div class="filtro-acciones">
+            <button id="btn-buscar" class="btn-filtro btn-filtro-primary">Buscar</button>
+            <button id="btn-hoy" class="btn-filtro btn-filtro-ghost">Hoy</button>
+            <button id="btn-csv" class="btn-filtro btn-csv" style="display:none">CSV</button>
+        </div>
+    </div>
+
+    <div id="hist-summary" style="display:none">
+        <span class="summary-item"><strong id="sum-total">0</strong> pedidos</span>
+        <span class="summary-item">Total: <strong id="sum-monto">$0</strong></span>
+    </div>
+
+    <div id="tabla-wrap">
+        <div id="tabla-estado">Aplica los filtros para ver los pedidos</div>
+        <table class="hist-table" id="hist-table" style="display:none">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Fecha/Hora</th>
+                    <th>Cliente</th>
+                    <th>Teléfono</th>
+                    <th>Sede</th>
+                    <th>Dirección</th>
+                    <th>Total</th>
+                    <th>Estado</th>
+                    <th>Asesor</th>
+                </tr>
+            </thead>
+            <tbody id="hist-tbody"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal detalle -->
+<div id="modal-detalle">
+    <div class="detalle-box">
+        <div class="detalle-header">
+            <div>
+                <h2 id="det-titulo">Pedido #</h2>
+                <small id="det-fecha"></small>
+            </div>
+            <button class="btn-cerrar-modal" id="btn-cerrar-det">&times;</button>
+        </div>
+        <div class="detalle-body">
+            <div>
+                <div class="detalle-section-title">Estado</div>
+                <span id="det-estado-badge"></span>
+            </div>
+            <div>
+                <div class="detalle-section-title">Cliente</div>
+                <div class="detalle-info-grid">
+                    <div class="detalle-info-item">
+                        <label>Nombre</label>
+                        <span id="det-nombre"></span>
+                    </div>
+                    <div class="detalle-info-item">
+                        <label>Teléfono</label>
+                        <span id="det-telefono"></span>
+                    </div>
+                    <div class="detalle-info-item">
+                        <label>Sede</label>
+                        <span id="det-sede"></span>
+                    </div>
+                    <div class="detalle-info-item">
+                        <label>Asesor</label>
+                        <span id="det-asesor"></span>
+                    </div>
+                    <div class="detalle-info-item" style="grid-column:1/-1" id="det-dir-wrap">
+                        <label>Dirección</label>
+                        <span id="det-direccion"></span>
+                    </div>
+                    <div class="detalle-info-item" style="grid-column:1/-1" id="det-obs-wrap">
+                        <label>Observación</label>
+                        <span id="det-obs"></span>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <div class="detalle-section-title">Productos</div>
+                <ul class="prod-lista" id="det-productos"></ul>
+            </div>
+            <div class="detalle-total" id="det-total"></div>
+        </div>
     </div>
 </div>
 
 <script type="module">
-    import { checkAuthPM }  from './authPM.js'
-    import { initHeaderPM } from './headerPM.js'
+    import { checkAuthPM, ROLES_ADMIN } from './authPM.js'
+    import { initHeaderPM }             from './headerPM.js'
+    import { supabase as supabasePM }   from './supabaseConfig.js'
 
-    ;(async () => {
+    ;(async function init() {
+        // ── Auth ─────────────────────────────────────────────────────────────
         const usuario = await checkAuthPM()
         if (!usuario) { window.top.location.href = './index.html'; return }
 
         window._usuarioPM = usuario
         initHeaderPM(usuario, 'historial')
 
+        const esAdmin = ROLES_ADMIN.includes(usuario.rol)
+        if (esAdmin) document.getElementById('btn-csv').style.display = ''
+
+        // ── Helpers fecha ─────────────────────────────────────────────────────
+        function hoyCol() {
+            return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
+        }
+        function addDay(dateStr) {
+            const d = new Date(dateStr + 'T12:00:00Z')
+            d.setUTCDate(d.getUTCDate() + 1)
+            return d.toISOString().slice(0, 10)
+        }
+        // Colombia UTC-5: medianoche local = 05:00 UTC
+        function toUTC(dateStr) { return dateStr + 'T05:00:00Z' }
+
+        function fmtFecha(isoStr) {
+            return new Date(isoStr).toLocaleString('es-CO', {
+                timeZone: 'America/Bogota',
+                day: '2-digit', month: '2-digit',
+                hour: '2-digit', minute: '2-digit',
+                hour12: false
+            })
+        }
+
+        // ── Inicializar filtros ───────────────────────────────────────────────
+        const hoy = hoyCol()
+        document.getElementById('f-desde').value = hoy
+        document.getElementById('f-hasta').value = hoy
+
+        const { data: sedes } = await supabasePM.from('sedes').select('id, name').order('name')
+        if (sedes?.length) {
+            const sel = document.getElementById('f-sede')
+            sedes.forEach(s => {
+                const opt = document.createElement('option')
+                opt.value = s.name
+                opt.textContent = s.name
+                sel.appendChild(opt)
+            })
+        }
+
+        // ── Estado badge ──────────────────────────────────────────────────────
+        const ESTADO_CLASS = {
+            'pendiente':      'badge-pendiente',
+            'en preparacion': 'badge-preparacion',
+            'despachado':     'badge-despachado',
+            'entregado':      'badge-entregado',
+            'cancelado':      'badge-cancelado',
+        }
+        const ESTADO_LABEL = {
+            'pendiente':      'Pendiente',
+            'en preparacion': 'En preparación',
+            'despachado':     'Despachado',
+            'entregado':      'Entregado',
+            'cancelado':      'Cancelado',
+        }
+        function badgeHTML(estado) {
+            const cls = ESTADO_CLASS[estado] || 'badge-pendiente'
+            const lbl = ESTADO_LABEL[estado] || estado
+            return `<span class="badge-estado ${cls}">${lbl}</span>`
+        }
+
+        // ── Cargar pedidos ────────────────────────────────────────────────────
+        let _pedidos = []
+
+        async function cargarPedidos() {
+            const desde  = document.getElementById('f-desde').value
+            const hasta  = document.getElementById('f-hasta').value
+            const sede   = document.getElementById('f-sede').value
+            const estado = document.getElementById('f-estado').value
+            const search = document.getElementById('f-search').value.trim().toLowerCase()
+
+            document.getElementById('tabla-estado').textContent  = 'Cargando...'
+            document.getElementById('tabla-estado').style.display = ''
+            document.getElementById('hist-table').style.display   = 'none'
+            document.getElementById('hist-summary').style.display = 'none'
+
+            let q = supabasePM
+                .from('pedidos')
+                .select('id, created_at, nombre, telefono, sede, direccion, obs, productos, total, asesor, estado')
+                .order('created_at', { ascending: false })
+                .limit(500)
+
+            if (desde)  q = q.gte('created_at', toUTC(desde))
+            if (hasta)  q = q.lt('created_at', toUTC(addDay(hasta)))
+            if (sede)   q = q.eq('sede', sede)
+            if (estado) q = q.eq('estado', estado)
+
+            const { data, error } = await q
+
+            if (error) {
+                document.getElementById('tabla-estado').textContent = 'Error al cargar: ' + error.message
+                return
+            }
+
+            let pedidos = data || []
+            if (search) {
+                pedidos = pedidos.filter(p =>
+                    p.nombre?.toLowerCase().includes(search) ||
+                    p.telefono?.includes(search)
+                )
+            }
+
+            _pedidos = pedidos
+            renderTabla(pedidos)
+        }
+
+        function renderTabla(pedidos) {
+            const tbody   = document.getElementById('hist-tbody')
+            const tabla   = document.getElementById('hist-table')
+            const estadoEl = document.getElementById('tabla-estado')
+            const summary = document.getElementById('hist-summary')
+
+            if (pedidos.length === 0) {
+                estadoEl.textContent   = 'No se encontraron pedidos con estos filtros.'
+                estadoEl.style.display = ''
+                tabla.style.display    = 'none'
+                summary.style.display  = 'none'
+                return
+            }
+
+            tbody.innerHTML = ''
+            pedidos.forEach(p => {
+                const tr = document.createElement('tr')
+                tr.innerHTML = `
+                    <td>${p.id}</td>
+                    <td>${fmtFecha(p.created_at)}</td>
+                    <td>${p.nombre || '—'}</td>
+                    <td>${p.telefono || '—'}</td>
+                    <td>${p.sede || '—'}</td>
+                    <td class="td-dir" title="${(p.direccion || '').replace(/"/g, '&quot;')}">${p.direccion || '—'}</td>
+                    <td>$${(p.total || 0).toLocaleString()}</td>
+                    <td>${badgeHTML(p.estado)}</td>
+                    <td>${p.asesor || '—'}</td>
+                `
+                tr.addEventListener('click', () => abrirDetalle(p))
+                tbody.appendChild(tr)
+            })
+
+            const totalMonto = pedidos.reduce((s, p) => s + (p.total || 0), 0)
+            document.getElementById('sum-total').textContent = pedidos.length
+            document.getElementById('sum-monto').textContent = '$' + totalMonto.toLocaleString()
+
+            estadoEl.style.display  = 'none'
+            tabla.style.display     = ''
+            summary.style.display   = ''
+        }
+
+        // ── Modal detalle ─────────────────────────────────────────────────────
+        function abrirDetalle(p) {
+            document.getElementById('det-titulo').textContent      = `Pedido #${p.id}`
+            document.getElementById('det-fecha').textContent       = fmtFecha(p.created_at)
+            document.getElementById('det-estado-badge').innerHTML  = badgeHTML(p.estado)
+            document.getElementById('det-nombre').textContent      = p.nombre || '—'
+            document.getElementById('det-telefono').textContent    = p.telefono || '—'
+            document.getElementById('det-sede').textContent        = p.sede || '—'
+            document.getElementById('det-asesor').textContent      = p.asesor || '—'
+
+            const dirWrap = document.getElementById('det-dir-wrap')
+            document.getElementById('det-direccion').textContent = p.direccion || ''
+            dirWrap.style.display = p.direccion ? '' : 'none'
+
+            const obsWrap = document.getElementById('det-obs-wrap')
+            document.getElementById('det-obs').textContent = p.obs || ''
+            obsWrap.style.display = p.obs ? '' : 'none'
+
+            const lista = document.getElementById('det-productos')
+            lista.innerHTML = ''
+            const productos = Array.isArray(p.productos) ? p.productos : []
+            productos.forEach(prod => {
+                const li    = document.createElement('li')
+                li.className = 'prod-lista-item'
+                const obs   = prod.obs
+                    ? `<div class="prod-lista-item__obs">📝 ${prod.obs}</div>` : ''
+                const adics = (prod.adiciones || []).map(a =>
+                    `<div class="prod-lista-item__adicion">↳ ${a.nombre} × ${a.qty} — $${(a.precio * a.qty).toLocaleString()}</div>`
+                ).join('')
+                const qty   = (prod.qty || 1) > 1 ? `${prod.qty}× ` : ''
+                li.innerHTML = `
+                    <div>
+                        <div class="prod-lista-item__nombre">${qty}${prod.nombre}</div>
+                        ${obs}${adics}
+                    </div>
+                    <div class="prod-lista-item__precio">$${((prod.precio || 0) * (prod.qty || 1)).toLocaleString()}</div>
+                `
+                lista.appendChild(li)
+            })
+
+            document.getElementById('det-total').textContent = `Total: $${(p.total || 0).toLocaleString()}`
+            document.getElementById('modal-detalle').classList.add('open')
+        }
+
+        document.getElementById('btn-cerrar-det').addEventListener('click', () => {
+            document.getElementById('modal-detalle').classList.remove('open')
+        })
+        document.getElementById('modal-detalle').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) document.getElementById('modal-detalle').classList.remove('open')
+        })
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') document.getElementById('modal-detalle').classList.remove('open')
+        })
+
+        // ── CSV export ────────────────────────────────────────────────────────
+        document.getElementById('btn-csv').addEventListener('click', () => {
+            if (!_pedidos.length) return
+            const cols = ['id','fecha','nombre','telefono','sede','direccion','obs','total','estado','asesor']
+            const rows = _pedidos.map(p => [
+                p.id,
+                fmtFecha(p.created_at),
+                p.nombre, p.telefono, p.sede,
+                p.direccion, p.obs,
+                p.total, p.estado, p.asesor
+            ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+            const csv = [cols.join(','), ...rows].join('\n')
+            const a   = document.createElement('a')
+            a.href    = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\uFEFF' + csv)
+            a.download = `pedidos-pm-${hoyCol()}.csv`
+            a.click()
+        })
+
+        // ── Event listeners ───────────────────────────────────────────────────
+        document.getElementById('btn-buscar').addEventListener('click', cargarPedidos)
+        document.getElementById('btn-hoy').addEventListener('click', () => {
+            const h = hoyCol()
+            document.getElementById('f-desde').value = h
+            document.getElementById('f-hasta').value = h
+            cargarPedidos()
+        })
+        document.getElementById('f-search').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') cargarPedidos()
+        })
+
+        // ── Frame messaging ───────────────────────────────────────────────────
+        window.addEventListener('message', (e) => {
+            if (e.data?.type === 'frame-visible') cargarPedidos()
+            if (e.data?.type === 'wa-workspace-offset') {
+                document.getElementById('workspace').style.marginLeft = e.data.offset + 'px'
+            }
+        })
+
+        // ── Init ──────────────────────────────────────────────────────────────
         window.parent.postMessage({ type: 'frame-ready' }, '*')
         document.body.classList.add('loaded')
+        cargarPedidos()
     })()
-
-    window.addEventListener('message', (e) => {
-        if (e.data?.type === 'frame-visible') { /* aplicar params y refrescar */ }
-        if (e.data?.type === 'frame-hidden')  { /* limpiar estado temporal */ }
-    })
 </script>
 
 </body>
