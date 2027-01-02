@@ -34,7 +34,7 @@
 
     const CARDS = [
         { key: 'callcenter',  label: 'Crear Pedido',        icon: '🎧', adminOnly: false },
-        { key: 'pedidos',     label: 'Pedidos Activos',     icon: '📦', adminOnly: false },
+        { key: 'pedidos',     label: 'Pedidos Activos',     icon: '📦', adminOnly: false, restauranteOnly: true },
         { key: 'historial',   label: 'Historial Pedidos',   icon: '📋', adminOnly: false },
         { key: 'reservas',    label: 'Reservas',            icon: '📅', adminOnly: false },
         { key: 'clientes',    label: 'Clientes',            icon: '👤', adminOnly: false },
@@ -44,7 +44,8 @@
         { key: 'metricas',    label: 'Métricas',            icon: '📊', adminOnly: true  },
     ]
 
-    const ROLES_ADMIN = ['pm-cc-admin', 'pm-admin']
+    const ROLES_ADMIN       = ['pm-cc-admin', 'pm-admin']
+    const ROLES_RESTAURANTE = ['pm-restaurante']
 
     const usuario = await checkAuthPM()
     if (!usuario) { window.top.location.href = './index.html' }
@@ -52,11 +53,13 @@
     window._usuarioPM = usuario
     initHeaderPM(usuario, 'home')
 
-    const esAdmin = ROLES_ADMIN.includes(usuario.rol)
-    const grid    = document.getElementById('cards-grid')
+    const esAdmin       = ROLES_ADMIN.includes(usuario.rol)
+    const esRestaurante = ROLES_RESTAURANTE.includes(usuario.rol)
+    const grid          = document.getElementById('cards-grid')
 
     CARDS.forEach(c => {
-        if (c.adminOnly && !esAdmin) return
+        if (c.adminOnly      && !esAdmin)       return
+        if (c.restauranteOnly && !esRestaurante) return
         const div = document.createElement('div')
         div.className = 'card card--active'
         div.innerHTML = `<div class="card__icon">${c.icon}</div><p class="card__text">${c.label}</p>`

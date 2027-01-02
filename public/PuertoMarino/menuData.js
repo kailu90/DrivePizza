@@ -172,10 +172,10 @@ export const menuData = {
     ],
     "Cevichería": [
         { nombre: "Cóctel de Camarón",       opciones: preciosCevicheria.coctelCamaron, descripcion: "Camarón en salsa de cóctel." },
-        { nombre: "Combinado",               opciones: preciosCevicheria.combinado,     descripcion: "Camarón y ostras." },
-        { nombre: "Bomba",                   opciones: preciosCevicheria.bomba,         descripcion: "Camarón, palmitos y ostras." },
+        { nombre: "Ceviche Combinado",        opciones: preciosCevicheria.combinado,     descripcion: "Camarón y ostras." },
+        { nombre: "Ceviche Bomba",           opciones: preciosCevicheria.bomba,         descripcion: "Camarón, palmitos y ostras." },
         { nombre: "Ceviche Marino",          opciones: preciosCevicheria.cevichemarino, descripcion: "Ceviche de mariscos." },
-        { nombre: "Super Bomba",             opciones: preciosCevicheria.superBomba,    descripcion: "Super bomba de mariscos." },
+        { nombre: "Ceviche Super Bomba",     opciones: preciosCevicheria.superBomba,    descripcion: "Super bomba de mariscos." },
     ],
     "Cazuelas": [
         { nombre: "Cazuela de Mariscos",          opciones: preciosCazuelas.mariscos,        descripcion: "Cazuela de mariscos." },
