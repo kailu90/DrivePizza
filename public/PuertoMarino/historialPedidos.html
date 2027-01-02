@@ -7,131 +7,239 @@
     <link rel="stylesheet" href="../Estilos/styles.css">
     <link rel="stylesheet" href="./Estilos/theme.css">
     <style>
-        body { overflow: hidden; }
+        html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
 
+        /* ── Layout ── */
         #workspace {
-            padding: 0;
             display: flex;
             flex-direction: column;
             overflow: hidden;
+            height: 100%;
         }
 
-        /* ── Filtros ── */
-        #filtros {
-            flex-shrink: 0;
-            background: #fff;
-            border-bottom: 1px solid var(--pm-borde);
-            padding: 12px 16px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            align-items: flex-end;
-        }
-        .filtro-grupo {
+        .historial__main {
+            padding: 1rem 1.6rem 0;
             display: flex;
             flex-direction: column;
-            gap: 3px;
-        }
-        .filtro-grupo label {
-            font-size: 1.1rem;
-            color: #64748b;
-            font-weight: 600;
-        }
-        .filtro-input {
-            padding: 7px 10px;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            font-size: 1.3rem;
-            font-family: inherit;
-            outline: none;
-            height: 34px;
+            overflow: hidden;
+            flex: 1;
+            min-height: 0;
             box-sizing: border-box;
         }
-        .filtro-input:focus { border-color: var(--pm-azul); }
-        #f-search { width: 200px; }
-        #f-desde, #f-hasta { width: 140px; }
-        #f-sede, #f-estado { width: 160px; }
 
-        .filtro-acciones {
-            display: flex;
-            gap: 6px;
-            align-items: flex-end;
+        /* ── Panel lateral filtros ── */
+        .filtros-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            z-index: 2000;
         }
-        .btn-filtro {
-            height: 34px;
-            padding: 0 16px;
-            border-radius: 8px;
-            border: none;
-            cursor: pointer;
-            font-size: 1.3rem;
-            font-weight: 600;
-            font-family: inherit;
-        }
-        .btn-filtro-primary { background: var(--pm-azul); color: #fff; }
-        .btn-filtro-primary:hover { background: var(--pm-azul-medio); }
-        .btn-filtro-ghost { background: #f1f5f9; color: #475569; }
-        .btn-filtro-ghost:hover { background: #e2e8f0; }
-        .btn-csv { background: #0f766e; color: #fff; }
-        .btn-csv:hover { background: #0d6460; }
+        .filtros-overlay.open { display: block; }
 
-        /* ── Summary ── */
-        #hist-summary {
-            flex-shrink: 0;
-            padding: 8px 16px;
-            background: #f8fafc;
-            border-bottom: 1px solid #e2e8f0;
+        .filtros-panel {
+            position: fixed;
+            top: 0; left: 0;
+            width: 280px; height: 100vh;
+            background: #fff;
+            box-shadow: 4px 0 16px rgba(0,0,0,0.15);
+            z-index: 2001;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
             display: flex;
-            gap: 24px;
+            flex-direction: column;
+        }
+        .filtros-panel.open { transform: translateX(0); }
+
+        .filtros-panel__header {
+            display: flex;
+            justify-content: space-between;
             align-items: center;
-            font-size: 1.3rem;
-            color: #475569;
+            padding: 1.6rem 2rem;
+            background: var(--pm-azul, #0D4C73);
+            color: #fff;
+            font-size: 1.6rem;
+            font-weight: 700;
         }
-        .summary-item strong { color: var(--pm-azul); }
+        .btn-cerrar-panel {
+            background: none; border: none;
+            color: #fff; font-size: 2.4rem;
+            cursor: pointer; line-height: 1;
+        }
+        .filtros-panel__body {
+            display: flex;
+            flex-direction: column;
+            gap: 1.6rem;
+            padding: 2rem;
+            overflow-y: auto;
+            flex: 1;
+        }
+        .filtro-grupo { display: flex; flex-direction: column; gap: 4px; }
+        .filtro-grupo label {
+            font-size: 1.2rem; font-weight: 700;
+            color: var(--pm-azul, #0D4C73); text-align: center;
+        }
+        .filtro-grupo input,
+        .filtro-grupo select {
+            padding: 8px 10px;
+            border: 1px solid #ccc; border-radius: 6px;
+            font-size: 1.3rem; font-family: inherit;
+            background: #fff; color: #334155; width: 100%;
+            box-sizing: border-box;
+        }
+        .btn-filtrar {
+            background: var(--pm-azul, #0D4C73); color: #fff;
+            border: none; padding: 10px; border-radius: 8px;
+            cursor: pointer; font-size: 1.4rem; font-weight: 700;
+            font-family: inherit; transition: background 0.2s;
+        }
+        .btn-filtrar:hover { background: var(--pm-cyan, #00A8C8); }
+        .btn-limpiar {
+            background: transparent; color: var(--pm-azul, #0D4C73);
+            border: 1px solid var(--pm-azul, #0D4C73); padding: 10px;
+            border-radius: 8px; cursor: pointer; font-size: 1.4rem;
+            font-family: inherit; transition: all 0.2s;
+        }
+        .btn-limpiar:hover { background: var(--pm-azul, #0D4C73); color: #fff; }
+
+        /* ── Topbar ── */
+        .historial__topbar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .topbar-actions { display: flex; gap: 1rem; align-items: center; }
+
+        .btn-filtros-toggle {
+            background: var(--pm-azul, #0D4C73); color: #fff;
+            border: none; padding: 8px 16px; border-radius: 8px;
+            cursor: pointer; font-size: 1.3rem; font-weight: 700;
+            font-family: inherit; transition: background 0.2s;
+        }
+        .btn-filtros-toggle:hover { background: var(--pm-cyan, #00A8C8); }
+
+        .btn-actualizar {
+            background: #fff; color: var(--pm-azul, #0D4C73);
+            border: 1px solid var(--pm-azul, #0D4C73);
+            padding: 8px 16px; border-radius: 8px;
+            cursor: pointer; font-size: 1.3rem; font-weight: 700;
+            font-family: inherit; transition: all 0.2s;
+        }
+        .btn-actualizar:hover { background: var(--pm-azul, #0D4C73); color: #fff; }
+
+        .btn-exportar {
+            background: #0f766e; color: #fff;
+            border: none; padding: 8px 16px; border-radius: 8px;
+            cursor: pointer; font-size: 1.3rem; font-weight: 700;
+            font-family: inherit; transition: background 0.2s;
+        }
+        .btn-exportar:hover { background: #0d6460; }
+
+        /* ── KPI Cards ── */
+        .historial__resumen {
+            display: flex;
+            gap: 1.2rem;
+            margin-bottom: 1.2rem;
+            flex-wrap: wrap;
+        }
+        .resumen-card {
+            flex: 1; min-width: 120px;
+            background: #fff; border-radius: 10px;
+            padding: 1.2rem 1.5rem;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            display: flex; flex-direction: column;
+            align-items: center; gap: 4px;
+            border-top: 4px solid var(--pm-azul, #0D4C73);
+        }
+        .resumen-card--preparacion { border-top-color: #1e40af; }
+        .resumen-card--entregado   { border-top-color: #065f46; }
+        .resumen-card--cancelado   { border-top-color: #991b1b; }
+
+        .resumen-label {
+            font-size: 1.1rem; color: #64748b;
+            text-transform: uppercase; letter-spacing: 0.5px;
+            text-align: center;
+        }
+        .resumen-valor {
+            font-size: 2.2rem; font-weight: 700;
+            color: var(--pm-azul, #0D4C73);
+        }
+        .resumen-card--preparacion .resumen-valor { color: #1e40af; }
+        .resumen-card--entregado   .resumen-valor { color: #065f46; }
+        .resumen-card--cancelado   .resumen-valor { color: #991b1b; }
 
         /* ── Tabla ── */
-        #tabla-wrap { flex: 1; overflow-y: auto; }
-
-        .hist-table {
-            width: 100%;
-            border-collapse: collapse;
+        .inventory-management {
+            background: #fff; border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            overflow-x: auto; overflow-y: auto;
+            flex: 1; min-height: 0;
         }
-        .hist-table thead th {
-            position: sticky;
-            top: 0;
-            background: var(--pm-azul);
-            color: #fff;
-            padding: 10px 12px;
-            text-align: left;
+        .inventory-management__table {
+            width: 100%; border-collapse: collapse;
             font-size: 1.3rem;
-            font-weight: 600;
-            white-space: nowrap;
         }
-        .hist-table tbody tr {
+        .inventory-management__thead th {
+            position: sticky; top: 0;
+            background: var(--pm-azul, #0D4C73); color: #fff;
+            padding: 10px 10px; text-align: center;
+            font-size: 1.2rem; font-weight: 700;
+            white-space: nowrap; z-index: 10;
+        }
+        .inventory-management__table tbody tr {
             border-bottom: 1px solid #f1f5f9;
-            cursor: pointer;
-            transition: background 0.1s;
+            cursor: pointer; transition: background 0.1s;
         }
-        .hist-table tbody tr:hover { background: #f0f7fc; }
-        .hist-table tbody td {
-            padding: 10px 12px;
-            font-size: 1.3rem;
-            color: #334155;
+        .inventory-management__table tbody tr:hover { background: #f0f7fc; }
+        .inventory-management__table tbody td {
+            padding: 9px 10px; font-size: 1.3rem; color: #334155;
+            text-align: center;
         }
         .td-dir {
-            max-width: 160px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+            max-width: 150px; overflow: hidden;
+            text-overflow: ellipsis; white-space: nowrap; text-align: left;
+        }
+        .td-obs {
+            max-width: 120px; overflow: hidden;
+            text-overflow: ellipsis; white-space: nowrap;
+            color: #64748b; font-style: italic;
         }
 
-        /* Estado badges */
+        /* Filtros de columna */
+        .filtros-columna th {
+            padding: 4px 6px;
+            background: #f8fafc;
+            position: sticky; top: 37px; z-index: 9;
+        }
+        .col-filter {
+            width: 100%; padding: 4px 6px;
+            border: 1px solid #cbd5e1; border-radius: 4px;
+            font-size: 1.1rem; font-family: inherit;
+            background: #fff; color: #334155;
+            box-sizing: border-box;
+        }
+        .col-filter:focus { outline: none; border-color: var(--pm-azul, #0D4C73); }
+
+        /* Anchos mínimos */
+        .inventory-management__table th:nth-child(1)  { min-width: 55px;  }
+        .inventory-management__table th:nth-child(2)  { min-width: 130px; }
+        .inventory-management__table th:nth-child(3)  { min-width: 115px; }
+        .inventory-management__table th:nth-child(4)  { min-width: 120px; }
+        .inventory-management__table th:nth-child(5)  { min-width: 140px; }
+        .inventory-management__table th:nth-child(6)  { min-width: 100px; }
+        .inventory-management__table th:nth-child(7)  { min-width: 110px; }
+        .inventory-management__table th:nth-child(8)  { min-width: 90px;  }
+        .inventory-management__table th:nth-child(9)  { min-width: 110px; }
+        .inventory-management__table th:nth-child(10) { min-width: 80px;  }
+        .inventory-management__table th:nth-child(11) { min-width: 80px;  }
+
+        /* ── Badges estado ── */
         .badge-estado {
-            display: inline-block;
-            padding: 3px 10px;
-            border-radius: 20px;
-            font-size: 1.2rem;
-            font-weight: 700;
-            white-space: nowrap;
+            display: inline-block; padding: 3px 10px;
+            border-radius: 20px; font-size: 1.1rem;
+            font-weight: 700; white-space: nowrap;
         }
         .badge-pendiente   { background: #fef3c7; color: #92400e; }
         .badge-preparacion { background: #dbeafe; color: #1e40af; }
@@ -139,44 +247,55 @@
         .badge-entregado   { background: #d1fae5; color: #065f46; }
         .badge-cancelado   { background: #fee2e2; color: #991b1b; }
 
-        /* Estado vacío / carga */
-        #tabla-estado {
-            padding: 40px;
-            text-align: center;
-            color: #94a3b8;
-            font-size: 1.4rem;
+        /* ── Fila vacía ── */
+        .fila-vacia td {
+            text-align: center; padding: 40px;
+            color: #94a3b8; font-size: 1.4rem;
+            cursor: default;
         }
+        .fila-vacia:hover { background: transparent !important; }
+
+        /* ── Paginación ── */
+        .paginacion {
+            flex-shrink: 0;
+            display: flex; align-items: center;
+            justify-content: center; gap: 1.5rem;
+            padding: 1rem 1.5rem;
+            background: #fff; border-top: 1px solid #e2e8f0;
+        }
+        .pag-btn {
+            background: var(--pm-azul, #0D4C73); color: #fff;
+            border: none; padding: 7px 18px; border-radius: 8px;
+            font-size: 1.3rem; font-weight: 700; font-family: inherit;
+            cursor: pointer; transition: background 0.2s;
+        }
+        .pag-btn:hover:not(:disabled) { background: var(--pm-cyan, #00A8C8); }
+        .pag-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .pag-info { font-size: 1.3rem; color: #475569; }
 
         /* ── Modal detalle ── */
         #modal-detalle {
             display: none;
-            position: fixed;
-            inset: 0;
+            position: fixed; inset: 0;
             background: rgba(0,0,0,0.5);
-            z-index: 1000;
-            align-items: center;
-            justify-content: center;
+            z-index: 3000;
+            align-items: center; justify-content: center;
         }
         #modal-detalle.open { display: flex; }
-
         .detalle-box {
-            background: #fff;
-            border-radius: 16px;
-            width: 460px;
-            max-width: 95vw;
-            max-height: 90vh;
+            background: #fff; border-radius: 16px;
+            width: 460px; max-width: 95vw; max-height: 90vh;
             overflow-y: auto;
             box-shadow: 0 20px 60px rgba(0,0,0,0.3);
         }
         .detalle-header {
-            padding: 14px 18px;
-            border-bottom: 1px solid #e2e8f0;
+            padding: 14px 18px; border-bottom: 1px solid #e2e8f0;
             border-radius: 16px 16px 0 0;
             display: flex; align-items: center; justify-content: space-between;
-            background: #fff;
+            background: #fff; position: sticky; top: 0; z-index: 1;
         }
         .det-head-left { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-        .det-num  { font-size: 1.7rem; font-weight: 800; color: var(--pm-azul); }
+        .det-num  { font-size: 1.7rem; font-weight: 800; color: var(--pm-azul, #0D4C73); }
         .det-fecha-dia  { font-size: 1.3rem; color: #64748b; }
         .det-fecha-hora { font-size: 1.3rem; font-weight: 700; color: #1e293b; }
         .btn-cerrar-modal {
@@ -186,7 +305,6 @@
             transition: background 0.15s, color 0.15s;
         }
         .btn-cerrar-modal:hover { background: #f1f5f9; color: #1e293b; }
-
         .detalle-body { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
         .det-cliente-nombre { font-size: 1.9rem; font-weight: 800; color: #1e293b; }
         .det-info-row {
@@ -204,7 +322,8 @@
         .det-obs-box {
             display: flex; flex-direction: column; gap: 2px;
             padding: 8px 12px; background: #f8fafc;
-            border: 1px solid #e2e8f0; border-radius: 10px; font-size: 1.3rem; color: #334155;
+            border: 1px solid #e2e8f0; border-radius: 10px;
+            font-size: 1.3rem; color: #334155;
         }
         .det-obs-label {
             display: block; font-weight: 700; font-size: 1.1rem;
@@ -224,19 +343,14 @@
             display: flex; flex-direction: column; gap: 4px;
         }
         .det-resumen-line {
-            display: flex; justify-content: space-between; font-size: 1.3rem; color: #64748b;
+            display: flex; justify-content: space-between;
+            font-size: 1.3rem; color: #64748b;
         }
         .det-resumen-total {
             display: flex; justify-content: space-between; align-items: center;
-            font-size: 1.6rem; font-weight: 800; color: var(--pm-azul);
+            font-size: 1.6rem; font-weight: 800; color: var(--pm-azul, #0D4C73);
             padding-top: 8px; border-top: 1px solid #e2e8f0; margin-top: 4px;
         }
-        .badge-estado { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 1.2rem; font-weight: 700; }
-        .badge-pendiente   { background: #fef3c7; color: #92400e; }
-        .badge-preparacion { background: #dbeafe; color: #1e40af; }
-        .badge-despachado  { background: #ede9fe; color: #5b21b6; }
-        .badge-entregado   { background: #d1fae5; color: #065f46; }
-        .badge-cancelado   { background: #fee2e2; color: #991b1b; }
         /* Stepper */
         .det-stepper { display: flex; align-items: flex-start; padding: 4px 0; }
         .det-step {
@@ -248,23 +362,36 @@
             top: 17px; left: 50%; width: 100%; height: 2px;
             background: #e2e8f0; z-index: 0;
         }
-        .det-step--done:not(:last-child)::after { background: var(--pm-azul); }
+        .det-step--done:not(:last-child)::after { background: var(--pm-azul, #0D4C73); }
         .det-step__circle {
             width: 36px; height: 36px; border-radius: 50%;
             border: 2px solid #e2e8f0; background: #fff; color: #94a3b8;
             display: flex; align-items: center; justify-content: center;
             font-size: 1.3rem; position: relative; z-index: 1;
         }
-        .det-step--done   .det-step__circle { background: var(--pm-azul); border-color: var(--pm-azul); color: #fff; }
-        .det-step--active .det-step__circle { background: var(--pm-azul); border-color: var(--pm-azul); color: #fff; }
+        .det-step--done   .det-step__circle { background: var(--pm-azul, #0D4C73); border-color: var(--pm-azul, #0D4C73); color: #fff; }
+        .det-step--active .det-step__circle { background: var(--pm-azul, #0D4C73); border-color: var(--pm-azul, #0D4C73); color: #fff; }
         .det-step__label { font-size: 1.1rem; color: #94a3b8; font-weight: 600; text-align: center; line-height: 1.3; }
-        .det-step--done   .det-step__label { color: var(--pm-azul); }
-        .det-step--active .det-step__label { color: var(--pm-azul); font-weight: 700; }
+        .det-step--done   .det-step__label { color: var(--pm-azul, #0D4C73); }
+        .det-step--active .det-step__label { color: var(--pm-azul, #0D4C73); font-weight: 700; }
         .det-step__hora { font-size: 1.0rem; color: #94a3b8; text-align: center; margin-top: 2px; }
 
-        @media (max-width: 600px) {
-            #filtros { flex-direction: column; }
-            #f-search, #f-desde, #f-hasta, #f-sede, #f-estado { width: 100%; }
+        /* ── Responsive ── */
+        @media (max-width: 768px) {
+            .historial__main { padding: 0.8rem; }
+            .historial__resumen { gap: 0.6rem; margin-bottom: 0.8rem; }
+            .resumen-card { min-width: 70px; padding: 0.6rem 0.8rem; }
+            .resumen-label { font-size: 0.85rem; }
+            .resumen-valor { font-size: 1.4rem; }
+            .inventory-management__table th:nth-child(5),
+            .inventory-management__table th:nth-child(6),
+            .inventory-management__table th:nth-child(8),
+            .inventory-management__table th:nth-child(10),
+            .inventory-management__table td:nth-child(5),
+            .inventory-management__table td:nth-child(6),
+            .inventory-management__table td:nth-child(8),
+            .inventory-management__table td:nth-child(10) { display: none; }
+            .btn-exportar { display: none !important; }
         }
     </style>
 </head>
@@ -272,25 +399,31 @@
 
 <div id="header-container"></div>
 
-<div id="workspace">
-    <div id="filtros">
+<!-- Panel lateral filtros -->
+<div id="filtros-overlay" class="filtros-overlay"></div>
+<aside id="filtros-panel" class="filtros-panel">
+    <div class="filtros-panel__header">
+        <span>Filtros</span>
+        <button id="btn-cerrar-panel" class="btn-cerrar-panel">&times;</button>
+    </div>
+    <div class="filtros-panel__body">
         <div class="filtro-grupo">
-            <label for="f-desde">Desde</label>
-            <input type="date" id="f-desde" class="filtro-input">
+            <label>Desde</label>
+            <input type="date" id="f-desde">
         </div>
         <div class="filtro-grupo">
-            <label for="f-hasta">Hasta</label>
-            <input type="date" id="f-hasta" class="filtro-input">
+            <label>Hasta</label>
+            <input type="date" id="f-hasta">
         </div>
         <div class="filtro-grupo">
-            <label for="f-sede">Sede</label>
-            <select id="f-sede" class="filtro-input">
-                <option value="">Todas las sedes</option>
+            <label>Sede</label>
+            <select id="f-sede">
+                <option value="">Todas</option>
             </select>
         </div>
         <div class="filtro-grupo">
-            <label for="f-estado">Estado</label>
-            <select id="f-estado" class="filtro-input">
+            <label>Estado</label>
+            <select id="f-estado">
                 <option value="">Todos</option>
                 <option value="pendiente">Pendiente</option>
                 <option value="en preparacion">En preparación</option>
@@ -299,41 +432,108 @@
                 <option value="cancelado">Cancelado</option>
             </select>
         </div>
-        <div class="filtro-grupo">
-            <label for="f-search">Buscar</label>
-            <input type="text" id="f-search" class="filtro-input" placeholder="Nombre o teléfono...">
-        </div>
-        <div class="filtro-acciones">
-            <button id="btn-buscar" class="btn-filtro btn-filtro-primary">Buscar</button>
-            <button id="btn-hoy" class="btn-filtro btn-filtro-ghost">Hoy</button>
-            <button id="btn-csv" class="btn-filtro btn-csv" style="display:none">CSV</button>
-        </div>
+        <button class="btn-filtrar" id="btn-filtrar">Filtrar</button>
+        <button class="btn-limpiar" id="btn-limpiar">Limpiar</button>
     </div>
+</aside>
 
-    <div id="hist-summary" style="display:none">
-        <span class="summary-item"><strong id="sum-total">0</strong> pedidos</span>
-        <span class="summary-item">Total: <strong id="sum-monto">$0</strong></span>
-    </div>
+<div id="workspace">
+    <main class="historial__main">
 
-    <div id="tabla-wrap">
-        <div id="tabla-estado">Aplica los filtros para ver los pedidos</div>
-        <table class="hist-table" id="hist-table" style="display:none">
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Fecha/Hora</th>
-                    <th>Cliente</th>
-                    <th>Teléfono</th>
-                    <th>Sede</th>
-                    <th>Dirección</th>
-                    <th>Total</th>
-                    <th>Estado</th>
-                    <th>Asesor</th>
-                </tr>
-            </thead>
-            <tbody id="hist-tbody"></tbody>
-        </table>
-    </div>
+        <!-- Topbar -->
+        <div class="historial__topbar">
+            <div class="topbar-actions">
+                <button class="btn-filtros-toggle" id="btn-abrir-panel">&#9881; Filtros</button>
+                <button class="btn-actualizar" id="btn-actualizar">&#8635; Actualizar</button>
+                <button class="btn-exportar" id="btn-csv" style="display:none">&#8595; CSV</button>
+            </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <section class="historial__resumen">
+            <div class="resumen-card">
+                <span class="resumen-label">Total pedidos</span>
+                <span class="resumen-valor" id="kpi-total">0</span>
+            </div>
+            <div class="resumen-card resumen-card--preparacion">
+                <span class="resumen-label">En preparación</span>
+                <span class="resumen-valor" id="kpi-preparacion">0</span>
+            </div>
+            <div class="resumen-card resumen-card--entregado">
+                <span class="resumen-label">Entregados</span>
+                <span class="resumen-valor" id="kpi-entregados">0</span>
+            </div>
+            <div class="resumen-card resumen-card--cancelado">
+                <span class="resumen-label">Cancelados</span>
+                <span class="resumen-valor" id="kpi-cancelados">0</span>
+            </div>
+        </section>
+
+        <!-- Tabla -->
+        <section class="inventory-management">
+            <table class="inventory-management__table">
+                <thead class="inventory-management__thead">
+                    <tr class="inventory-management__row">
+                        <th>N°</th>
+                        <th>Fecha / Hora</th>
+                        <th>Teléfono</th>
+                        <th>Cliente</th>
+                        <th>Dirección</th>
+                        <th>Pago</th>
+                        <th>Sede</th>
+                        <th>Asesor</th>
+                        <th>Estado</th>
+                        <th>Obs.</th>
+                        <th>Total</th>
+                    </tr>
+                    <tr class="filtros-columna">
+                        <th><input type="text" class="col-filter" id="cf-npedido" placeholder="N° pedido"></th>
+                        <th><input type="text" class="col-filter" id="cf-fecha" placeholder="dd/mm/aa"></th>
+                        <th><input type="text" class="col-filter" id="cf-telefono" placeholder="Teléfono"></th>
+                        <th><input type="text" class="col-filter" id="cf-cliente" placeholder="Nombre cliente"></th>
+                        <th><input type="text" class="col-filter" id="cf-direccion" placeholder="Dirección"></th>
+                        <th>
+                            <select class="col-filter" id="cf-pago">
+                                <option value="">Todos</option>
+                                <option value="efectivo">Efectivo</option>
+                                <option value="transferencia">Transferencia</option>
+                                <option value="datafono">Datáfono</option>
+                            </select>
+                        </th>
+                        <th>
+                            <select class="col-filter" id="cf-sede">
+                                <option value="">Todas</option>
+                            </select>
+                        </th>
+                        <th><input type="text" class="col-filter" id="cf-asesor" placeholder="Asesor"></th>
+                        <th>
+                            <select class="col-filter" id="cf-estado">
+                                <option value="">Todos</option>
+                                <option value="pendiente">Pendiente</option>
+                                <option value="en preparacion">En preparación</option>
+                                <option value="despachado">Despachado</option>
+                                <option value="entregado">Entregado</option>
+                                <option value="cancelado">Cancelado</option>
+                            </select>
+                        </th>
+                        <th></th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="hist-tbody">
+                    <tr class="fila-vacia"><td colspan="11">Aplica los filtros para ver los pedidos</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Paginación -->
+        <div class="paginacion" id="paginacion" style="display:none">
+            <button class="pag-btn" id="pag-prev">&#8592; Anterior</button>
+            <span class="pag-info" id="pag-info"></span>
+            <button class="pag-btn" id="pag-next">Siguiente &#8594;</button>
+        </div>
+
+    </main>
 </div>
 
 <!-- Modal detalle -->
@@ -352,9 +552,9 @@
             <div class="det-info-row">
                 <span id="det-telefono"></span>
                 <span class="det-sep">·</span>
-                🏢 <span id="det-sede"></span>
+                &#x1F3E2; <span id="det-sede"></span>
                 <span class="det-sep">·</span>
-                👤 <span id="det-asesor"></span>
+                &#x1F464; <span id="det-asesor"></span>
             </div>
             <div class="det-info-row" id="det-pago-row" style="display:none">Pago: <strong id="det-pago"></strong></div>
             <div class="det-addr-chip" id="det-addr" style="display:none">
@@ -370,22 +570,22 @@
             <div class="det-resumen-box" id="det-resumen-box"></div>
             <div class="det-stepper" id="det-stepper" style="display:none">
                 <div class="det-step" id="det-step-0">
-                    <div class="det-step__circle">✓</div>
+                    <div class="det-step__circle">&#x2713;</div>
                     <div class="det-step__label">Recibido</div>
                     <div class="det-step__hora" id="det-step-hora-0"></div>
                 </div>
                 <div class="det-step" id="det-step-1">
-                    <div class="det-step__circle">✓</div>
+                    <div class="det-step__circle">&#x2713;</div>
                     <div class="det-step__label">Preparando</div>
                     <div class="det-step__hora" id="det-step-hora-1"></div>
                 </div>
                 <div class="det-step" id="det-step-2">
-                    <div class="det-step__circle">✓</div>
+                    <div class="det-step__circle">&#x2713;</div>
                     <div class="det-step__label">Despachado</div>
                     <div class="det-step__hora" id="det-step-hora-2"></div>
                 </div>
                 <div class="det-step" id="det-step-3">
-                    <div class="det-step__circle">✓</div>
+                    <div class="det-step__circle">&#x2713;</div>
                     <div class="det-step__label">Entregado</div>
                     <div class="det-step__hora" id="det-step-hora-3"></div>
                 </div>
@@ -398,6 +598,8 @@
     import { checkAuthPM, ROLES_ADMIN } from './authPM.js'
     import { initHeaderPM }             from './headerPM.js'
     import { supabase as supabasePM }   from './supabaseConfig.js'
+
+    const PAGE_SIZE = 20
 
     ;(async function init() {
         // ── Auth ─────────────────────────────────────────────────────────────
@@ -419,15 +621,24 @@
             d.setUTCDate(d.getUTCDate() + 1)
             return d.toISOString().slice(0, 10)
         }
-        // Colombia UTC-5: medianoche local = 05:00 UTC
         function toUTC(dateStr) { return dateStr + 'T05:00:00Z' }
 
         function fmtFecha(isoStr) {
             return new Date(isoStr).toLocaleString('es-CO', {
                 timeZone: 'America/Bogota',
-                day: '2-digit', month: '2-digit',
-                hour: '2-digit', minute: '2-digit',
-                hour12: false
+                day: '2-digit', month: '2-digit', year: '2-digit',
+                hour: '2-digit', minute: '2-digit', hour12: false
+            })
+        }
+        function fmtDia(isoStr) {
+            return new Date(isoStr).toLocaleDateString('es-CO', {
+                timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric'
+            })
+        }
+        function fmtHora(isoStr) {
+            if (!isoStr) return 'Hora sin registro'
+            return new Date(isoStr).toLocaleTimeString('es-CO', {
+                timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit', hour12: true
             })
         }
 
@@ -436,14 +647,20 @@
         document.getElementById('f-desde').value = hoy
         document.getElementById('f-hasta').value = hoy
 
+        // Cargar sedes en ambos selectores
         const { data: sedes } = await supabasePM.from('sedes').select('id, name').order('name')
         if (sedes?.length) {
-            const sel = document.getElementById('f-sede')
+            const selPanel = document.getElementById('f-sede')
+            const selCol   = document.getElementById('cf-sede')
             sedes.forEach(s => {
-                const opt = document.createElement('option')
-                opt.value = s.name
-                opt.textContent = s.name
-                sel.appendChild(opt)
+                const makeOpt = () => {
+                    const opt = document.createElement('option')
+                    opt.value = s.name
+                    opt.textContent = s.name
+                    return opt
+                }
+                selPanel.appendChild(makeOpt())
+                selCol.appendChild(makeOpt())
             })
         }
 
@@ -462,32 +679,62 @@
             'entregado':      'Entregado',
             'cancelado':      'Cancelado',
         }
+        const PAGO_LABELS = { efectivo: 'Efectivo', transferencia: 'Transferencia', datafono: 'Datáfono' }
+
         function badgeHTML(estado) {
             const cls = ESTADO_CLASS[estado] || 'badge-pendiente'
             const lbl = ESTADO_LABEL[estado] || estado
             return `<span class="badge-estado ${cls}">${lbl}</span>`
         }
 
-        // ── Cargar pedidos ────────────────────────────────────────────────────
-        let _pedidos = []
+        // ── Estado interno ────────────────────────────────────────────────────
+        let _pedidos          = []
+        let _pedidosFiltrados = []
+        let _pagActual        = 0
 
+        // ── Panel lateral ─────────────────────────────────────────────────────
+        function abrirPanel() {
+            document.getElementById('filtros-panel').classList.add('open')
+            document.getElementById('filtros-overlay').classList.add('open')
+        }
+        function cerrarPanel() {
+            document.getElementById('filtros-panel').classList.remove('open')
+            document.getElementById('filtros-overlay').classList.remove('open')
+        }
+        document.getElementById('btn-abrir-panel').addEventListener('click', abrirPanel)
+        document.getElementById('btn-cerrar-panel').addEventListener('click', cerrarPanel)
+        document.getElementById('filtros-overlay').addEventListener('click', cerrarPanel)
+
+        document.getElementById('btn-filtrar').addEventListener('click', () => {
+            cerrarPanel()
+            cargarPedidos()
+        })
+        document.getElementById('btn-limpiar').addEventListener('click', () => {
+            document.getElementById('f-desde').value = hoyCol()
+            document.getElementById('f-hasta').value = hoyCol()
+            document.getElementById('f-sede').value  = ''
+            document.getElementById('f-estado').value = ''
+            cerrarPanel()
+            cargarPedidos()
+        })
+        document.getElementById('btn-actualizar').addEventListener('click', cargarPedidos)
+
+        // ── Cargar pedidos (servidor) ─────────────────────────────────────────
         async function cargarPedidos() {
             const desde  = document.getElementById('f-desde').value
             const hasta  = document.getElementById('f-hasta').value
             const sede   = document.getElementById('f-sede').value
             const estado = document.getElementById('f-estado').value
-            const search = document.getElementById('f-search').value.trim().toLowerCase()
 
-            document.getElementById('tabla-estado').textContent  = 'Cargando...'
-            document.getElementById('tabla-estado').style.display = ''
-            document.getElementById('hist-table').style.display   = 'none'
-            document.getElementById('hist-summary').style.display = 'none'
+            const tbody = document.getElementById('hist-tbody')
+            tbody.innerHTML = '<tr class="fila-vacia"><td colspan="11">Cargando...</td></tr>'
+            document.getElementById('paginacion').style.display = 'none'
 
             let q = supabasePM
                 .from('pedidos')
                 .select('id, created_at, nombre, telefono, sede, direccion, obs, productos, domicilio, pago, total, asesor, estado, ts_en_preparacion, ts_despachado, ts_entregado')
                 .order('created_at', { ascending: false })
-                .limit(500)
+                .limit(1000)
 
             if (desde)  q = q.gte('created_at', toUTC(desde))
             if (hasta)  q = q.lt('created_at', toUTC(addDay(hasta)))
@@ -497,77 +744,127 @@
             const { data, error } = await q
 
             if (error) {
-                document.getElementById('tabla-estado').textContent = 'Error al cargar: ' + error.message
+                tbody.innerHTML = `<tr class="fila-vacia"><td colspan="11">Error: ${error.message}</td></tr>`
                 return
             }
 
-            let pedidos = data || []
-            if (search) {
-                pedidos = pedidos.filter(p =>
-                    p.nombre?.toLowerCase().includes(search) ||
-                    p.telefono?.includes(search)
-                )
-            }
-
-            _pedidos = pedidos
-            renderTabla(pedidos)
+            _pedidos = data || []
+            _limpiarColFiltros()
+            _aplicarColFiltros()
         }
 
-        function renderTabla(pedidos) {
-            const tbody   = document.getElementById('hist-tbody')
-            const tabla   = document.getElementById('hist-table')
-            const estadoEl = document.getElementById('tabla-estado')
-            const summary = document.getElementById('hist-summary')
+        // ── Filtros de columna (cliente) ──────────────────────────────────────
+        function _norm(s) {
+            return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        }
 
-            if (pedidos.length === 0) {
-                estadoEl.textContent   = 'No se encontraron pedidos con estos filtros.'
-                estadoEl.style.display = ''
-                tabla.style.display    = 'none'
-                summary.style.display  = 'none'
+        function _aplicarColFiltros() {
+            const fN   = document.getElementById('cf-npedido').value.trim().toLowerCase()
+            const fF   = document.getElementById('cf-fecha').value.trim().toLowerCase()
+            const fT   = document.getElementById('cf-telefono').value.trim().toLowerCase()
+            const fC   = _norm(document.getElementById('cf-cliente').value)
+            const fD   = _norm(document.getElementById('cf-direccion').value)
+            const fPag = document.getElementById('cf-pago').value
+            const fS   = document.getElementById('cf-sede').value.toLowerCase()
+            const fA   = _norm(document.getElementById('cf-asesor').value)
+            const fE   = document.getElementById('cf-estado').value
+
+            _pedidosFiltrados = _pedidos.filter(p => {
+                if (fN   && !String(p.id).includes(fN))                return false
+                if (fF   && !fmtFecha(p.created_at).toLowerCase().includes(fF)) return false
+                if (fT   && !String(p.telefono || '').includes(fT))    return false
+                if (fC   && !_norm(p.nombre).includes(fC))             return false
+                if (fD   && !_norm(p.direccion).includes(fD))          return false
+                if (fPag && p.pago !== fPag)                           return false
+                if (fS   && (p.sede || '').toLowerCase() !== fS)       return false
+                if (fA   && !_norm(p.asesor).includes(fA))             return false
+                if (fE   && p.estado !== fE)                           return false
+                return true
+            })
+
+            _pagActual = 0
+            _actualizarKPIs()
+            _renderPagina()
+        }
+
+        function _limpiarColFiltros() {
+            ['cf-npedido','cf-fecha','cf-telefono','cf-cliente','cf-direccion',
+             'cf-pago','cf-sede','cf-asesor','cf-estado'].forEach(id => {
+                document.getElementById(id).value = ''
+            })
+        }
+
+        // Escuchar cambios en col-filters
+        ['cf-npedido','cf-fecha','cf-telefono','cf-cliente','cf-direccion',
+         'cf-pago','cf-sede','cf-asesor','cf-estado'].forEach(id => {
+            document.getElementById(id).addEventListener('input', _aplicarColFiltros)
+            document.getElementById(id).addEventListener('change', _aplicarColFiltros)
+        })
+
+        // ── KPI ───────────────────────────────────────────────────────────────
+        function _actualizarKPIs() {
+            const p = _pedidosFiltrados
+            document.getElementById('kpi-total').textContent       = p.length
+            document.getElementById('kpi-preparacion').textContent = p.filter(x => x.estado === 'en preparacion').length
+            document.getElementById('kpi-entregados').textContent  = p.filter(x => x.estado === 'entregado').length
+            document.getElementById('kpi-cancelados').textContent  = p.filter(x => x.estado === 'cancelado').length
+        }
+
+        // ── Render página ─────────────────────────────────────────────────────
+        function _renderPagina() {
+            const tbody    = document.getElementById('hist-tbody')
+            const pagEl    = document.getElementById('paginacion')
+            const total    = _pedidosFiltrados.length
+            const totalPags = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+            if (_pagActual >= totalPags) _pagActual = totalPags - 1
+
+            const slice = _pedidosFiltrados.slice(_pagActual * PAGE_SIZE, (_pagActual + 1) * PAGE_SIZE)
+
+            if (total === 0) {
+                tbody.innerHTML = '<tr class="fila-vacia"><td colspan="11">No se encontraron pedidos con estos filtros.</td></tr>'
+                pagEl.style.display = 'none'
                 return
             }
 
             tbody.innerHTML = ''
-            pedidos.forEach(p => {
+            slice.forEach(p => {
                 const tr = document.createElement('tr')
+                const obsText = p.obs ? p.obs.slice(0, 30) + (p.obs.length > 30 ? '…' : '') : '—'
                 tr.innerHTML = `
-                    <td>${p.id}</td>
+                    <td><strong style="color:var(--pm-azul,#0D4C73)">#${p.id}</strong></td>
                     <td>${fmtFecha(p.created_at)}</td>
-                    <td>${p.nombre || '—'}</td>
                     <td>${p.telefono || '—'}</td>
+                    <td>${p.nombre || '—'}</td>
+                    <td class="td-dir" title="${(p.direccion || '').replace(/"/g,'&quot;')}">${p.direccion || (p.domicilio?.tipo === 'recoger' ? 'Recoger' : '—')}</td>
+                    <td>${PAGO_LABELS[p.pago] || p.pago || '—'}</td>
                     <td>${p.sede || '—'}</td>
-                    <td class="td-dir" title="${(p.direccion || '').replace(/"/g, '&quot;')}">${p.direccion || '—'}</td>
-                    <td>$${(p.total || 0).toLocaleString()}</td>
-                    <td>${badgeHTML(p.estado)}</td>
                     <td>${p.asesor || '—'}</td>
+                    <td>${badgeHTML(p.estado)}</td>
+                    <td class="td-obs" title="${(p.obs || '').replace(/"/g,'&quot;')}">${obsText}</td>
+                    <td><strong>$${(p.total || 0).toLocaleString()}</strong></td>
                 `
                 tr.addEventListener('click', () => abrirDetalle(p))
                 tbody.appendChild(tr)
             })
 
-            const totalMonto = pedidos.reduce((s, p) => s + (p.total || 0), 0)
-            document.getElementById('sum-total').textContent = pedidos.length
-            document.getElementById('sum-monto').textContent = '$' + totalMonto.toLocaleString()
-
-            estadoEl.style.display  = 'none'
-            tabla.style.display     = ''
-            summary.style.display   = ''
+            // Paginación
+            pagEl.style.display = ''
+            document.getElementById('pag-info').textContent =
+                `Página ${_pagActual + 1} de ${totalPags} · ${total} pedidos`
+            document.getElementById('pag-prev').disabled = _pagActual === 0
+            document.getElementById('pag-next').disabled = _pagActual >= totalPags - 1
         }
+
+        document.getElementById('pag-prev').addEventListener('click', () => {
+            if (_pagActual > 0) { _pagActual--; _renderPagina() }
+        })
+        document.getElementById('pag-next').addEventListener('click', () => {
+            const totalPags = Math.ceil(_pedidosFiltrados.length / PAGE_SIZE)
+            if (_pagActual < totalPags - 1) { _pagActual++; _renderPagina() }
+        })
 
         // ── Modal detalle ─────────────────────────────────────────────────────
-        const PAGO_LABELS = { efectivo: 'Efectivo', transferencia: 'Transferencia', datafono: 'Datáfono' }
-
-        function fmtDia(isoStr) {
-            return new Date(isoStr).toLocaleDateString('es-CO', {
-                timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric'
-            })
-        }
-        function fmtHora(isoStr) {
-            return new Date(isoStr).toLocaleTimeString('es-CO', {
-                timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit', hour12: true
-            })
-        }
-
         function abrirDetalle(p) {
             document.getElementById('det-titulo').textContent     = `#${p.id}`
             document.getElementById('det-fecha-dia').textContent  = fmtDia(p.created_at)
@@ -577,7 +874,6 @@
             document.getElementById('det-sede').textContent       = p.sede || '—'
             document.getElementById('det-asesor').textContent     = p.asesor || '—'
 
-            // Pago
             const pagoRow = document.getElementById('det-pago-row')
             if (p.pago) {
                 document.getElementById('det-pago').textContent = PAGO_LABELS[p.pago] || p.pago
@@ -586,23 +882,21 @@
                 pagoRow.style.display = 'none'
             }
 
-            // Chip dirección + entrega
             const addrEl   = document.getElementById('det-addr')
             const addrIcon = document.getElementById('det-addr-icon')
             const addrText = document.getElementById('det-addr-texto')
             if (p.domicilio?.tipo === 'recoger') {
-                addrIcon.textContent = '🏪'
+                addrIcon.textContent = '\uD83C\uDFEA'
                 addrText.textContent = 'Recoger en tienda'
                 addrEl.style.display = ''
             } else if (p.domicilio?.barrio || p.direccion) {
-                addrIcon.textContent = '📍'
+                addrIcon.textContent = '\uD83D\uDCCD'
                 addrText.textContent = [p.direccion, p.domicilio?.barrio].filter(Boolean).join(' · ')
                 addrEl.style.display = ''
             } else {
                 addrEl.style.display = 'none'
             }
 
-            // Observación
             const obsWrap = document.getElementById('det-obs-wrap')
             if (p.obs) {
                 document.getElementById('det-obs').textContent = p.obs
@@ -611,21 +905,19 @@
                 obsWrap.style.display = 'none'
             }
 
-            // Productos — simple, sin precio por línea
             const lista = document.getElementById('det-productos')
             lista.innerHTML = ''
             ;(Array.isArray(p.productos) ? p.productos : []).forEach(prod => {
                 const li    = document.createElement('li')
-                const qty   = `${prod.qty || 1}× `
-                const obs   = prod.obs ? `<div class="det-prod-obs">📝 ${prod.obs}</div>` : ''
+                const qty   = `${prod.qty || 1}\xD7 `
+                const obs   = prod.obs ? `<div class="det-prod-obs">\uD83D\uDCDD ${prod.obs}</div>` : ''
                 const adics = (prod.adiciones || []).map(a =>
-                    `<div class="det-prod-adic">↳ ${a.nombre}${a.qty > 1 ? ' ×' + a.qty : ''}</div>`
+                    `<div class="det-prod-adic">\u21B3 ${a.nombre}${a.qty > 1 ? ' \xD7' + a.qty : ''}</div>`
                 ).join('')
                 li.innerHTML = `<div class="det-prod-line">${qty}${prod.nombre}${obs}${adics}</div>`
                 lista.appendChild(li)
             })
 
-            // Resumen
             const domi = p.domicilio?.valor || 0
             const prodsTotal = (p.total || 0) - domi
             const domiLine = domi > 0
@@ -633,9 +925,9 @@
             document.getElementById('det-resumen-box').innerHTML = `
                 <div class="det-resumen-line"><span>Productos:</span><span>$${prodsTotal.toLocaleString()}</span></div>
                 ${domiLine}
-                <div class="det-resumen-total"><span>TOTAL:</span><span>$${(p.total || 0).toLocaleString()}</span></div>
+                <div class="det-resumen-total"><span>TOTAL</span><span>$${(p.total || 0).toLocaleString()}</span></div>
             `
-            // Stepper
+
             const STEP_ESTADOS = ['pendiente', 'en preparacion', 'despachado', 'entregado']
             const STEP_TS      = [p.created_at, p.ts_en_preparacion, p.ts_despachado, p.ts_entregado]
             const stepIdx = STEP_ESTADOS.indexOf(p.estado)
@@ -643,13 +935,12 @@
                 const stepEl   = document.getElementById(`det-step-${i}`)
                 const circleEl = stepEl.querySelector('.det-step__circle')
                 const horaEl   = document.getElementById(`det-step-hora-${i}`)
-                circleEl.textContent = '✓'
+                circleEl.textContent = '\u2713'
                 stepEl.className = 'det-step' +
                     (i < stepIdx ? ' det-step--done' : i === stepIdx ? ' det-step--active' : '')
                 horaEl.textContent = STEP_TS[i] ? fmtHora(STEP_TS[i]) : ''
             }
             document.getElementById('det-stepper').style.display = p.estado === 'cancelado' ? 'none' : ''
-
             document.getElementById('modal-detalle').classList.add('open')
         }
 
@@ -665,13 +956,12 @@
 
         // ── CSV export ────────────────────────────────────────────────────────
         document.getElementById('btn-csv').addEventListener('click', () => {
-            if (!_pedidos.length) return
-            const cols = ['id','fecha','nombre','telefono','sede','direccion','obs','total','estado','asesor']
-            const rows = _pedidos.map(p => [
-                p.id,
-                fmtFecha(p.created_at),
+            if (!_pedidosFiltrados.length) return
+            const cols = ['id','fecha','nombre','telefono','sede','direccion','pago','obs','total','estado','asesor']
+            const rows = _pedidosFiltrados.map(p => [
+                p.id, fmtFecha(p.created_at),
                 p.nombre, p.telefono, p.sede,
-                p.direccion, p.obs,
+                p.direccion, p.pago, p.obs,
                 p.total, p.estado, p.asesor
             ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
             const csv = [cols.join(','), ...rows].join('\n')
@@ -679,18 +969,6 @@
             a.href    = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\uFEFF' + csv)
             a.download = `pedidos-pm-${hoyCol()}.csv`
             a.click()
-        })
-
-        // ── Event listeners ───────────────────────────────────────────────────
-        document.getElementById('btn-buscar').addEventListener('click', cargarPedidos)
-        document.getElementById('btn-hoy').addEventListener('click', () => {
-            const h = hoyCol()
-            document.getElementById('f-desde').value = h
-            document.getElementById('f-hasta').value = h
-            cargarPedidos()
-        })
-        document.getElementById('f-search').addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') cargarPedidos()
         })
 
         // ── Frame messaging ───────────────────────────────────────────────────
